@@ -1,0 +1,83 @@
+package com.mallpro.common;
+
+/**
+ * 【第①步 · 契约显式化】全部 serviceCode 常量（后端侧）
+ *
+ * 为什么要有这个类：
+ *   serviceCode 是前后端唯一的契约。过去散落在 @MiniCmd 注解里当裸字符串，
+ *   拼错了（assginMenu / finsh / cart:createOrder）编译不报错，运行时 404。
+ *   集中成常量后，虽然 Java 注解里拼错仍可能，但至少：
+ *     ① IDE 自动补全 + 全局一处定义，拼错概率大降；
+ *     ② 前端 codes.js 按同样的结构定义，两边可逐一对照。
+ *
+ * 分组按 cmd/ 的域分包：auth / system / goods / cart / order / seckill。
+ * 共 29 个，和 @MiniCmd 注解一一对应。
+ */
+public final class ServiceCodes {
+
+    private ServiceCodes() {}   // 工具类，禁止实例化
+
+    // ===== auth（登录，2 个，注意用点号不是冒号）=====
+    public static final String AUTH_LOGIN = "auth.login";
+    public static final String AUTH_WHOAMI = "auth.whoami";
+
+    // ===== member（C 端业主，2 个，点号）=====
+    public static final String MEMBER_LOGIN = "member.login";
+    public static final String MEMBER_REGISTER = "member.register";
+
+    // ===== system（用户/角色/菜单，9 个）=====
+    public static final String SYSTEM_USER_LIST = "system:user:list";
+    public static final String SYSTEM_USER_SAVE = "system:user:save";
+    public static final String SYSTEM_USER_DELETE = "system:user:delete";
+    public static final String SYSTEM_USER_RESET_PWD = "system:user:resetPwd";
+    public static final String SYSTEM_ROLE_LIST = "system:role:list";
+    public static final String SYSTEM_ROLE_SAVE = "system:role:save";
+    public static final String SYSTEM_ROLE_MENU_IDS = "system:role:menuIds";
+    public static final String SYSTEM_ROLE_ASSIGN_MENU = "system:role:assignMenu";
+    public static final String SYSTEM_MENU_LIST = "system:menu:list";
+
+    // ===== tenant（平台 admin 租户管理，5 个）=====
+    public static final String TENANT_LIST = "tenant:list";
+    public static final String TENANT_CREATE = "tenant:create";
+    public static final String TENANT_UPDATE = "tenant:update";
+    public static final String TENANT_ENABLE = "tenant:enable";
+    public static final String TENANT_DISABLE = "tenant:disable";
+
+    // ===== audit（审计日志查询，1 个）=====
+    public static final String AUDIT_LIST = "audit:list";
+
+    // ===== address（C 端收货地址，6 个）=====
+    public static final String ADDRESS_ADD = "address:add";
+    public static final String ADDRESS_LIST = "address:list";
+    public static final String ADDRESS_DETAIL = "address:detail";
+    public static final String ADDRESS_UPDATE = "address:update";
+    public static final String ADDRESS_DELETE = "address:delete";
+    public static final String ADDRESS_SET_DEFAULT = "address:setDefault";
+
+    // ===== goods（商品，2 个）=====
+    public static final String GOODS_LIST = "goods:list";
+    public static final String GOODS_DETAIL = "goods:detail";
+
+    // ===== cart（购物车，4 个）=====
+    public static final String CART_ADD = "cart:add";
+    public static final String CART_LIST = "cart:list";
+    public static final String CART_REMOVE = "cart:remove";
+    public static final String CART_UPDATE = "cart:update";
+
+    // ===== order（订单，7 个）=====
+    public static final String ORDER_CREATE = "order:create";
+    public static final String ORDER_LIST = "order:list";
+    public static final String ORDER_DETAIL = "order:detail";
+    public static final String ORDER_PAY = "order:pay";
+    public static final String ORDER_DELIVER = "order:deliver";
+    public static final String ORDER_FINISH = "order:finish";
+    public static final String ORDER_CANCEL = "order:cancel";
+    public static final String ORDER_UPDATE_ADDRESS = "order:updateAddress";
+
+    // ===== seckill（秒杀，5 个）=====
+    public static final String SECKILL_DO = "seckill:do";
+    public static final String SECKILL_ACTIVITY = "seckill:activity";
+    public static final String SECKILL_WARM_UP = "seckill:warmUp";
+    public static final String SECKILL_RECONCILE = "seckill:reconcile";
+    public static final String SECKILL_COMPENSATE = "seckill:compensate";
+}

@@ -1,0 +1,143 @@
+# C 端业主体系开发文档
+
+> 整理日期：2026-12-03
+> 对应三端体系的 C 端，与 admin 租户管理配套
+> 设计依据：本体 `mall-pro/docs/FEATURE_STATUS.md` §2.6
+
+---
+
+## 一、做了什么
+
+新建独立 `member_user` 表（业主），与后台 `sys_user` 彻底分开；
+新增 `member.login` / `member.register`；JWT 带 `userType=member`；
+C 端业主可浏览商品/秒杀、下单、管理自己的地址；后台命令按白名单隔离。
+
+---
+
+## 二、核心设计判断
+
+### 2.1 为什么独立表，不给 sys_user 加 user_type
+
+- 后台账号有 RBAC（角色/菜单/权限），业主没有也不需要
+- 登录逻辑、密码策略、生命周期都不同；混在一起会让权限校验处处要判断类型
+- 本体 FEATURE_STATUS.md 已定这个约定（"独立表 + 独立登录"）
+
+### 2.2 两套 ID 空间撞车问题（本轮最关键的坑）
+
+后台 `sys_user.id` 和业主 `member_user.id` 都从 1 开始自增。
+如果 `trade_order` 只存 `user_id`，那么 admin 的 id=1 和业主的 id=1
+会看到对方的订单——这是严重越权。
+
+**修复**：`trade_order` 新增 `user_type VARCHAR(10) DEFAULT 'admin'`，
+所有按 user_id 归属的查询/更新都带上 user_type：
+
+| 位置 | 改动 |
+|---|---|
+| `OrderCreateCmd` | 下单时写 `user_type = userType()` |
+| `OrderListCmd` / `OrderDetailCmd` | 查询条件加 `eq(TradeOrder::getUserType, userType())` |
+| `TradeOrderMapper.transition` | SQL 加 `AND user_type = #{userType}`，5 个调用点同步 |
+| 秒杀消息 `SeckillOrderMessage` | 新增 `userType` 字段；老消息无此字段默认 admin，向前兼容 |
+| `BaseCmd.userType()` / `isMember()` | 统一入口，未登录/空值按 admin 兼容 |
+
+### 2.3 商家发货的语义修正
+
+原来的 `OrderDeliverCmd` 用 `UserContext.getUserId()` 限制，
+意思是"只能发自己的单"——但发货是商家操作**买家**订单，语义完全反了。
+改为按 tenant 隔离：新增 `TradeOrderMapper.deliverByTenant(id, tenantId)`，
+商家只能发本租户已支付的订单。
+
+### 2.4 三端隔离：白名单 + 权限豁免
+
+`AppController.dispatch` 增加两道关：
+
+1. `MEMBER_ALLOWED` 白名单：member token 只能调 C 端命令
+   （goods/cart/order/address/seckill 的读和自己订单的写）
+2. **权限豁免**：白名单里的命令跳过 `@MiniCmd(permission)` 校验——
+   因为业主没有后台权限标识，否则 `goods:list` 这类命令会误挡业主
+
+商户 token 调 `tenant:create` 仍按权限注解 403；member token 调后台命令
+按白名单 403（连命令名都不暴露）。
+
+---
+
+## 三、JWT 与登录
+
+`JwtUtil.generateMember()` 签发带 `userType=member`、空 permissions、`roles=[member]` 的 token。
+`JwtAuthFilter` 解析 claim 塞进 `LoginUser.userType`（新增字段）。
+后台登录走原 `generate()`，不设 userType → 视为 admin，零改动。
+
+前端 `api/member.js` 封装登录/注册；`Login.vue` 加 tab 切换管理后台/业主端，
+C 端 token 同样存 `mall_token`（`request.js` 只读这一个 key），登录后跳 `/mall/home`。
+
+---
+
+## 四、验收记录
+
+- `mvn test`：26/26 通过（新增 `MemberAuthTest` 3 个 + `MemberOrderIsolationTest` 1 个）
+- `npm run build`：通过
+- HTTP 端到端（8089）：
+  - `member.register` → 200，响应不含 password
+  - `member.login` → 200，JWT 带 userType=member
+  - member 调 `goods:list` / `seckill:activity` → 200
+  - member 调 `tenant:create` / `system:user:list` → 403
+- 订单隔离测试：admin id=1 与 member id=1 各建一单，互相看不到；
+  member 流转 admin 订单返回 0 行
+
+---
+
+## 五、文件清单
+
+**新增**
+- `entity/MemberUser.java`、`mapper/MemberUserMapper.java`
+- `cmd/member/MemberLoginCmd.java`、`MemberRegisterCmd.java`
+- `frontend/src/api/member.js`
+- 本文档
+
+**修改**
+- `schema.sql`（member_user 表 + trade_order.user_type 列）
+- `entity/TradeOrder.java`、`mapper/TradeOrderMapper.java`
+- `cmd/BaseCmd.java`（userType()/isMember()）
+- `cmd/order/` 5 个命令（归属带类型）
+- `cmd/seckill/SeckillCmd.java`、`mq/SeckillOrderMessage.java`、`service/SeckillOrderCreationService.java`
+- `security/LoginUser.java`、`JwtUtil.java`、`JwtAuthFilter.java`
+- `config/AppController.java`（白名单 + 权限豁免）
+- `common/ServiceCodes.java` / 前端 `codes.js`（各 +2 常量）
+- `frontend/src/views/Login.vue`
+
+---
+
+## 六、边界与后续
+
+- C 端业主登录后没有独立菜单体系，`/mall/*` 页面复用既有响应式布局
+- `AppController.MEMBER_ALLOWED` 里列了 6 个 `address:*`，但**地址域命令尚未实现**
+  （`cmd/address/` 不存在、ServiceCodes 无对应常量、前端无地址页）。
+  这是下一个明确断点：业主管理收货地址需要补这一整块
+- 停用租户目前只改 status，不联动禁止该租户业主登录——后续可做
+- 真正的三端 UI 分离（业主独立 Layout/域名）未做；当前是同一 Vue 应用 + 两套 Layout
+
+---
+
+## 七、收货地址域（2026-12-03 已落地）
+
+原「六」中记录的 address 断点已补齐：
+
+**后端**（`cmd/address/` 六命令 + 共享基类 `BaseAddressCmd`）：
+- `address:add` 第一条自动默认、勾默认时先清后设、上限 20 条、`@Transactional`
+- `address:list` 默认排最前、只查自己
+- `address:detail` / `address:update` / `address:delete` / `address:setDefault`
+  统一走 `findOwned()` 归属校验：别人的 id 一律"地址不存在"，不泄露存在性
+- `BaseCmd.requireMember()`：地址命令仅业主身份可用（挡 admin token 混入，
+  否则 sys_user.id 会被当 member_user.id 读写错行）
+
+**表**：`member_address`（user_id → member_user.id，KEY idx_member，
+默认地址唯一由命令层"先清后设"保证，表上不加唯一约束——允许 0 条默认）。
+建表在 schema.sql，存量库走 `db/migration/member-address.sql`。
+
+**前端**：`api/address.js` + `views/mall/Address.vue`（卡片 + 弹窗表单）、
+路由 `/mall/address`、MallLayout PC 导航和手机 TabBar 均加入口。
+
+**验证**：`mvn test` 33/33（新增 MemberAddressCmdTest：默认唯一/跨业主拒绝/
+admin 403/上限 20）、`npm run build`、HTTP 冒烟 8 项通过。
+
+**遗留**：Checkout.vue 未联动地址——`order:create` 目前不落 addressId，
+需要时给 trade_order 加收货地址快照字段（receiver/phone/全址文本）再串。

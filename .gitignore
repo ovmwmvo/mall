@@ -1,0 +1,28 @@
+# Java / Maven
+backend/target/
+*.class
+*.jar
+!.mvn/wrapper/maven-wrapper.jar
+*.log
+hs_err_pid*
+
+# Node / 前端
+frontend/node_modules/
+frontend/dist/
+npm-debug.log*
+
+# Redis 快照
+dump.rdb
+
+# IDE
+.idea/
+*.iml
+.vscode/
+*.iws
+
+# OS
+.DS_Store
+Thumbs.db
+
+# WorkBuddy 会话数据（本地协作缓存，不上传）
+.workbuddy/

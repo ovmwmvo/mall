@@ -1,0 +1,65 @@
+package com.mallpro.cmd.member;
+
+import com.mallpro.cmd.BaseCmd;
+import com.mallpro.cmd.MiniCmd;
+import com.mallpro.common.BizException;
+import com.mallpro.common.ServiceCodes;
+import com.mallpro.entity.MemberUser;
+import com.mallpro.mapper.MemberUserMapper;
+import com.mallpro.security.JwtUtil;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.stereotype.Component;
+
+import java.util.HashMap;
+import java.util.Map;
+
+/**
+ * 【C 端 · 业主登录】
+ *
+ * 与后台 auth.login 完全独立：查 member_user 表、签带 userType=member 的 token。
+ * tenant 必须显式传——一个手机号在不同小区可以是不同业主。
+ */
+@Component
+@MiniCmd(serviceCode = ServiceCodes.MEMBER_LOGIN)
+public class MemberLoginCmd extends BaseCmd {
+
+    public static final String USER_TYPE = "member";
+
+    private final MemberUserMapper mapper;
+    private final JwtUtil jwtUtil;
+    private final BCryptPasswordEncoder encoder = new BCryptPasswordEncoder();
+
+    public MemberLoginCmd(MemberUserMapper mapper, JwtUtil jwtUtil) {
+        this.mapper = mapper;
+        this.jwtUtil = jwtUtil;
+    }
+
+    @Override
+    public void validate(Map<String, String> params) {
+        require(params, "username");
+        require(params, "password");
+        requireLong(params, "tenantId");
+    }
+
+    @Override
+    public Object doCmd(Map<String, String> params) {
+        long tenantId = Long.parseLong(params.get("tenantId"));
+        MemberUser user = mapper.findByUsername(tenantId, params.get("username"));
+        if (user == null || !encoder.matches(params.get("password"), user.getPassword())) {
+            throw new BizException("手机号或密码错误");   // 不区分账号错/密码错，防枚举
+        }
+        if (user.getStatus() == null || user.getStatus() != 1) {
+            throw new BizException("账号已停用");
+        }
+
+        String token = jwtUtil.generateMember(user.getId(), user.getTenantId(),
+                user.getUsername(), USER_TYPE);
+        Map<String, Object> result = new HashMap<>();
+        result.put("token", token);
+        result.put("userId", user.getId());
+        result.put("tenantId", user.getTenantId());
+        result.put("nickname", user.getNickname());
+        result.put("userType", USER_TYPE);
+        return result;
+    }
+}
