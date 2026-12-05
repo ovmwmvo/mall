@@ -50,7 +50,7 @@
 
 | 表 | 现状 | 建议补充 |
 |---|---|---|
-| `goods_category` | 只有种子数据，无任何命令 | 分类 CRUD + 树形列表（本轮未做，商品表单暂用手填 ID） |
+| `goods_category` | ✅ 2026-12-05 补齐 | `category.list/save/delete` 树形 CRUD；商品表单分类 ID 改为树形下拉；剩余：图片上传 |
 | `sys_tenant` | 只有种子数据 | 租户 CRUD / 启停（learn 版已做，本体未补） |
 | `sys_role` | ✅ 2026-12-05 补齐 | `system.role.list/save` |
 | `sys_menu` | ✅ 2026-12-05 补齐查询 | `system.menu.list` + `system.role.menuIds/assignMenu` 做权限分配；菜单自身的增删改仍未做 |
@@ -59,8 +59,8 @@
 
 ### 2.2 业务功能缺口（本轮已补的部分见 §1.1）
 
-**商品域** — 本轮已补齐 CRUD / 上下架 / 完整字段返回；剩余：
-- 分类管理 `category.*`、图片上传（注意 M1 上传检查表）
+**商品域** — 已补齐 CRUD / 上下架 / 完整字段返回 / 分类树形 CRUD；剩余：
+- 图片上传（注意 M1 上传检查表）
 
 **交易域** — 本轮已补齐发货/收货/购物车结算/订单挂地址；剩余：
 - `order.refund`、超时未支付自动关单（三架马车定时任务）
@@ -81,11 +81,17 @@
 | `cart/List.vue` | ✅ 本轮新增：改数量/删除/清空/选地址结算 |
 | `order/List.vue` | ✅ 本轮改为真实页：列表/详情/发货/收货 |
 | `Dashboard.vue` | ✅ 统计卡（商品/我的订单/用户/角色）+ 快捷入口 + 系统能力说明；按权限决定发哪些请求，无权限不弹 403 |
-| `system/User.vue` | ✅ 分页/搜索、新增、编辑、删除、重置密码；平台超管可指定租户 ID |
+| `system/User.vue` | ✅ 分页/搜索、新增、编辑、删除、重置密码；归属租户取自登录态（ tenantId 全局禁传） |
 | `system/Role.vue` | ✅ 角色 CRUD + 菜单树勾选授权（半选父节点一并提交） |
 
 > 后端配套：`SystemAdminMapper`（显式 tenant_id + `@InterceptorIgnore`）、`BaseSystemCmd`（租户范围）、
 > 8 个新命令；命令走点号命名、请求签名沿用既有链路。
+>
+> **tenantId 只能来自 JWT**：`AppController.FORBIDDEN_PARAMS` 全局禁传 `tenantId/userId/price/amount/role(s)`，
+> 管理端 `BaseSystemCmd.writeScope()` 同样只认登录态。超管新建只能建在 tenant 0
+> （仍能跨租户查看/编辑/删除已有对象），要替商户建数据就用该租户账号登录。
+> 新用户默认角色显式排除 `super_admin`——tenant 0 第一个启用角色恰好是超管，
+> 直接取第一个会把"新增普通用户"变成"再造一个超管"。
 
 ### 2.4 工程质量缺口
 
