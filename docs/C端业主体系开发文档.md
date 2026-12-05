@@ -2,7 +2,7 @@
 
 > 整理日期：2026-12-03
 > 对应三端体系的 C 端，与 admin 租户管理配套
-> 设计依据：本体 `mall-pro/docs/FEATURE_STATUS.md` §2.6
+> 设计依据：本体 `FEATURE_STATUS.md` §2.6（本体文档已合并进本目录）
 
 ---
 

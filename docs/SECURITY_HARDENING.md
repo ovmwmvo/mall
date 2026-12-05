@@ -1,0 +1,273 @@
+# mall-pro 安全加固手册
+
+> 整理日期：2026-12-02
+> 适用范围：`D:\file_java\mall-pro`（Spring Boot 3.2.5 + Vue 3 + MySQL + Redis）
+> 关联文档：`ARCHITECTURE.md`、`MULTI_TENANT_NOTES.md`、`SECKILL_PORTING.md`、`TRI_CARRIAGE_PLAN.md`
+
+---
+
+## 0. 先回答「项目完工再加，还是加完再继续」
+
+**结论：两个都不选。既不要等完工统一加，也不要现在一次性全加。按「返工成本」拆成四批，绑到功能里程碑上。**
+
+| 批次 | 时机 | 内容性质 | 为什么是这个时机 |
+|---|---|---|---|
+| **M0** | **现在立刻** | 横切地基：异常脱敏、输入校验框架、默认拒绝、安全响应头 | 后补要改**所有** Cmd/Controller，返工量随功能数线性增长。现在只有 5~6 个命令，是成本最低的窗口 |
+| **M1** | **随每个功能顺手做** | 对象级越权、幂等、金额/库存校验、状态机 | 这些不是独立任务，是「每个功能自带的属性」，不可能事后统一补 |
+| **M2** | **功能完工后集中加** | 请求签名 + nonce、限流、HTTPS/HSTS、密钥外置、依赖扫描 | 全是**外层壳**，靠 Filter / `ResponseBodyAdvice` / Nginx 挂上去，不改业务代码，晚加零返工 |
+| **M3** | **部署上线前** | 证书、最小权限账号、备份、渗透自查、应急预案 | 运维与合规动作，跟代码无关 |
+
+**三条决策依据**
+
+1. **返工成本曲线**：横切关注点（异常结构、参数校验、权限判定入口）一旦定型，后面每加一个命令都要按它的规矩写。等做完秒杀、订单、支付再改，改动点翻倍。你现在恰恰已经把 `AppController` 统一入口、`CmdRegistry`、`BaseCmd` 搭好了 —— **这是加横切层最理想的时刻，一个点管住所有命令**。
+2. **外层盔甲可以后穿**：签名验签、限流、响应头、HTTPS 都挂在过滤器链或网关上。用 `HttpServletRequestWrapper` 解密 / 验签后把参数塞回 request，`@RequestParam Map<String,String>` 和全部 Cmd 一行都不用动。所以 M2 完全不存在"早加更省事"的理由。
+3. **学习节奏**：本项目定位是「参考实现 + 文档」，主线是学架构与代码审计。一次性塞 40 条安全措施会把主线打断。M0 只有 4 项，做完马上回到功能开发，M1 变成写新 Cmd 时的肌肉记忆。
+
+> 一句话记法：**横切地基现在打，逐个功能随手补，外层盔甲完工穿，上线之前做运维。**
+
+---
+
+## 1. 现状核查（对当前代码逐条审计）
+
+### 1.1 已经做对的，别重复造轮子
+
+| 项 | 位置 | 说明 |
+|---|---|---|
+| 密码哈希 | `LoginCmd.java:49`、`db/data.sql` | BCrypt（`encoder.matches`），没有明文/MD5 |
+| 认证与授权 | `JwtAuthFilter` + `AppController:64-73` | JWT 无状态、权限/角色签入 claims 并还原、`@MiniCmd(permission)` 统一拦截 |
+| JWT 算法锁定 | `JwtUtil.java:55` | `verifyWith(SecretKey)` 按密钥类型锁定 HMAC，天然拒绝 `alg:none` 与算法混淆 |
+| 多租户隔离 | `MallTenantLineHandler` + `MybatisPlusConfig` | SQL 自动拼 `tenant_id`，平台超管放行，平台表忽略 |
+| 内部调用防伪 | `ContextPropagationFilter` | 非法内部令牌直接 403，外部伪造 `X-Mall-*` 头被拒 |
+| ThreadLocal 清理 | `JwtAuthFilter:83-86` | `finally` 里 clear，避免线程池复用串号 |
+| 异常统一收口 | `GlobalExceptionHandler` | 前端永远拿到 `R{code,msg,data}` 结构 |
+| 校验依赖 | `pom.xml:47-50` | `spring-boot-starter-validation` 已引入（**但还没用起来**） |
+| 并发防护 | `SECKILL_PORTING.md` 规划中 | 原子扣减、Redis 锁、唯一索引幂等、Redis 全局令牌桶 |
+
+### 1.2 待修清单（按风险从高到低）
+
+| # | 风险 | 位置 | 问题 | 建议 |
+|---|---|---|---|---|
+| 1 | **高** | `SecurityConfig.java:49-52` | `AllowedOriginPatterns("*")` + `allowCredentials(true)` 是最危险的 CORS 组合，任意站点可带凭证跨域读数据 | 改成显式白名单（`http://localhost:5173` 等），生产只放正式域名 |
+| 2 | **高** | `SecurityConfig.java:40` | `anyRequest().permitAll()` 是**默认允许**。任何没标 `@MiniCmd(permission)` 的命令都裸奔；以后新增非 `/app/**` 端点也全放行 | 改**默认拒绝**：`/app/**` 走 Cmd 层校验，其余 `authenticated()`；新命令强制要求声明权限 |
+| 3 | **高** | `AppController.java:90`、`GlobalExceptionHandler.java:29` | `"系统异常：" + e.getMessage()` 把异常信息回显给前端，可能带出表名、SQL、包路径 | 后端 `log.error` 记全文 + traceId，前端只回固定文案 |
+| 4 | **高** | `application.yml:9-10, 36, 41` | 数据库 `root/123456`、JWT secret、内部调用 token 全部明文硬编码（内部 token 还是 `change-me`） | 环境变量 / 配置中心注入；内部 token 必须换掉并定期轮换 |
+| 5 | **中** | `LoginCmd.java:40-51` | 登录接口无失败锁定、无验证码、无限流 → 可暴力破解 | 同一用户名/IP 失败 N 次锁定 + 渐进延迟，Redis 计数 |
+| 6 | **中** | `application.yml:37` | JWT 有效期 24h，且无 refresh、无登出黑名单、权限变更不即时生效（`JwtUtil.java:34-35` 注释已自认） | 缩短到 15~30min + refresh token 轮换；登出写 `jti` 黑名单；或改 Redis 会话 |
+| 7 | **中** | `BaseCmd.java:11-28` | 只有「非空」和「能转 long」，缺长度、范围、枚举、白名单、格式校验 | 补 `requireRange` / `requireEnum` / `requirePattern` / `maxLength`，或改用 Bean Validation DTO |
+| 8 | **中** | `application.yml:23` | `StdOutImpl` 把全量 SQL（含参数）打到 stdout，生产日志会泄露手机号、金额 | 生产关掉，改文件日志 + 脱敏 |
+| 9 | **中** | `application.yml:8` | `useSSL=false`，应用到本地 MySQL 的链路不加密 | 生产改 `useSSL=true` + `requireSSL` + 证书校验 |
+| 10 | **中** | `db/data.sql:16,20` | 两个账号共用同一个固定 BCrypt 哈希（复制粘贴），且默认口令 `123456` | 每用户独立 salt（BCrypt 本身已随机 salt，别复用）；生产强制首登改密 |
+| 11 | **低** | `SecurityConfig.java:34` | `csrf.disable()` 目前**合理**（无状态 JWT + 不依赖 Cookie），但前提要写清 | 若以后把 token 放 Cookie，必须重开 CSRF 或改用 SameSite + 双提交令牌 |
+| 12 | **低** | 全局 | 无 traceId、无安全事件告警、无依赖漏洞扫描 | 见 §2-H |
+
+---
+
+## 2. 防护全景：8 层 × 4 阶段
+
+标记：`[M0]` 现在 / `[M1]` 随功能 / `[M2]` 完工后 / `[M3]` 上线前
+
+### A. 传输与接入层 —— 防「链路上的第三方」
+
+| 手段 | 防什么 | 本项目落地点 | 阶段 |
+|---|---|---|---|
+| HTTPS + TLS 1.2/1.3，禁用弱套件 | 嗅探、中间人、篡改 | Nginx / 网关证书；`server.ssl.*` | M2 |
+| HSTS (`max-age` + `includeSubDomains`) | 首次 HTTP 降级攻击 | Nginx 响应头 | M2 |
+| 安全响应头：CSP、`X-Content-Type-Options: nosniff`、`X-Frame-Options: DENY`、`Referrer-Policy`、`Permissions-Policy` | XSS、点击劫持、MIME 嗅探 | `SecurityConfig` 的 `headers()` 或 Nginx | M0（成本低，先加） |
+| CORS 白名单 + 禁通配凭证 | 跨域窃数据 | `SecurityConfig:47-55` | M0 |
+| 网关 / WAF、IP 黑白名单、URI 频率限制 | 扫描器、爆破、CC | Nginx / Spring Cloud Gateway | M2 |
+| 服务间 mTLS 或内网隔离 | 内网横向移动 | 三架马车拆微服务后 | M3 |
+
+### B. 认证与会话层 —— 防「冒充别人」
+
+| 手段 | 防什么 | 落地点 | 阶段 |
+|---|---|---|---|
+| BCrypt/Argon2 + 独立 salt | 拖库后口令被还原 | ✅ 已有 | — |
+| 登录失败锁定 + 验证码 + 渐进延迟 | 暴力破解、撞库 | `LoginCmd` + Redis 计数 | M2 |
+| 短时 JWT + refresh 轮换 + `jti` 黑名单 | token 泄露、无法登出 | `JwtUtil` / `JwtAuthFilter` | M2 |
+| 密钥外置 + 定期轮换 | 源码泄露导致全量伪造 token | `application.yml` → 环境变量 | M2 / M3 |
+| 敏感操作二次验证（改密、支付、提现） | 会话被劫持后的高危操作 | 新增 Cmd 时 | M1 |
+| 多点登录控制 / 异地登录提醒 | 账号共享、盗号 | Redis 会话表 | M2 |
+
+### C. 授权与越权层 —— **Web 头号漏洞，最该花时间**
+
+| 手段 | 防什么 | 落地点 | 阶段 |
+|---|---|---|---|
+| 垂直越权：权限标识 | 普通用户调管理接口 | ✅ `@MiniCmd(permission)` 已有 | — |
+| **默认拒绝** | 漏标注解的接口裸奔 | `SecurityConfig:37-41` | **M0** |
+| **水平越权：对象级归属校验** | 改 `orderId` 看别人订单、改 `addressId` 用别人地址 | 每个查询/更新 Cmd 强制 `AND user_id = UserContext.getUserId()` | **M1** |
+| 租户隔离 + 禁止前端传 `tenant_id` | 跨租户数据 | ✅ 拦截器已有；但要拒绝 params 里的 `tenant_id` / `userId` 覆盖 | M0 |
+| 接口级 + 数据级双层 | 只堵 URL 不堵数据 | 统一入口 + Mapper | M1 |
+| 权限变更后旧 token 失效 | 降权后仍能操作 | Redis 会话 / 版本号 claims | M2 |
+
+> 代码审计视角：`MallTenantLineHandler` 只保证"不跨租户"，**不保证"不跨用户"**。同一个租户里 A 用户查 B 用户的订单，租户拦截器是放行的。这是后续做订单模块时必须自己补的一刀。
+
+### D. 输入与输出层 —— 防「注入与信息泄露」
+
+| 手段 | 防什么 | 落地点 | 阶段 |
+|---|---|---|---|
+| 参数白名单：类型/长度/范围/枚举/正则 | 畸形参数、溢出、逻辑绕过 | `BaseCmd` 补工具方法 | **M0** |
+| MyBatis 永用 `#{}` 禁 `${}` | SQL 注入 | 所有 Mapper XML | M1 |
+| 输出编码 + CSP + 富文本白名单 | XSS | 前端 `v-text` / 后端转义 | M0 / M1 |
+| 统一错误码 + 异常脱敏 + traceId | 泄露表名/SQL/堆栈 | `AppController:90`、`GlobalExceptionHandler:29` | **M0** |
+| 响应字段脱敏（手机号、身份证、金额精度） | 敏感数据外泄 | `R` 序列化层 / 注解 | M1 |
+| 上传：魔数校验、大小限制、隔离存储、禁执行 | 木马 getshell | 新增上传 Cmd 时 | M1 |
+| 数组/批量长度上限 | 请求体 DoS | 统一入口 | M0 |
+| 禁 `${}` 之外还需防：命令注入、路径穿越、SSRF、XXE、不安全反序列化 | RCE / 读文件 / 打内网 | 代码审计自查 | M1 |
+
+### E. 业务逻辑与风控层 —— 秒杀场景最相关
+
+| 手段 | 防什么 | 落地点 | 阶段 |
+|---|---|---|---|
+| 幂等：唯一索引 / 幂等 token | 重复下单、重复支付 | ✅ `uk_order_seckill` 已验证 | M1 |
+| 防重放：timestamp + nonce + 签名 | 抓包重放 | 新增 `RequestSignFilter` + Redis | M2 |
+| 限流：全局令牌桶 / 用户维度 / 设备维度 | 刷接口、CC | ✅ Redis Lua 令牌桶已有（在 mini-mall） | M2 |
+| **服务端定价**：绝不信任前端传的 `price` | 改价漏洞 | 订单/结算 Cmd | **M1** |
+| 库存原子扣减 + 锁 + 看门狗续期 | 超卖 | ✅ 已有 | — |
+| 订单状态机合法性 | 跳过支付、重复退款 | 订单 Cmd | M1 |
+| 人机验证 / 设备指纹 / 黑名单 | 黄牛、脚本 | 秒杀前置 | M2 |
+| 金额与数量为非负、上限、精度校验 | 负数刷余额 | `BaseCmd` | M0 |
+
+### F. 数据与存储层
+
+| 手段 | 落地点 | 阶段 |
+|---|---|---|
+| 数据库最小权限账号（禁 DROP / FILE / 跨库） | MySQL 授权 | M3 |
+| 敏感字段加密存储或脱敏 | 手机号、身份证 | M1 |
+| `useSSL=true` 加密数据库连接 | `application.yml:8` | M2 |
+| 审计日志不可篡改 + 独立留存 | `SysAuditLog` | M2 |
+| 备份 + 恢复演练 | 运维 | M3 |
+
+### G. 运行时与供应链
+
+| 手段 | 落地点 | 阶段 |
+|---|---|---|
+| 依赖漏洞扫描（OWASP Dependency-Check / `npm audit`） | CI | M2 |
+| 关闭生产 Actuator / Swagger / H2 Console 暴露 | `application.yml` | M2 |
+| 关 SQL 全量日志、统一错误页、不暴露框架版本 | `application.yml:23` | M2 |
+| 容器非 root、只读文件系统 | 部署 | M3 |
+| 密钥不进 Git（含 `.env`、前端 bundle） | `.gitignore` | M0 |
+
+### H. 监控与响应
+
+| 手段 | 落地点 | 阶段 |
+|---|---|---|
+| 全链路 traceId（前端也能回传排查） | Filter + `R` | M0 |
+| 安全事件告警：高频登录失败、越权 403、签名失败、异常 500 | `AuditListener` / 日志 | M2 |
+| 限流降级开关、应急预案 | 配置中心 | M3 |
+| 定期代码审计 + 渗透自查（自己练手） | — | M3 |
+
+---
+
+## 3. OWASP Top 10 (2021) 对照
+
+| 编号 | 风险 | 本项目现状 | 主要防线 |
+|---|---|---|---|
+| A01 | 失效的访问控制 | ⚠️ 租户已隔离，**对象级归属未做** | C 层全部，M0 + M1 |
+| A02 | 加密机制失效 | ⚠️ 口令已 BCrypt，但密钥明文、DB 连接不加密 | B / F，M2 |
+| A03 | 注入 | ✅ 参数绑定为主，但 `${}` 需持续自查 | D，M0 + M1 |
+| A04 | 不安全设计 | ⚠️ 默认允许、无威胁建模 | C / E，M0 |
+| A05 | 安全配置错误 | ⚠️ **问题最集中**：CORS 通配、异常回显、SQL 日志、默认口令 | §1.2 前 10 条，M0 + M2 |
+| A06 | 自带组件有漏洞 | ⚠️ 未做扫描 | G，M2 |
+| A07 | 身份识别与认证失效 | ⚠️ 无失败锁定、24h token、无吊销 | B，M2 |
+| A08 | 软件与数据完整性失效 | ⚠️ 无签名、无依赖校验 | E 签名 / G，M2 |
+| A09 | 安全日志与监测失效 | ⚠️ 有审计但无告警、无 traceId | H，M0 + M2 |
+| A10 | SSRF | ✅ 当前无外链拉取功能；拆微服务/加支付回调后要防 | D，M1 |
+
+> 结论：你当前最集中的失分项是 **A05 安全配置错误** 和 **A01 访问控制**，都不是靠"加密传输"能解决的。
+
+---
+
+## 4. 「传输加密」在这套体系里的准确定位
+
+承接上一轮讨论：request/response 应用层加密属于 **G 类「提高攻击成本」**，不是安全边界。
+
+| | 方案 A：签名 + nonce（推荐先做） | 方案 B：AES-GCM 加密 body（可选） |
+|---|---|---|
+| 真正挡住 | 重放、参数篡改 | 抓包看明文、脚本直接改参 |
+| 挡不住 | 明文可见（但 Web 前端本来就守不住） | **客户端逆向**：F12 下断点读 JS 密钥 / Hook 加密函数 |
+| 改动面 | 前端 `request.js` 拦截器 + 新增 `RequestSignFilter`，**Cmd 零改动** | `HttpServletRequestWrapper` + `ResponseBodyAdvice`，Cmd 零改动 |
+| 副作用 | 几乎无 | GET 变长密文、审计日志看不到明文、压测脚本/curl 全废、调试困难、性能损耗 |
+| 阶段 | **M2** | M2 之后，且只当反爬手段，别当安全手段 |
+
+**HTTPS 已经解决了链路窃听**；Web 前端的 JS 和密钥是公开的，所以应用层加密本质是混淆（类比 Java 的 ProGuard），提高的是自动化攻击门槛，不是系统安全性。密文进 `AppController` 后必然还原成明文才进 `cmd.validate()`，注入和越权一个都没修掉。
+
+---
+
+## 5. 四批里程碑（可直接照着做）
+
+### M0 — 现在，约半天（横切地基，会后补返工）
+
+1. `GlobalExceptionHandler.java:29` / `AppController.java:90` → 固定文案 + traceId，异常全文只进日志
+2. `SecurityConfig.java:37-41` → 改默认拒绝；`47-55` → CORS 白名单；补安全响应头
+3. `BaseCmd.java` → 补 `requireRange` / `requireEnum` / `requirePattern` / `maxLength`；统一入口拒收 `tenant_id`、`userId`、`price` 等敏感参数
+4. 新增 `TraceIdFilter`；`.gitignore` 排除 `.env`；`application.yml` 的密钥改为 `${MALL_JWT_SECRET:...}` 占位
+
+**验收**：`curl` 打一个不存在的 Cmd 返回 401/404 而非业务数据；故意触发 500，响应里不含 SQL/类名；跨域用非白名单 Origin 被拒。
+
+### M1 — 随每个功能（写新 Cmd 时的检查表）
+
+- [ ] `validate()` 覆盖所有入参的类型/范围/枚举
+- [ ] 涉及订单/地址/购物车：强制 `user_id = UserContext.getUserId()`
+- [ ] 金额取数据库价，不读 params 里的 `price`
+- [ ] 写操作有幂等键
+- [ ] 状态流转符合状态机
+- [ ] `@MiniCmd(permission=...)` 已声明
+- [ ] 响应里手机号等字段已脱敏
+
+### M2 — 功能完工后集中加（外层壳，零返工）
+
+- [ ] `RequestSignFilter`（HMAC-SHA256 + timestamp ±5min + Redis nonce `SETEX`）+ 前端 `request.js` 签名拦截器
+- [ ] 登录失败锁定 / 验证码；JWT 缩短 + refresh + `jti` 黑名单
+- [ ] 用户维度 + 设备维度限流（复用 Redis Lua 令牌桶）
+- [ ] HTTPS + HSTS + 安全响应头复核；`useSSL=true`
+- [ ] 密钥全部外置并轮换；关 `StdOutImpl`；关生产 Actuator/Swagger
+- [ ] `mvn org.owasp:dependency-check-maven:check` + `npm audit --omit=dev`
+- [ ] 安全事件告警规则
+
+### M3 — 部署上线前
+
+- [ ] 证书、最小权限 DB 账号、非 root 容器、备份与恢复演练
+- [ ] 默认口令强制修改、内部令牌轮换
+- [ ] 渗透自查（重点：越权、改价、重放、上传）+ 应急预案
+
+---
+
+## 6. 验收自查清单
+
+- [ ] 任意接口未带 token → 401
+- [ ] 普通用户调管理 Cmd → 403
+- [ ] 同租户 A 用户拿 B 用户的 `orderId` → 查不到（**最容易漏**）
+- [ ] 请求参数里塞 `tenant_id=2` → 被忽略或拒绝
+- [ ] 故意 500 → 响应不含 SQL / 类名 / 堆栈
+- [ ] 非白名单 Origin 带凭证跨域 → 被拒
+- [ ] 同一请求重放两次 → 第二次被 nonce 拦截
+- [ ] 登录连错 5 次 → 锁定
+- [ ] 登出后旧 token → 失效
+- [ ] `curl -I` 能看到 HSTS 与安全响应头
+- [ ] 依赖扫描无高危 CVE
+- [ ] 源码 / 前端 bundle 里搜不到真实密钥
+
+---
+
+## 附录：常用自查命令
+
+```bash
+# 后端依赖漏洞
+mvn org.owasp:dependency-check-maven:check
+
+# 前端依赖漏洞
+npm audit --omit=dev
+
+# 依赖树定位冲突
+mvn dependency:tree | grep -i "mybatis\|jjwt"
+
+# 检查响应头
+curl -I https://你的域名/app/goods.list
+
+# 源码里找硬编码密钥（提交前跑）
+grep -RniE "secret|password|token.*=.*['\"][A-Za-z0-9_-]{16,}" backend/src/main/resources frontend/src
+```
+
+---
+
+> 本文档只做清单与决策，不改动任何业务代码。落地时按 M0 → M1 → M2 → M3 推进，每批结束跑一遍 §6 的对应项。

@@ -1,0 +1,144 @@
+# M3 上线运维落地记录
+
+> 整理日期：2026-12-03
+> 对应：`SECURITY_HARDENING.md` §5-M3（证书 / 最小权限 DB / 非 root 容器 / 备份演练 /
+> 默认口令 / 令牌轮换 / 渗透自查 / 应急预案）
+> 原则：M3 是运维与合规，**不引入新的业务功能**；能本地实跑的当场验证，
+> 跑不了的（真实 CA 证书、Docker 构建）如实标注。
+
+---
+
+## 0. 检查表
+
+| # | 检查项 | 落地 | 状态 |
+|---|---|---|---|
+| ① | 证书 | `docs/deploy/generate-cert.sh`（keytool 生成 PKCS12，仅演练用自签）；生产用 CA 证书走 `MALL_SSL_*` 注入 | 脚本已验 |
+| ② | 最小权限 DB 账号 | `docs/deploy/create-db-users.sh`：`mall_app` 仅 DML、`mall_migrate` 才允许 DDL，均限本库 | 已验收 |
+| ③ | 非 root 容器 | `docs/deploy/Dockerfile`：多阶段构建 + UID 10001 非 root 用户 | 静态检查（daemon 未启动） |
+| ④ | 备份与恢复演练 | `docs/deploy/backup.sh` / `restore.sh`，导入临时库对比一致性 | 已验收 |
+| ⑤ | 默认口令强制修改 / 内部令牌轮换 | `config/ProductionPreflight.java`（`@ConditionalOnProperty`，prod 强制）+ `ContextPropagationFilter` 多令牌并存 | 已验收 |
+| ⑥ | 渗透自查 + 应急预案 | `docs/PENTEST_CHECKLIST.md` / `docs/INCIDENT_RESPONSE.md` | 已验收 |
+
+---
+
+## 1. 部署脚本清单（`docs/deploy/`）
+
+| 文件 | 作用 | 关键用法 |
+|---|---|---|
+| `create-db-users.sh` | 建 `mall_app`（SELECT/INSERT/UPDATE/DELETE）与 `mall_migrate`（含 DDL） | `MALL_DB_ROOT_PASSWORD=... MALL_APP_PASSWORD=... bash create-db-users.sh` |
+| `backup.sh` | `mysqldump --single-transaction --no-tablespaces`，gzip，保留 7 份 | `MALL_DB_PASSWORD=... BACKUP_DIR=... bash backup.sh` |
+| `restore.sh` | 先 `gzip -t` 校验再导入；非交互用 `FORCE_RESTORE=yes` | `FORCE_RESTORE=yes MALL_DB_NAME=<临时库> MALL_DB_PASSWORD=... bash restore.sh <file>` |
+| `generate-cert.sh` | keytool 生成自签 PKCS12（仅开发/演练） | `MALL_SSL_KEYSTORE_PASSWORD=... bash generate-cert.sh ./certs/local.p12` |
+| `Dockerfile` | 多阶段构建，运行阶段 JRE + UID 10001 非 root | `docker build -f docs/deploy/Dockerfile -t mall-pro:latest .`（上下文必须是项目根） |
+
+**口令安全**：所有脚本都用临时 `defaults-extra-file`（`mktemp` + `chmod 600` + `trap` 清理）
+传 MySQL 口令，不把密码暴露在进程列表 / shell 历史里。
+
+---
+
+## 2. 实测记录（2026-12-03）
+
+### 2.1 最小权限账号（全部通过）
+
+```
+mall_app 读 goods_spu        → 4 行（允许）
+mall_app DROP TABLE          → ERROR 1142 DROP command denied
+mall_app CREATE DATABASE     → ERROR 1044 Access denied
+SHOW GRANTS FOR mall_app     → USAGE on *.* + SELECT/INSERT/UPDATE/DELETE on mall_pro.*
+```
+
+关键点：先 `REVOKE ALL PRIVILEGES ON *.*` 再只补库级 DML，确保不残留隐式全局权限。
+
+### 2.2 备份 → 恢复演练（全部通过）
+
+- 用**最小权限账号** `mall_app` 执行 `backup.sh`，产出 12K `.sql.gz`
+- 建临时库 `mall_pro_restore_test`，用 `restore.sh` 导入
+- 对比结果与结论：
+
+| 项目 | 原库 | 恢复库 |
+|---|---:|---:|
+| 表数 | 14 | 14 |
+| `goods_spu` | 4 | 4 |
+| `user_address` | 2 | 2 |
+
+- 临时库与演练备份已删除，**原库数据一行未动**。
+
+### 2.3 证书生成（通过）
+
+`generate-cert.sh` 生成 `backend/target/m3-test.p12`（CN=localhost），`keytool -list` 可读；
+临时证书已删除。
+
+---
+
+## 3. 踩坑
+
+**`mysqldump` 与最小权限账号冲突**：MySQL 8 的 `mysqldump` 默认尝试导出 tablespaces，
+需要 `PROCESS` 权限，最小权限账号会报
+`Access denied; you need (at least one of) the PROCESS privilege(s) for this operation`。
+备份文件虽然生成了，但这个错误不能留。修复：加 `--no-tablespaces`。
+复测后零告警。**给应用账号收权限时，必须同步复查运维工具链的权限需求。**
+
+---
+
+## 4. 未实跑（诚实标注）
+
+- **Docker 镜像构建**：本机 Docker daemon 未启动
+  （`failed to connect to the docker API at npipe:////./pipe/dockerDesktopLinuxEngine`），
+  Dockerfile 只做了静态检查。启动 Docker Desktop 后按 §1 命令构建即可。
+- **真实 CA 证书**：`generate-cert.sh` 只生成自签证书用于本地/演练，
+  生产需申请 CA 证书并通过 `MALL_SSL_KEYSTORE` / `MALL_SSL_KEYSTORE_PASSWORD` 注入。
+- **完整 `prod` profile 激活**：需全套无默认值环境变量 + 正式证书；
+  M2 已验证 HSTS，M1 已验证 `reset-enabled=false` 开关效果。
+- **备份异地存放 / 定期演练调度**：脚本已具备保留 7 份能力，
+  但 cron / 对象存储上传属于具体机房环境，未接入。
+
+---
+
+## 5. 验收结果（2026-12-03 实测）
+
+### 5.1 启动预检 fail-fast（通过）
+
+`--mall.preflight.enabled=true` + 全套开发默认值启动 → **BUILD FAILURE**，日志列出 6 项：
+JWT secret 开发默认值、内部令牌开发默认值、CORS 含 localhost、`seckill.reset` 仍开启、
+DB 账号是 root、**2 个启用账号仍用默认口令 123456**。
+
+换成强配置启动（`MALL_JWT_SECRET` / `MALL_INTERNAL_TOKEN` / CORS 正式域名 /
+`reset-enabled=false` / `mall_app` 账号 / `check-password=false`）→ **Started App 成功**。
+这一次启动同时证明了最小权限账号足以支撑应用运行（只需 DML，不需要 DDL）。
+
+> `check-password=false` 仅用于本轮演练，不改动用户口令；prod profile 里固定为 true。
+
+### 5.2 内部令牌平滑轮换（4/4 通过）
+
+| 场景 | 结果 |
+|---|---|
+| 旧令牌 `MALL_INTERNAL_TOKEN` | HTTP 200，读到 3 条活动 |
+| 新令牌 `MALL_INTERNAL_TOKENS` | HTTP 200，读到 3 条活动 |
+| 错误令牌 | HTTP 403 |
+| 无令牌 + 伪造内部头 | HTTP 403 + 告警 |
+
+### 5.3 附带验收：收货地址域（11/11 通过）
+
+列表/详情手机号脱敏（`139****0000`）；新增 + 同 `requestNo` 幂等返回同一 addressId；
+新增默认地址后全表只有一个默认；`setDefault` 重复调用幂等；`update` 脱敏；
+同租户他人 user=999 查地址返回 `code=404`；非法手机号 400；不存在的地址 404。
+
+### 5.4 文档交付
+
+- `docs/PENTEST_CHECKLIST.md`：越权 / 改价 / 重放 / 上传四类用例 + 实测结果，
+  其中上传当前 N/A（项目无上传接口，清单保留给未来新增时执行）。
+- `docs/INCIDENT_RESPONSE.md`：JWT 泄露、内部令牌泄露、DB 泄露、限流失效、
+  误删数据、越权/改价漏洞六类处置流程 + 日志排查命令 + 记录模板。
+
+### 5.5 额外踩坑
+
+验收脚本误判：内部头越权用例返回的是 **HTTP 200 + JSON `code=404`**，
+只检查 HTTP 状态码会误报失败。判断业务结果必须解析 body 的 `code`。
+
+---
+
+## 6. 环境清理
+
+演练临时库 `mall_pro_restore_test`、演练备份、临时证书均已删除；
+地址域测试数据已清理并恢复初始默认标记；`mall_app` / `mall_migrate` 账号按 M3 成果保留
+（口令由环境变量注入，勿提交到仓库）；8090 实例已停，8088 旧实例未动。

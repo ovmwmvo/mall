@@ -11,6 +11,10 @@ frontend/node_modules/
 frontend/dist/
 npm-debug.log*
 
+# Python
+__pycache__/
+*.pyc
+
 # Redis 快照
 dump.rdb
 

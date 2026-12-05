@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>mall-pro 阶段性交付汇报</title>
+<style>
+  :root{
+    --bg:#f4f6fa; --card:#fff; --ink:#1f2937; --muted:#6b7280; --line:#e5e7eb;
+    --blue:#2563eb; --blue-l:#eff6ff; --green:#059669; --green-l:#ecfdf5;
+    --red:#dc2626; --amber:#d97706; --amber-l:#fffbeb;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+    font-size:14px;line-height:1.65}
+  .wrap{max-width:1120px;margin:0 auto;padding:28px 24px 56px}
+  header{background:linear-gradient(135deg,#1e3a8a,#2563eb);color:#fff;border-radius:14px;
+    padding:28px 32px;box-shadow:0 6px 20px rgba(37,99,235,.18)}
+  header h1{margin:0 0 6px;font-size:27px;letter-spacing:.5px}
+  header p{margin:0;opacity:.9;font-size:13px}
+  .tags{margin-top:14px;display:flex;flex-wrap:wrap;gap:8px}
+  .tag{background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.28);
+    border-radius:20px;padding:3px 12px;font-size:12px}
+  section{background:var(--card);border:1px solid var(--line);border-radius:12px;
+    padding:22px 26px;margin-top:18px;box-shadow:0 1px 3px rgba(0,0,0,.03)}
+  h2{font-size:17px;margin:0 0 16px;padding-left:11px;border-left:4px solid var(--blue)}
+  h3{font-size:14px;margin:18px 0 8px;color:#374151}
+  .metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;
+    margin-top:-34px;position:relative;z-index:2;padding:0 10px}
+  .metric{background:#fff;border:1px solid var(--line);border-radius:10px;padding:14px 16px;
+    box-shadow:0 3px 12px rgba(0,0,0,.06)}
+  .metric b{display:block;font-size:23px;color:var(--blue);line-height:1.2}
+  .metric b.good{color:var(--green)} .metric b.warn{color:var(--red)}
+  .metric span{font-size:12px;color:var(--muted)}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+  th{background:#f9fafb;font-weight:600;color:#374151}
+  td.num{text-align:right;font-variant-numeric:tabular-nums}
+  .ok{color:var(--green);font-weight:600}.bad{color:var(--red);font-weight:600}
+  .timeline{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+  .step{border:1px solid var(--line);border-radius:9px;padding:12px;background:#fcfdff}
+  .step i{display:inline-block;font-style:normal;font-size:11px;font-weight:700;
+    background:var(--blue-l);color:var(--blue);border-radius:5px;padding:2px 7px;margin-bottom:6px}
+  .step.m3 i{background:var(--green-l);color:var(--green)}
+  .step p{margin:0;font-size:12px;color:#4b5563}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+  .pit{border-left:3px solid var(--amber);background:var(--amber-l);border-radius:0 8px 8px 0;
+    padding:10px 14px;margin-bottom:10px;font-size:13px}
+  .pit b{color:#92400e}
+  .note{background:var(--blue-l);border:1px solid #bfdbfe;border-radius:8px;
+    padding:10px 14px;font-size:12.5px;color:#1e40af}
+  code{background:#f3f4f6;border-radius:4px;padding:1px 5px;font-size:12px;
+    font-family:ui-monospace,Consolas,monospace}
+  .charts{display:flex;gap:26px;flex-wrap:wrap;align-items:center}
+  .chart{flex:1;min-width:300px}
+  .chart figcaption{font-size:12px;color:var(--muted);margin-top:4px}
+  footer{text-align:center;color:var(--muted);font-size:12px;margin-top:24px}
+  @media print{body{background:#fff}.wrap{max-width:none;padding:0}
+    section{box-shadow:none;break-inside:avoid}header{box-shadow:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <h1>mall-pro 阶段性交付汇报</h1>
+  <p>从 RBAC 多租户骨架到可压测的秒杀域，再到上线运维批 · 2026-12-03</p>
+  <div class="tags">
+    <span class="tag">Spring Boot 3.2.5 · Java 21</span>
+    <span class="tag">MyBatis-Plus · MySQL 8 · Redis</span>
+    <span class="tag">Vue 3 · Element Plus · Vite</span>
+    <span class="tag">统一 Cmd 入口 /app/{serviceCode}</span>
+  </div>
+</header>
+
+<div class="metrics">
+  <div class="metric"><b>25</b><span>已注册命令（14 → 19 → 25）</span></div>
+  <div class="metric"><b>4</b><span>业务域：订单 / 购物车 / 秒杀 / 地址</span></div>
+  <div class="metric"><b>90+</b><span>真实请求验收项</span></div>
+  <div class="metric"><b class="good">0</b><span>压测超卖单数</span></div>
+  <div class="metric"><b class="good">0</b><span>前端生产依赖漏洞</span></div>
+  <div class="metric"><b>2</b><span>JVM 跨实例压测 · 仍 0 超卖</span></div>
+</div>
+
+<section>
+  <h2>一、演进路线</h2>
+  <div class="timeline">
+    <div class="step"><i>M0 · 地基</i><p>异常脱敏、默认拒绝、CORS 白名单、参数闸门、校验工具、traceId</p></div>
+    <div class="step"><i>M1 · 订单域</i><p>对象级归属、服务端定价、幂等、状态机、响应脱敏（7 条检查表成型）</p></div>
+    <div class="step"><i>M2 · 外壳</i><p>签名+nonce、双令牌+refresh、登录锁定、Lua 限流、HTTPS/HSTS、密钥外置、告警</p></div>
+    <div class="step"><i>M1 · 秒杀域</i><p>三层并发防线、一人一单、时间窗状态机、可降级 Redis 挡板 + 压测报告</p></div>
+    <div class="step"><i>M1 · 地址域</i><p>NULL 唯一索引保证单默认地址、手机号统一脱敏、6 个 Cmd 全带检查表</p></div>
+    <div class="step m3"><i>M3 · 上线</i><p>最小权限 DB、备份恢复演练、非 root 镜像、启动预检、令牌轮换、渗透自查</p></div>
+  </div>
+  <div class="note" style="margin-top:14px">
+    核心原则：<b>横切地基先打，每个功能随手带 M1 检查表，外层盔甲完工再穿，上线前做运维。</b>
+    M1 不是独立任务，是写每个 Cmd 时的肌肉记忆。
+  </div>
+</section>
+
+<section>
+  <h2>二、秒杀并发压测（核心数据）</h2>
+  <p style="margin:0 0 12px;color:var(--muted);font-size:12.5px">
+    6 个测试用户（userId 来自 JWT），库存 5；关闭 M2 限流避免先被 429 挡住，但签名与 nonce 全程开启。</p>
+  <div class="charts">
+    <figure class="chart">
+      <svg viewBox="0 0 440 190" width="100%" role="img" aria-label="场景1六用户并发结果">
+        <rect x="0" y="0" width="440" height="190" fill="#fff"/>
+        <text x="8" y="18" font-size="13" font-weight="600" fill="#374151">场景 1 · 6 用户并发抢库存 5</text>
+        <rect x="16" y="38" width="330" height="26" rx="4" fill="#059669"/>
+        <rect x="346" y="38" width="66" height="26" rx="4" fill="#d97706"/>
+        <text x="24" y="56" font-size="12" fill="#fff">抢购成功 5</text>
+        <text x="352" y="56" font-size="11" fill="#fff">挡板 1</text>
+        <text x="16" y="88" font-size="12" fill="#6b7280">最终库存 0 · 平均 86ms · 超卖 0 单</text>
+        <rect x="16" y="108" width="66" height="26" rx="4" fill="#2563eb"/>
+        <rect x="82" y="108" width="330" height="26" rx="4" fill="#d97706"/>
+        <text x="24" y="126" font-size="11" fill="#fff">幂等 5</text>
+        <text x="352" y="126" font-size="11" fill="#fff">挡板 4</text>
+        <text x="16" y="158" font-size="12" fill="#6b7280">场景 2 · 同用户 10 并发：成功 1 + 幂等 5 + 挡板 4</text>
+        <text x="16" y="178" font-size="12" fill="#059669">只成 1 单 · 平均 101ms</text>
+      </svg>
+      <figcaption>挡板明确「已抢完」后不再打 DB；DB 原子扣减是唯一裁判。</figcaption>
+    </figure>
+    <div style="flex:1;min-width:260px">
+      <table>
+        <tr><th>防线</th><th>机制</th><th>失败时</th></tr>
+        <tr><td>① 削峰</td><td>Redis Lua 原子预扣</td><td>key 丢失 → 降级走 DB</td></tr>
+        <tr><td>② 裁判</td><td><code>UPDATE ... WHERE stock&gt;=1</code></td><td>返回 0 → 409 库存不足</td></tr>
+        <tr><td>③ 幂等</td><td><code>uk_seckill_key</code> 唯一索引</td><td>撞键 → 还库存并返回原订单</td></tr>
+      </table>
+      <p style="font-size:12px;color:var(--muted);margin:10px 0 0">
+        挡板降级实测：清掉 Redis key 后 6 并发按 DB 现有库存精确放行 4 成功 + 2 库存不足，无超卖。</p>
+      <div class="note" style="margin-top:10px">
+        <b>双 JVM 实测：</b>8090 / 8091 两进程连同一 MySQL + Redis，请求轮询分发
+        （8090 承接 11 次 / 8091 承接 22 次）；6 用户并发抢库存 5 → 5 成功、库存 0、
+        <b>仍 0 超卖</b>（平均 47ms）；同用户 10 并发 → 只成 1 单（平均 85ms）。
+        Redis 挡板全局共享、DB 唯一索引跨进程兜底，均成立。
+        报告 <code>docs/loadtest/seckill-report-dual.md</code>。
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2>三、三个值得记住的坑</h2>
+  <div class="pit"><b>① MySQL RR 快照读打穿幂等：</b>并发重复提交时，事务开头的 <code>SELECT</code> 建立 ReadView，
+    撞唯一键后读不到另一事务刚提交的订单，误报 500。修复：两个下单 Cmd 改
+    <code>Isolation.READ_COMMITTED</code>，复测 4 个 500 → 5 个幂等命中。顺序重提测不出，压测才暴露。</div>
+  <div class="pit"><b>② 逻辑删除占死唯一索引：</b>MP 的 <code>deleted=1</code> 只改标记，行还在，
+    <code>uk_seckill_key</code> 仍被占，复位后同一用户永远「已抢过」。修复：压测复位走物理删除，且只删待支付单。</div>
+  <div class="pit"><b>③ 最小权限与工具链冲突：</b>MySQL 8 的 <code>mysqldump</code> 默认导 tablespaces 需要 PROCESS 权限，
+    应用账号会报错。修复：加 <code>--no-tablespaces</code>，收权限时必须同步复查运维脚本。</div>
+</section>
+
+<section>
+  <h2>四、安全批次验收矩阵</h2>
+  <div class="grid2">
+    <div>
+      <table>
+        <tr><th>批次</th><th>关键验收</th><th>结果</th></tr>
+        <tr><td>M0</td><td>401 / 403 / 400 / 脱敏 / 安全响应头 / CORS</td><td class="ok">10 项通过</td></tr>
+        <tr><td>M1</td><td>归属 404、服务端定价、幂等、状态机、脱敏</td><td class="ok">订单+秒杀+地址全通过</td></tr>
+        <tr><td>M2</td><td>签名/重放/refresh/黑名单/锁定/限流/HSTS</td><td class="ok">24 项通过</td></tr>
+        <tr><td>M3</td><td>最小权限 DB、备份恢复、预检 fail-fast、令牌轮换</td><td class="ok">全部通过</td></tr>
+      </table>
+    </div>
+    <div>
+      <h3 style="margin-top:0">上线前仍需人工确认</h3>
+      <table>
+        <tr><td>真实 CA 证书（当前仅自签演练）</td><td class="bad">待办</td></tr>
+        <tr><td>改掉所有默认口令 123456</td><td class="bad">待办</td></tr>
+        <tr><td>Docker 镜像构建（daemon 未启动）</td><td class="bad">待办</td></tr>
+        <tr><td>双 JVM 并发压测</td><td class="ok">已完成 · 0 超卖</td></tr>
+        <tr><td>把 MALL_* 密钥放进密钥管理系统</td><td class="bad">待办</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2>五、交付物索引</h2>
+  <table>
+    <tr><th>类别</th><th>文件</th><th>用途</th></tr>
+    <tr><td>总览</td><td><code>docs/M1_SECKILL_CHECKLIST.md</code></td><td>秒杀域 7 条检查表、压测数据、踩坑复盘</td></tr>
+    <tr><td>安全</td><td><code>docs/SECURITY_HARDENING.md</code> · <code>docs/M2_CHECKLIST.md</code></td><td>8 层防护全景、M0–M3 批次决策、M2 落地记录</td></tr>
+    <tr><td>运维</td><td><code>docs/deploy/M3_CHECKLIST.md</code> · <code>docs/deploy/*.sh</code> · <code>Dockerfile</code></td><td>最小权限账号、备份恢复、证书、非 root 镜像</td></tr>
+    <tr><td>安全自查</td><td><code>docs/PENTEST_CHECKLIST.md</code> · <code>docs/INCIDENT_RESPONSE.md</code></td><td>越权/改价/重放/上传用例 + 六类应急处置</td></tr>
+    <tr><td>压测</td><td><code>docs/loadtest/seckill_bench.py</code> · <code>seckill-report.md</code></td><td>可复现的签名并发脚本与实测报告</td></tr>
+    <tr><td>前端</td><td><code>views/seckill/Config.vue</code> · <code>views/address/List.vue</code></td><td>两个从占位改成真实的业务页面</td></tr>
+  </table>
+  <div class="note" style="margin-top:14px">
+    环境已清理：验收实例全停、测试订单/账号/临时库/证书删除、库存恢复 5/3/20/10，
+    8088 旧实例未动。所有密钥仍是开发环境占位值，上报清单里的待办完成前请勿上线。
+  </div>
+</section>
+
+<footer>mall-pro · 阶段性汇报 · 生成于 2026-12-03</footer>
+</div>
+</body>
+</html>

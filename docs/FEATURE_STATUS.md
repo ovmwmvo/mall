@@ -1,0 +1,139 @@
+# mall-pro 功能现状与剩余工作盘点
+
+> 初盘日期：2026-12-03；**补断链后更新：2026-12-03 14:35**
+> 盘点方式：扫描实际代码目录、数据库表、前端页面、Cmd 注册清单，与规划文档逐项对照。
+> 结论先行：**35 个 Cmd 已跑通、安全四批已验收；主交易链路（商品 → 购物车 → 结算 → 支付 → 发货 → 收货）已打通并 22/22 验收通过。剩余缺口集中在后台管理 CRUD、C 端业主与进程边界。**
+
+---
+
+## 1. 已实现（真实可运行、已验收）
+
+### 1.1 后端命令：35 个（按域）
+
+| 域 | 数量 | serviceCode | 能力评价 |
+|---|---:|---|---|
+| 系统 | 6 | `auth.login` / `auth.refresh` / `auth.logout` / `auth.whoami` / `system.user.list` / `system.context.echo` | 认证会话完整；后者是权限/透传验证用，非业务 CRUD |
+| 商品 | 5 | `goods.list` / `create` / `update` / `off` / `on` | **已改造为真实业务接口**：返回价格/库存/状态，支持增删改上下架 |
+| 订单 | 7 | `order.create` / `list` / `detail` / `pay` / `cancel` / `deliver` / `receive` | 状态机全链路可达；挂地址并校验归属 |
+| 购物车 | 6 | `cart.add` / `list` / `update` / `delete` / `clear` / `checkout` | **已接上订单**：结算桥 + 清购物车 + 幂等 |
+| 秒杀 | 5 | `seckill.activity.list` / `detail` / `create` / `seckill.buy` / `seckill.reset` | 三层并发防线 + 双 JVM 压测 0 超卖 |
+| 地址 | 6 | `address.add` / `list` / `detail` / `update` / `delete` / `setDefault` | 本域最完整 |
+
+### 1.2 基础设施
+
+- 统一入口 `/app/{serviceCode}`（GET + POST）、`CmdRegistry` 自动扫描、事件链审计落 `sys_audit_log`
+- 多租户：MP `TenantLineInnerInterceptor` 自动拼 `tenant_id`（INSERT 也补），业务代码零租户字段
+- 权限：`@MiniCmd(permission)` 统一入口拦截，权限签进 JWT claims，401/403 已实测
+- 对象级归属、服务端定价、幂等键、状态机、响应脱敏——M1 七条检查表已焊进每个 Cmd
+- 内部调用上下文透传 + 伪造头 403（三架马车第一驾前置件）
+
+### 1.3 安全四批（M0–M3，全部验收）
+
+| 批次 | 内容 | 证据 |
+|---|---|---|
+| M0 | 异常脱敏、参数闸门、默认拒绝、CORS 白名单、traceId、校验工具 | 10 项真实请求 |
+| M1 | 归属 / 定价 / 幂等 / 状态机 / 权限 / 脱敏 | 订单、秒杀、地址三个载体逐项验收 |
+| M2 | HMAC 签名 + nonce、双令牌 refresh、登录锁定、Lua 限流、HTTPS/HSTS、密钥外置、依赖扫描、告警 | 24 项全 PASS |
+| M3 | 最小权限 DB、备份恢复演练、非 root 镜像、启动预检 fail-fast、令牌平滑轮换、渗透自查、应急预案 | 见 `docs/deploy/M3_CHECKLIST.md` |
+
+共 90+ 项真实请求验收；双 JVM 并发 0 超卖；`npm audit` 0 漏洞。
+
+### 1.4 前端
+
+真实页面 3 个：登录、秒杀配置、地址管理。均带 M2 签名拦截与 401 自动续期。
+
+---
+
+## 2. 尚未实现
+
+### 2.1 高优先级：表存在但无命令
+
+| 表 | 现状 | 建议补充 |
+|---|---|---|
+| `goods_category` | 只有种子数据，无任何命令 | 分类 CRUD + 树形列表（本轮未做，商品表单暂用手填 ID） |
+| `sys_tenant` | 只有种子数据 | 租户 CRUD / 启停（learn 版已做，本体未补） |
+| `sys_role` | ✅ 2026-12-05 补齐 | `system.role.list/save` |
+| `sys_menu` | ✅ 2026-12-05 补齐查询 | `system.menu.list` + `system.role.menuIds/assignMenu` 做权限分配；菜单自身的增删改仍未做 |
+| `sys_user_role` / `sys_role_menu` | ✅ 随用户/角色管理一并补 | 新建用户自动挂默认角色，角色授权整体替换 |
+| `sys_audit_log` | 有监听器写入，无查询 | 审计日志分页查询（learn 版已做，本体未补） |
+
+### 2.2 业务功能缺口（本轮已补的部分见 §1.1）
+
+**商品域** — 本轮已补齐 CRUD / 上下架 / 完整字段返回；剩余：
+- 分类管理 `category.*`、图片上传（注意 M1 上传检查表）
+
+**交易域** — 本轮已补齐发货/收货/购物车结算/订单挂地址；剩余：
+- `order.refund`、超时未支付自动关单（三架马车定时任务）
+- 订单履约后的库存回滚策略（退款场景）
+
+**秒杀域**
+- 只有基线五件套；缺活动编辑 / 停用、一人 N 件限购、独立活动库存、Redis 预扣 + MQ 削峰（生产级方案见 `docs/SECKILL_DESIGN.md`）
+
+**系统域**
+- ✅ 2026-12-05 补齐用户 CRUD / 重置密码 / 角色 CRUD / 菜单权限分配（见 §2.1、§2.3）
+- 剩余：菜单自身 CRUD、默认口令强制修改（M3 预检只检查不修复）
+
+### 2.3 前端缺口（3 个占位页已于 2026-12-05 全部补齐）
+
+| 页面 | 状态 |
+|---|---|
+| `goods/List.vue` | ✅ 本轮改为真实页：列表/新增/编辑/上下架/加购 |
+| `cart/List.vue` | ✅ 本轮新增：改数量/删除/清空/选地址结算 |
+| `order/List.vue` | ✅ 本轮改为真实页：列表/详情/发货/收货 |
+| `Dashboard.vue` | ✅ 统计卡（商品/我的订单/用户/角色）+ 快捷入口 + 系统能力说明；按权限决定发哪些请求，无权限不弹 403 |
+| `system/User.vue` | ✅ 分页/搜索、新增、编辑、删除、重置密码；平台超管可指定租户 ID |
+| `system/Role.vue` | ✅ 角色 CRUD + 菜单树勾选授权（半选父节点一并提交） |
+
+> 后端配套：`SystemAdminMapper`（显式 tenant_id + `@InterceptorIgnore`）、`BaseSystemCmd`（租户范围）、
+> 8 个新命令；命令走点号命名、请求签名沿用既有链路。
+
+### 2.4 工程质量缺口
+
+- **`backend/src/test` 已开张**：2026-12-05 新增 `SystemAdminCmdTest`（4 用例：用户 CRUD 不泄露口令、
+  角色授权分配/清空/非法菜单、商户租户隔离、菜单与角色列表）；其余域仍靠临时 Python 脚本 + curl，待继续沉淀
+
+- **架构文档与代码不符**：README / ARCHITECTURE 声称有 `bmo/` `smo/` `dao/` 四层包，实际 Cmd 直接依赖 Mapper；README 还写「6 个占位页面」，已更新为 5 个
+- `SECURITY_HARDENING.md` 按惯例未回写 M0–M3 状态（文档仍显示未勾选）
+
+### 2.5 三架马车与上线
+
+三架马车 = 微服务 / 消息队列 / 定时任务：
+
+- 第二、三驾在 `mall-pro-learn` 是成品（Redis Stream ACK/Pending/XCLAIM、60s 对账 + 120s 补偿）
+- 第一驾只做了前置件（上下文透传 + 防伪造），**没有进程边界**
+- 后续顺序：`api/server` 分包 → `system-server` 独立进程 → Gateway + Nacos → MQ/Job 挪进独立进程
+- 真拆对象应是 `mall-pro-learn`；`mall-pro` 本体定位「参考实现 + 文档」
+
+上线还剩 4 项需人工确认：真实 CA 证书、改掉所有默认口令、Docker 镜像构建（daemon 未启动）、密钥进管理系统。
+
+---
+
+## 2.6 C 端业主（member_user）设计约定（2026-12-03 已决策）
+
+用户已确认采用 **独立表 + 独立登录** 方案，不再讨论：
+
+- 新建 `member_user` 表（不是给 `sys_user` 加 `user_type`），与后台账号彻底分开
+- 独立的 `member.login` / `member.register`，JWT claims 带 `user_type=member`
+- 业主属于某个 `tenant_id`（一个租户 = 一个小区 / 一家商家），沿用 MC 的 `communityId → tenant_id` 隔离思想
+- 订单 `user_id` 指向业主，不指向商户后台账号；`order.receive` 这类 C 端命令强制校验归属
+- 权限模型分离：C 端只能浏览商品 / 下单 / 秒杀 / 管理自己的地址；后台端才能发货 / 管商品
+- 本轮**未实现**，下一轮单独做
+
+平台 admin 端管理租户（商家）的能力（`tenant.list/create/update/enable/disable` + 前端页）本轮也**未实现**，
+与 C 端同属「三端体系」下一轮范围。
+
+---
+
+## 3. 建议的推进顺序
+
+按「先补断点、再补完整度、最后拆架构」：
+
+1. ✅ **接断链**（本轮完成）：商品 CRUD → 购物车改删清 + 结算 → 订单挂地址 → `deliver/receive`，22/22 验收通过
+2. **三端体系**（下一轮）：平台 admin 端租户管理 + C 端 `member_user` 独立表与登录（按 §2.6 约定）
+3. ✅ **补后台 · 前端部分（2026-12-05 完成）**：3 个占位页全部改成真实页，
+   用户/角色/菜单命令配套补齐（详见 §2.1/§2.3）。**仍未做**：审计日志查询（learn 版已完成）、菜单自身 CRUD
+4. **补测试（已开张，继续）**：新增 `SystemAdminCmdTest` 4 用例，其余域的临时脚本仍待沉淀
+5. **再拆进程**：在 `mall-pro-learn` 上按第 9–12 期推进三架马车
+6. **最后上线**：4 项人工确认
+
+> 原则不变：新写每个 Cmd 都照 M1 七条检查表带（validate 全覆盖、对象级归属、服务端定价、幂等、状态机、权限声明、响应脱敏）。

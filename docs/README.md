@@ -1,0 +1,29 @@
+# 文档索引
+
+`docs/` 下的文档来自两个项目，2026-12-05 合并到同一目录。两边文件名不冲突，所以平铺存放；
+原本各个 docs/… 形式的相对引用在合并后仍然指向本目录，无需改写。
+`mall-pro` 原 `docs/` 目录保留不动，本目录是复制到 GitHub 的集中副本。
+
+## 来自 mall-pro（本体 / 参考答案库）
+
+| 分类 | 文档 |
+|---|---|
+| 架构与进度 | `ARCHITECTURE.md`、`FEATURE_STATUS.md` |
+| 多租户与移植 | `MULTI_TENANT_NOTES.md`、`SECKILL_PORTING.md` |
+| 安全与应急 | `SECURITY_HARDENING.md`、`PENTEST_CHECKLIST.md`、`INCIDENT_RESPONSE.md` |
+| 检查表 | `M1_ADDRESS_CHECKLIST.md`、`M1_SECKILL_CHECKLIST.md`、`M2_CHECKLIST.md` |
+| 设计 | `SECKILL_DESIGN.md`、`TRI_CARRIAGE_PLAN.md` |
+| 部署 / 压测 | `deploy/`、`loadtest/` |
+| 报告 / 配图 | `MALL_PRO_REPORT.html`、`preview-login.png` |
+
+## 来自 mall-pro-learn（填空练习版 / 本仓库）
+
+| 分类 | 文档 |
+|---|---|
+| 基础体系 | `RBAC设计文档.md`、`第①步变更说明-serviceCode常量化.md` |
+| 租户管理 | `租户管理开发文档.md`、`租户管理变更说明.md` |
+| C 端体系 | `C端业主体系开发文档.md`、`收货地址变更说明.md` |
+| 分期汇报 | `第5期交易域汇报.md`、`第6期秒杀汇报.md`、`第7期-三马车架构视图.md` |
+| 稳定性 | `超时机制设计说明.md` |
+
+> 项目总入口见仓库根目录 `README.md`；租户停用禁登录的实现说明在 README「租户停用禁登录（已完成）」小节。
