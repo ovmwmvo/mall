@@ -109,10 +109,10 @@ C 端 token 同样存 `mall_token`（`request.js` 只读这一个 key），登�
 ## 六、边界与后续
 
 - C 端业主登录后没有独立菜单体系，`/mall/*` 页面复用既有响应式布局
-- `AppController.MEMBER_ALLOWED` 里列了 6 个 `address:*`，但**地址域命令尚未实现**
-  （`cmd/address/` 不存在、ServiceCodes 无对应常量、前端无地址页）。
-  这是下一个明确断点：业主管理收货地址需要补这一整块
-- 停用租户目前只改 status，不联动禁止该租户业主登录——后续可做
+- 地址域 6 个 `address:*` 命令、Checkout 下单挂地址、发货前改地址均已落地，
+  见 §七~§九与《收货地址变更说明.md》，原「空头支票」断点已闭环
+- 停用租户已联动禁登录（2026-12-05）：`TenantAccessGuard` 同时守
+  `member.login` / `auth.login` / `JwtAuthFilter` 旧 token 三处，平台 tenant_id=0 豁免
 - 真正的三端 UI 分离（业主独立 Layout/域名）未做；当前是同一 Vue 应用 + 两套 Layout
 
 ---
@@ -139,5 +139,6 @@ C 端 token 同样存 `mall_token`（`request.js` 只读这一个 key），登�
 **验证**：`mvn test` 33/33（新增 MemberAddressCmdTest：默认唯一/跨业主拒绝/
 admin 403/上限 20）、`npm run build`、HTTP 冒烟 8 项通过。
 
-**遗留**：Checkout.vue 未联动地址——`order:create` 目前不落 addressId，
-需要时给 trade_order 加收货地址快照字段（receiver/phone/全址文本）再串。
+**遗留**：原写的「Checkout 未联动地址」已于 2026-12-03 当天补完
+（trade_order 加 address_id + receiver/phone/address_detail 快照，Checkout 选地址、订单明细展示）；
+随后又补了 `order:updateAddress`（发货前可改/补挂地址）。本域无遗留，详见《收货地址变更说明.md》。

@@ -7,6 +7,7 @@ import com.mallpro.common.ServiceCodes;
 import com.mallpro.entity.MemberUser;
 import com.mallpro.mapper.MemberUserMapper;
 import com.mallpro.security.JwtUtil;
+import com.mallpro.service.TenantAccessGuard;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Component;
 
@@ -27,11 +28,13 @@ public class MemberLoginCmd extends BaseCmd {
 
     private final MemberUserMapper mapper;
     private final JwtUtil jwtUtil;
+    private final TenantAccessGuard tenantGuard;
     private final BCryptPasswordEncoder encoder = new BCryptPasswordEncoder();
 
-    public MemberLoginCmd(MemberUserMapper mapper, JwtUtil jwtUtil) {
+    public MemberLoginCmd(MemberUserMapper mapper, JwtUtil jwtUtil, TenantAccessGuard tenantGuard) {
         this.mapper = mapper;
         this.jwtUtil = jwtUtil;
+        this.tenantGuard = tenantGuard;
     }
 
     @Override
@@ -51,6 +54,9 @@ public class MemberLoginCmd extends BaseCmd {
         if (user.getStatus() == null || user.getStatus() != 1) {
             throw new BizException("账号已停用");
         }
+        // 账号没问题，还要看整个租户有没有被平台停用（账号密码都对了才走到这，
+        // 不会让陌生人靠报错枚举租户状态）
+        tenantGuard.assertLoginAllowed(tenantId);
 
         String token = jwtUtil.generateMember(user.getId(), user.getTenantId(),
                 user.getUsername(), USER_TYPE);

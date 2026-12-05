@@ -7,6 +7,7 @@ import com.mallpro.common.BizException;
 import com.mallpro.entity.SysUser;
 import com.mallpro.mapper.SysUserMapper;
 import com.mallpro.security.JwtUtil;
+import com.mallpro.service.TenantAccessGuard;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Component;
 
@@ -42,11 +43,13 @@ import java.util.Map;
 public class LoginCmd extends BaseCmd {
     private final SysUserMapper userMapper;
     private final JwtUtil jwtUtil;
+    private final TenantAccessGuard tenantGuard;
     private final BCryptPasswordEncoder encoder = new BCryptPasswordEncoder();
 
-    public LoginCmd(SysUserMapper userMapper, JwtUtil jwtUtil){
+    public LoginCmd(SysUserMapper userMapper, JwtUtil jwtUtil, TenantAccessGuard tenantGuard){
         this.userMapper = userMapper;
         this.jwtUtil = jwtUtil;
+        this.tenantGuard = tenantGuard;
     }
     @Override
     public void validate(Map<String,String>params){
@@ -72,6 +75,8 @@ public class LoginCmd extends BaseCmd {
         if (user.getStatus() == null || user.getStatus() != 1){
             throw new BizException("账号已停用");
         }
+        // 平台超管 tenant_id=0 由 TenantAccessGuard 豁免；商户管理员随租户启停
+        tenantGuard.assertLoginAllowed(user.getTenantId());
 
         List<String> permissions = userMapper.queryPermissions(user.getId());
         List<String> roles = userMapper.queryRoles(user.getId());

@@ -70,7 +70,7 @@
 // 只有 tenant_id=0 且带 super_admin 角色能进；后端 @MiniCmd(permission)
 // 和 requirePlatformAdmin() 双重把关，前端页面只是把动作翻译成 API 调用。
 import { onMounted, reactive, ref } from 'vue'
-import { ElMessage } from 'element-plus'
+import { ElMessage, ElMessageBox } from 'element-plus'
 import {
   disableTenant, enableTenant, createTenant,
   listTenants, updateTenant
@@ -139,8 +139,15 @@ async function handleSave() {
 
 async function handleStatus(row, action) {
   try {
-    if (action === 'disable') await disableTenant(row.id)
-    else await enableTenant(row.id)
+    if (action === 'disable') {
+      await ElMessageBox.confirm(
+        `停用「${row.tenantName}」后，该租户下所有后台账号与 C 端业主将立即无法登录，` +
+        '已登录的旧令牌也会被拒绝。确定停用？',
+        '停用租户', { type: 'warning', confirmButtonText: '确定停用', cancelButtonText: '取消' })
+      await disableTenant(row.id)
+    } else {
+      await enableTenant(row.id)
+    }
     ElMessage.success(action === 'disable' ? '已停用' : '已启用')
     await loadData()
   } catch (e) {

@@ -6,6 +6,7 @@ import com.mallpro.common.BizException;
 import com.mallpro.common.ServiceCodes;
 import com.mallpro.entity.SysTenant;
 import com.mallpro.mapper.SysTenantMapper;
+import com.mallpro.service.TenantAccessGuard;
 import org.springframework.stereotype.Component;
 
 import java.util.Map;
@@ -19,8 +20,12 @@ import java.util.Map;
 public class TenantEnableCmd extends BaseCmd {
 
     private final SysTenantMapper mapper;
+    private final TenantAccessGuard tenantGuard;
 
-    public TenantEnableCmd(SysTenantMapper mapper) { this.mapper = mapper; }
+    public TenantEnableCmd(SysTenantMapper mapper, TenantAccessGuard tenantGuard) {
+        this.mapper = mapper;
+        this.tenantGuard = tenantGuard;
+    }
 
     @Override
     public void validate(Map<String, String> params) {
@@ -40,6 +45,7 @@ public class TenantEnableCmd extends BaseCmd {
         }
         tenant.setStatus(1);
         mapper.updateById(tenant);
+        tenantGuard.invalidate(id);            // 启用同样要清掉"停用"缓存
         return mapper.selectById(id);
     }
 }

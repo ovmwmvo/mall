@@ -1,5 +1,6 @@
 package com.mallpro.security;
 
+import com.mallpro.service.TenantAccessGuard;
 import com.mallpro.tenant.TenantContext;
 import io.jsonwebtoken.Claims;
 import jakarta.servlet.FilterChain;
@@ -47,14 +48,17 @@ import java.util.Collections;
 @Slf4j
 public class JwtAuthFilter extends OncePerRequestFilter {
     private final JwtUtil jwtUtil;
-    public JwtAuthFilter(JwtUtil jwtUtil) {
+    private final TenantAccessGuard tenantGuard;
+    public JwtAuthFilter(JwtUtil jwtUtil, TenantAccessGuard tenantGuard) {
         this.jwtUtil = jwtUtil;
+        this.tenantGuard = tenantGuard;
     }
 
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
             throws ServletException, IOException {
         String header = request.getHeader("Authorization");
+        boolean tenantBlocked = false;
         if (header != null && header.startsWith("Bearer ")) {
             try{
                 Claims claims = jwtUtil.parse(header.substring(7));
@@ -71,11 +75,20 @@ public class JwtAuthFilter extends OncePerRequestFilter {
                 user.setUserType(userType == null ? null : userType.toString());
                 UserContext.set(user);
                 TenantContext.set(tenantId);
+                // 停用租户后旧 token 不能继续用：JWT 无状态，签出去就收不回，
+                // 只能在每个请求的入口按 tenantId 复核一次（平台 tenant_id=0 豁免）。
+                tenantBlocked = !tenantGuard.isActive(tenantId);
             }catch (Exception e){
                 log.warn("JWT 解析失败： {}",e.getMessage());
             }
         }
         try{
+            if (tenantBlocked) {
+                response.setContentType("application/json;charset=UTF-8");
+                response.getWriter().write(
+                        "{\"code\":403,\"msg\":\"租户已停用，请联系平台管理员\",\"data\":null}");
+                return;                       // 不调 chain，但 finally 仍会清上下文
+            }
             chain.doFilter(request, response);
         }finally {UserContext.clear();TenantContext.clear();}
     }

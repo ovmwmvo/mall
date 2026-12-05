@@ -6,6 +6,7 @@ import com.mallpro.common.BizException;
 import com.mallpro.common.ServiceCodes;
 import com.mallpro.entity.SysTenant;
 import com.mallpro.mapper.SysTenantMapper;
+import com.mallpro.service.TenantAccessGuard;
 import org.springframework.stereotype.Component;
 
 import java.util.Map;
@@ -15,15 +16,21 @@ import java.util.Map;
  *
  * 保护机制：不允许停用 tenant_id=0（运营平台本身）和 id=1（示例商户，可选保护）——
  * 这里只硬保护 0，示例商户也允许停用（压测后可能就要停）。
- * 停用后该租户用户登录仍可登录，但业务侧可据此拒绝操作（本期只做状态标记）。
+ * 停用后该租户下所有账号（后台 sys_user + C 端 member_user）立即无法登录，
+ * 已签发的旧 token 也在 JwtAuthFilter 入口被拦——闸门统一在 TenantAccessGuard。
+ * 平台自身 id=0 硬保护，不受影响。
  */
 @Component
 @MiniCmd(serviceCode = ServiceCodes.TENANT_DISABLE, permission = "system:tenant:disable")
 public class TenantDisableCmd extends BaseCmd {
 
     private final SysTenantMapper mapper;
+    private final TenantAccessGuard tenantGuard;
 
-    public TenantDisableCmd(SysTenantMapper mapper) { this.mapper = mapper; }
+    public TenantDisableCmd(SysTenantMapper mapper, TenantAccessGuard tenantGuard) {
+        this.mapper = mapper;
+        this.tenantGuard = tenantGuard;
+    }
 
     @Override
     public void validate(Map<String, String> params) {
@@ -46,6 +53,7 @@ public class TenantDisableCmd extends BaseCmd {
         }
         tenant.setStatus(0);
         mapper.updateById(tenant);
+        tenantGuard.invalidate(id);            // 请求闸门有 5s 缓存，停用要即时生效
         return mapper.selectById(id);
     }
 }
