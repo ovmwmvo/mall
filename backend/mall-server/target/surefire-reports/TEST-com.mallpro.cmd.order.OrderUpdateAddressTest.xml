@@ -1,0 +1,760 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://maven.apache.org/surefire/maven-surefire-plugin/xsd/surefire-test-report-3.0.xsd" version="3.0" name="com.mallpro.cmd.order.OrderUpdateAddressTest" time="0.399" tests="8" errors="0" skipped="0" failures="0">
+  <properties>
+    <property name="java.specification.version" value="21"/>
+    <property name="sun.cpu.isalist" value="amd64"/>
+    <property name="sun.jnu.encoding" value="UTF-8"/>
+    <property name="java.class.path" value="D:\file_java\mall-pro-learn\backend\mall-server\target\test-classes;D:\file_java\mall-pro-learn\backend\mall-server\target\classes;D:\file_java\mall-pro-learn\backend\mall-api\target\classes;D:\apache-maven-3.9.16\localRepository\org\springframework\boot\spring-boot-starter-web\3.2.5\spring-boot-starter-web-3.2.5.jar;D:\apache-maven-3.9.16\localRepository\org\springframework\boot\spring-boot-starter\3.2.5\spring-boot-starter-3.2.5.jar;D:\apache-maven-3.9.16\localRepository\org\springframework\boot\spring-boot\3.2.5\spring-boot-3.2.5.jar;D:\apache-maven-3.9.16\localRepository\org\springframework\boot\spring-boot-starter-logging\3.2.5\spring-boot-starter-logging-3.2.5.jar;D:\apache-maven-3.9.16\localRepository\ch\qos\logback\logback-classic\1.4.14\logback-classic-1.4.14.jar;D:\apache-maven-3.9.16\localRepository\ch\qos\logback\logback-core\1.4.14\logback-core-1.4.14.jar;D:\apache-maven-3.9.16\localRepository\org\apache\logging\log4j\log4j-to-slf4j\2.21.1\log4j-to-slf4j-2.21.1.jar;D:\apache-maven-3.9.16\localRepository\org\apache\logging\log4j\log4j-api\2.21.1\log4j-api-2.21.1.jar;D:\apache-maven-3.9.16\localRepository\org\slf4j\jul-to-slf4j\2.0.13\jul-to-slf4j-2.0.13.jar;D:\apache-maven-3.9.16\localRepository\jakarta\annotation\jakarta.annotation-api\2.1.1\jakarta.annotation-api-2.1.1.jar;D:\apache-maven-3.9.16\localRepository\org\yaml\snakeyaml\2.2\snakeyaml-2.2.jar;D:\apache-maven-3.9.16\localRepository\org\springframework\boot\spring-boot-starter-json\3.2.5\spring-boot-starter-json-3.2.5.jar;D:\apache-maven-3.9.16\localRepository\com\fasterxml\jackson\datatype\jackson-datatype-jdk8\2.15.4\jackson-datatype-jdk8-2.15.4.jar;D:\apache-maven-3.9.16\localRepository\com\fasterxml\jackson\datatype\jackson-datatype-jsr310\2.15.4\jackson-datatype-jsr310-2.15.4.jar;D:\apache-maven-3.9.16\localRepository\com\fasterxml\jackson\module\jackson-module-parameter-names\2.15.4\jackson-module-parameter-names-2.15.4.jar;D:\apache-maven-3.9.16\localRepository\org\springframework\boot\spring-boot-starter-tomcat\3.2.5\spring-boot-starter-tomcat-3.2.5.jar;D:\apache-maven-3.9.16\localRepository\org\apache\tomcat\embed\tomcat-embed-core\10.1.20\tomcat-embed-core-10.1.20.jar;D:\apache-maven-3.9.16\localRepository\org\apache\tomcat\embed\tomcat-embed-websocket\10.1.20\tomcat-embed-websocket-10.1.20.jar;D:\apache-maven-3.9.16\localRepository\org\springframework\spring-web\6.1.6\spring-web-6.1.6.jar;D:\apache-maven-3.9.16\localRepository\org\springframework\spring-beans\6.1.6\spring-beans-6.1.6.jar;D:\apache-maven-3.9.16\localRepository\io\micrometer\micrometer-observation\1.12.5\micrometer-observation-1.12.5.jar;D:\apache-maven-3.9.16\localRepository\io\micrometer\micrometer-commons\1.12.5\micrometer-commons-1.12.5.jar;D:\apache-maven-3.9.16\localRepository\org\springframework\spring-webmvc\6.1.6\spring-webmvc-6.1.6.jar;D:\apache-maven-3.9.16\localRepository\org\springframework\spring-context\6.1.6\spring-context-6.1.6.jar;D:\apache-maven-3.9.16\localRepository\org\springframework\spring-expression\6.1.6\spring-expression-6.1.6.jar;D:\apache-maven-3.9.16\localRepository\org\springframework\boot\spring-boot-starter-validation\3.2.5\spring-boot-starter-validation-3.2.5.jar;D:\apache-maven-3.9.16\localRepository\org\apache\tomcat\embed\tomcat-embed-el\10.1.20\tomcat-embed-el-10.1.20.jar;D:\apache-maven-3.9.16\localRepository\org\hibernate\validator\hibernate-validator\8.0.1.Final\hibernate-validator-8.0.1.Final.jar;D:\apache-maven-3.9.16\localRepository\jakarta\validation\jakarta.validation-api\3.0.2\jakarta.validation-api-3.0.2.jar;D:\apache-maven-3.9.16\localRepository\org\jboss\logging\jboss-logging\3.5.3.Final\jboss-logging-3.5.3.Final.jar;D:\apache-maven-3.9.16\localRepository\com\fasterxml\classmate\1.6.0\classmate-1.6.0.jar;D:\apache-maven-3.9.16\localRepository\com\baomidou\mybatis-plus-boot-starter\3.5.7\mybatis-plus-boot-starter-3.5.7.jar;D:\apache-maven-3.9.16\localRepository\com\baomidou\mybatis-plus\3.5.7\mybatis-plus-3.5.7.jar;D:\apache-maven-3.9.16\localRepository\com\baomidou\mybatis-plus-core\3.5.7\mybatis-plus-core-3.5.7.jar;D:\apache-maven-3.9.16\localRepository\com\baomidou\mybatis-plus-annotation\3.5.7\mybatis-plus-annotation-3.5.7.jar;D:\apache-maven-3.9.16\localRepository\com\baomidou\mybatis-plus-extension\3.5.7\mybatis-plus-extension-3.5.7.jar;D:\apache-maven-3.9.16\localRepository\org\mybatis\mybatis\3.5.16\mybatis-3.5.16.jar;D:\apache-maven-3.9.16\localRepository\com\github\jsqlparser\jsqlparser\4.9\jsqlparser-4.9.jar;D:\apache-maven-3.9.16\localRepository\org\mybatis\mybatis-spring\3.0.5\mybatis-spring-3.0.5.jar;D:\apache-maven-3.9.16\localRepository\com\baomidou\mybatis-plus-spring-boot-autoconfigure\3.5.7\mybatis-plus-spring-boot-autoconfigure-3.5.7.jar;D:\apache-maven-3.9.16\localRepository\org\springframework\boot\spring-boot-autoconfigure\3.2.5\spring-boot-autoconfigure-3.2.5.jar;D:\apache-maven-3.9.16\localRepository\org\springframework\boot\spring-boot-starter-jdbc\3.2.5\spring-boot-starter-jdbc-3.2.5.jar;D:\apache-maven-3.9.16\localRepository\com\zaxxer\HikariCP\5.0.1\HikariCP-5.0.1.jar;D:\apache-maven-3.9.16\localRepository\org\springframework\spring-jdbc\6.1.6\spring-jdbc-6.1.6.jar;D:\apache-maven-3.9.16\localRepository\com\mysql\mysql-connector-j\8.3.0\mysql-connector-j-8.3.0.jar;D:\apache-maven-3.9.16\localRepository\org\springframework\boot\spring-boot-starter-data-redis\3.2.5\spring-boot-starter-data-redis-3.2.5.jar;D:\apache-maven-3.9.16\localRepository\io\lettuce\lettuce-core\6.3.2.RELEASE\lettuce-core-6.3.2.RELEASE.jar;D:\apache-maven-3.9.16\localRepository\io\netty\netty-common\4.1.109.Final\netty-common-4.1.109.Final.jar;D:\apache-maven-3.9.16\localRepository\io\netty\netty-handler\4.1.109.Final\netty-handler-4.1.109.Final.jar;D:\apache-maven-3.9.16\localRepository\io\netty\netty-resolver\4.1.109.Final\netty-resolver-4.1.109.Final.jar;D:\apache-maven-3.9.16\localRepository\io\netty\netty-buffer\4.1.109.Final\netty-buffer-4.1.109.Final.jar;D:\apache-maven-3.9.16\localRepository\io\netty\netty-transport-native-unix-common\4.1.109.Final\netty-transport-native-unix-common-4.1.109.Final.jar;D:\apache-maven-3.9.16\localRepository\io\netty\netty-codec\4.1.109.Final\netty-codec-4.1.109.Final.jar;D:\apache-maven-3.9.16\localRepository\io\netty\netty-transport\4.1.109.Final\netty-transport-4.1.109.Final.jar;D:\apache-maven-3.9.16\localRepository\io\projectreactor\reactor-core\3.6.5\reactor-core-3.6.5.jar;D:\apache-maven-3.9.16\localRepository\org\reactivestreams\reactive-streams\1.0.4\reactive-streams-1.0.4.jar;D:\apache-maven-3.9.16\localRepository\org\springframework\data\spring-data-redis\3.2.5\spring-data-redis-3.2.5.jar;D:\apache-maven-3.9.16\localRepository\org\springframework\data\spring-data-keyvalue\3.2.5\spring-data-keyvalue-3.2.5.jar;D:\apache-maven-3.9.16\localRepository\org\springframework\data\spring-data-commons\3.2.5\spring-data-commons-3.2.5.jar;D:\apache-maven-3.9.16\localRepository\org\springframework\spring-tx\6.1.6\spring-tx-6.1.6.jar;D:\apache-maven-3.9.16\localRepository\org\springframework\spring-oxm\6.1.6\spring-oxm-6.1.6.jar;D:\apache-maven-3.9.16\localRepository\org\springframework\spring-context-support\6.1.6\spring-context-support-6.1.6.jar;D:\apache-maven-3.9.16\localRepository\org\slf4j\slf4j-api\2.0.13\slf4j-api-2.0.13.jar;D:\apache-maven-3.9.16\localRepository\org\springframework\boot\spring-boot-starter-security\3.2.5\spring-boot-starter-security-3.2.5.jar;D:\apache-maven-3.9.16\localRepository\org\springframework\spring-aop\6.1.6\spring-aop-6.1.6.jar;D:\apache-maven-3.9.16\localRepository\org\springframework\security\spring-security-config\6.2.4\spring-security-config-6.2.4.jar;D:\apache-maven-3.9.16\localRepository\org\springframework\security\spring-security-core\6.2.4\spring-security-core-6.2.4.jar;D:\apache-maven-3.9.16\localRepository\org\springframework\security\spring-security-crypto\6.2.4\spring-security-crypto-6.2.4.jar;D:\apache-maven-3.9.16\localRepository\org\springframework\security\spring-security-web\6.2.4\spring-security-web-6.2.4.jar;D:\apache-maven-3.9.16\localRepository\io\jsonwebtoken\jjwt-api\0.12.5\jjwt-api-0.12.5.jar;D:\apache-maven-3.9.16\localRepository\io\jsonwebtoken\jjwt-impl\0.12.5\jjwt-impl-0.12.5.jar;D:\apache-maven-3.9.16\localRepository\io\jsonwebtoken\jjwt-jackson\0.12.5\jjwt-jackson-0.12.5.jar;D:\apache-maven-3.9.16\localRepository\com\fasterxml\jackson\core\jackson-databind\2.15.4\jackson-databind-2.15.4.jar;D:\apache-maven-3.9.16\localRepository\com\fasterxml\jackson\core\jackson-annotations\2.15.4\jackson-annotations-2.15.4.jar;D:\apache-maven-3.9.16\localRepository\com\fasterxml\jackson\core\jackson-core\2.15.4\jackson-core-2.15.4.jar;D:\apache-maven-3.9.16\localRepository\org\projectlombok\lombok\1.18.32\lombok-1.18.32.jar;D:\apache-maven-3.9.16\localRepository\org\springframework\boot\spring-boot-starter-test\3.2.5\spring-boot-starter-test-3.2.5.jar;D:\apache-maven-3.9.16\localRepository\org\springframework\boot\spring-boot-test\3.2.5\spring-boot-test-3.2.5.jar;D:\apache-maven-3.9.16\localRepository\org\springframework\boot\spring-boot-test-autoconfigure\3.2.5\spring-boot-test-autoconfigure-3.2.5.jar;D:\apache-maven-3.9.16\localRepository\com\jayway\jsonpath\json-path\2.9.0\json-path-2.9.0.jar;D:\apache-maven-3.9.16\localRepository\jakarta\xml\bind\jakarta.xml.bind-api\4.0.2\jakarta.xml.bind-api-4.0.2.jar;D:\apache-maven-3.9.16\localRepository\jakarta\activation\jakarta.activation-api\2.1.3\jakarta.activation-api-2.1.3.jar;D:\apache-maven-3.9.16\localRepository\net\minidev\json-smart\2.5.1\json-smart-2.5.1.jar;D:\apache-maven-3.9.16\localRepository\net\minidev\accessors-smart\2.5.1\accessors-smart-2.5.1.jar;D:\apache-maven-3.9.16\localRepository\org\ow2\asm\asm\9.6\asm-9.6.jar;D:\apache-maven-3.9.16\localRepository\org\assertj\assertj-core\3.24.2\assertj-core-3.24.2.jar;D:\apache-maven-3.9.16\localRepository\net\bytebuddy\byte-buddy\1.14.13\byte-buddy-1.14.13.jar;D:\apache-maven-3.9.16\localRepository\org\awaitility\awaitility\4.2.1\awaitility-4.2.1.jar;D:\apache-maven-3.9.16\localRepository\org\hamcrest\hamcrest\2.2\hamcrest-2.2.jar;D:\apache-maven-3.9.16\localRepository\org\junit\jupiter\junit-jupiter\5.10.2\junit-jupiter-5.10.2.jar;D:\apache-maven-3.9.16\localRepository\org\junit\jupiter\junit-jupiter-api\5.10.2\junit-jupiter-api-5.10.2.jar;D:\apache-maven-3.9.16\localRepository\org\opentest4j\opentest4j\1.3.0\opentest4j-1.3.0.jar;D:\apache-maven-3.9.16\localRepository\org\junit\platform\junit-platform-commons\1.10.2\junit-platform-commons-1.10.2.jar;D:\apache-maven-3.9.16\localRepository\org\apiguardian\apiguardian-api\1.1.2\apiguardian-api-1.1.2.jar;D:\apache-maven-3.9.16\localRepository\org\junit\jupiter\junit-jupiter-params\5.10.2\junit-jupiter-params-5.10.2.jar;D:\apache-maven-3.9.16\localRepository\org\junit\jupiter\junit-jupiter-engine\5.10.2\junit-jupiter-engine-5.10.2.jar;D:\apache-maven-3.9.16\localRepository\org\junit\platform\junit-platform-engine\1.10.2\junit-platform-engine-1.10.2.jar;D:\apache-maven-3.9.16\localRepository\org\mockito\mockito-core\5.7.0\mockito-core-5.7.0.jar;D:\apache-maven-3.9.16\localRepository\net\bytebuddy\byte-buddy-agent\1.14.13\byte-buddy-agent-1.14.13.jar;D:\apache-maven-3.9.16\localRepository\org\objenesis\objenesis\3.3\objenesis-3.3.jar;D:\apache-maven-3.9.16\localRepository\org\mockito\mockito-junit-jupiter\5.7.0\mockito-junit-jupiter-5.7.0.jar;D:\apache-maven-3.9.16\localRepository\org\skyscreamer\jsonassert\1.5.1\jsonassert-1.5.1.jar;D:\apache-maven-3.9.16\localRepository\com\vaadin\external\google\android-json\0.0.20131108.vaadin1\android-json-0.0.20131108.vaadin1.jar;D:\apache-maven-3.9.16\localRepository\org\springframework\spring-core\6.1.6\spring-core-6.1.6.jar;D:\apache-maven-3.9.16\localRepository\org\springframework\spring-jcl\6.1.6\spring-jcl-6.1.6.jar;D:\apache-maven-3.9.16\localRepository\org\springframework\spring-test\6.1.6\spring-test-6.1.6.jar;D:\apache-maven-3.9.16\localRepository\org\xmlunit\xmlunit-core\2.9.1\xmlunit-core-2.9.1.jar;"/>
+    <property name="java.vm.vendor" value="Oracle Corporation"/>
+    <property name="sun.arch.data.model" value="64"/>
+    <property name="user.variant" value=""/>
+    <property name="java.vendor.url" value="https://java.oracle.com/"/>
+    <property name="user.timezone" value="Asia/Shanghai"/>
+    <property name="org.jboss.logging.provider" value="slf4j"/>
+    <property name="os.name" value="Windows 11"/>
+    <property name="java.vm.specification.version" value="21"/>
+    <property name="sun.java.launcher" value="SUN_STANDARD"/>
+    <property name="user.country" value="CN"/>
+    <property name="sun.boot.library.path" value="D:\JAVA\java21\bin"/>
+    <property name="sun.java.command" value="C:\Users\admin\AppData\Local\Temp\surefire18224725801256691751\surefirebooter-20261205134840838_3.jar C:\Users\admin\AppData\Local\Temp\surefire18224725801256691751 2026-12-05T13-48-34_671-jvmRun1 surefire-20261205134840838_1tmp surefire_0-20261205134840838_2tmp"/>
+    <property name="jdk.debug" value="release"/>
+    <property name="surefire.test.class.path" value="D:\file_java\mall-pro-learn\backend\mall-server\target\test-classes;D:\file_java\mall-pro-learn\backend\mall-server\target\classes;D:\file_java\mall-pro-learn\backend\mall-api\target\classes;D:\apache-maven-3.9.16\localRepository\org\springframework\boot\spring-boot-starter-web\3.2.5\spring-boot-starter-web-3.2.5.jar;D:\apache-maven-3.9.16\localRepository\org\springframework\boot\spring-boot-starter\3.2.5\spring-boot-starter-3.2.5.jar;D:\apache-maven-3.9.16\localRepository\org\springframework\boot\spring-boot\3.2.5\spring-boot-3.2.5.jar;D:\apache-maven-3.9.16\localRepository\org\springframework\boot\spring-boot-starter-logging\3.2.5\spring-boot-starter-logging-3.2.5.jar;D:\apache-maven-3.9.16\localRepository\ch\qos\logback\logback-classic\1.4.14\logback-classic-1.4.14.jar;D:\apache-maven-3.9.16\localRepository\ch\qos\logback\logback-core\1.4.14\logback-core-1.4.14.jar;D:\apache-maven-3.9.16\localRepository\org\apache\logging\log4j\log4j-to-slf4j\2.21.1\log4j-to-slf4j-2.21.1.jar;D:\apache-maven-3.9.16\localRepository\org\apache\logging\log4j\log4j-api\2.21.1\log4j-api-2.21.1.jar;D:\apache-maven-3.9.16\localRepository\org\slf4j\jul-to-slf4j\2.0.13\jul-to-slf4j-2.0.13.jar;D:\apache-maven-3.9.16\localRepository\jakarta\annotation\jakarta.annotation-api\2.1.1\jakarta.annotation-api-2.1.1.jar;D:\apache-maven-3.9.16\localRepository\org\yaml\snakeyaml\2.2\snakeyaml-2.2.jar;D:\apache-maven-3.9.16\localRepository\org\springframework\boot\spring-boot-starter-json\3.2.5\spring-boot-starter-json-3.2.5.jar;D:\apache-maven-3.9.16\localRepository\com\fasterxml\jackson\datatype\jackson-datatype-jdk8\2.15.4\jackson-datatype-jdk8-2.15.4.jar;D:\apache-maven-3.9.16\localRepository\com\fasterxml\jackson\datatype\jackson-datatype-jsr310\2.15.4\jackson-datatype-jsr310-2.15.4.jar;D:\apache-maven-3.9.16\localRepository\com\fasterxml\jackson\module\jackson-module-parameter-names\2.15.4\jackson-module-parameter-names-2.15.4.jar;D:\apache-maven-3.9.16\localRepository\org\springframework\boot\spring-boot-starter-tomcat\3.2.5\spring-boot-starter-tomcat-3.2.5.jar;D:\apache-maven-3.9.16\localRepository\org\apache\tomcat\embed\tomcat-embed-core\10.1.20\tomcat-embed-core-10.1.20.jar;D:\apache-maven-3.9.16\localRepository\org\apache\tomcat\embed\tomcat-embed-websocket\10.1.20\tomcat-embed-websocket-10.1.20.jar;D:\apache-maven-3.9.16\localRepository\org\springframework\spring-web\6.1.6\spring-web-6.1.6.jar;D:\apache-maven-3.9.16\localRepository\org\springframework\spring-beans\6.1.6\spring-beans-6.1.6.jar;D:\apache-maven-3.9.16\localRepository\io\micrometer\micrometer-observation\1.12.5\micrometer-observation-1.12.5.jar;D:\apache-maven-3.9.16\localRepository\io\micrometer\micrometer-commons\1.12.5\micrometer-commons-1.12.5.jar;D:\apache-maven-3.9.16\localRepository\org\springframework\spring-webmvc\6.1.6\spring-webmvc-6.1.6.jar;D:\apache-maven-3.9.16\localRepository\org\springframework\spring-context\6.1.6\spring-context-6.1.6.jar;D:\apache-maven-3.9.16\localRepository\org\springframework\spring-expression\6.1.6\spring-expression-6.1.6.jar;D:\apache-maven-3.9.16\localRepository\org\springframework\boot\spring-boot-starter-validation\3.2.5\spring-boot-starter-validation-3.2.5.jar;D:\apache-maven-3.9.16\localRepository\org\apache\tomcat\embed\tomcat-embed-el\10.1.20\tomcat-embed-el-10.1.20.jar;D:\apache-maven-3.9.16\localRepository\org\hibernate\validator\hibernate-validator\8.0.1.Final\hibernate-validator-8.0.1.Final.jar;D:\apache-maven-3.9.16\localRepository\jakarta\validation\jakarta.validation-api\3.0.2\jakarta.validation-api-3.0.2.jar;D:\apache-maven-3.9.16\localRepository\org\jboss\logging\jboss-logging\3.5.3.Final\jboss-logging-3.5.3.Final.jar;D:\apache-maven-3.9.16\localRepository\com\fasterxml\classmate\1.6.0\classmate-1.6.0.jar;D:\apache-maven-3.9.16\localRepository\com\baomidou\mybatis-plus-boot-starter\3.5.7\mybatis-plus-boot-starter-3.5.7.jar;D:\apache-maven-3.9.16\localRepository\com\baomidou\mybatis-plus\3.5.7\mybatis-plus-3.5.7.jar;D:\apache-maven-3.9.16\localRepository\com\baomidou\mybatis-plus-core\3.5.7\mybatis-plus-core-3.5.7.jar;D:\apache-maven-3.9.16\localRepository\com\baomidou\mybatis-plus-annotation\3.5.7\mybatis-plus-annotation-3.5.7.jar;D:\apache-maven-3.9.16\localRepository\com\baomidou\mybatis-plus-extension\3.5.7\mybatis-plus-extension-3.5.7.jar;D:\apache-maven-3.9.16\localRepository\org\mybatis\mybatis\3.5.16\mybatis-3.5.16.jar;D:\apache-maven-3.9.16\localRepository\com\github\jsqlparser\jsqlparser\4.9\jsqlparser-4.9.jar;D:\apache-maven-3.9.16\localRepository\org\mybatis\mybatis-spring\3.0.5\mybatis-spring-3.0.5.jar;D:\apache-maven-3.9.16\localRepository\com\baomidou\mybatis-plus-spring-boot-autoconfigure\3.5.7\mybatis-plus-spring-boot-autoconfigure-3.5.7.jar;D:\apache-maven-3.9.16\localRepository\org\springframework\boot\spring-boot-autoconfigure\3.2.5\spring-boot-autoconfigure-3.2.5.jar;D:\apache-maven-3.9.16\localRepository\org\springframework\boot\spring-boot-starter-jdbc\3.2.5\spring-boot-starter-jdbc-3.2.5.jar;D:\apache-maven-3.9.16\localRepository\com\zaxxer\HikariCP\5.0.1\HikariCP-5.0.1.jar;D:\apache-maven-3.9.16\localRepository\org\springframework\spring-jdbc\6.1.6\spring-jdbc-6.1.6.jar;D:\apache-maven-3.9.16\localRepository\com\mysql\mysql-connector-j\8.3.0\mysql-connector-j-8.3.0.jar;D:\apache-maven-3.9.16\localRepository\org\springframework\boot\spring-boot-starter-data-redis\3.2.5\spring-boot-starter-data-redis-3.2.5.jar;D:\apache-maven-3.9.16\localRepository\io\lettuce\lettuce-core\6.3.2.RELEASE\lettuce-core-6.3.2.RELEASE.jar;D:\apache-maven-3.9.16\localRepository\io\netty\netty-common\4.1.109.Final\netty-common-4.1.109.Final.jar;D:\apache-maven-3.9.16\localRepository\io\netty\netty-handler\4.1.109.Final\netty-handler-4.1.109.Final.jar;D:\apache-maven-3.9.16\localRepository\io\netty\netty-resolver\4.1.109.Final\netty-resolver-4.1.109.Final.jar;D:\apache-maven-3.9.16\localRepository\io\netty\netty-buffer\4.1.109.Final\netty-buffer-4.1.109.Final.jar;D:\apache-maven-3.9.16\localRepository\io\netty\netty-transport-native-unix-common\4.1.109.Final\netty-transport-native-unix-common-4.1.109.Final.jar;D:\apache-maven-3.9.16\localRepository\io\netty\netty-codec\4.1.109.Final\netty-codec-4.1.109.Final.jar;D:\apache-maven-3.9.16\localRepository\io\netty\netty-transport\4.1.109.Final\netty-transport-4.1.109.Final.jar;D:\apache-maven-3.9.16\localRepository\io\projectreactor\reactor-core\3.6.5\reactor-core-3.6.5.jar;D:\apache-maven-3.9.16\localRepository\org\reactivestreams\reactive-streams\1.0.4\reactive-streams-1.0.4.jar;D:\apache-maven-3.9.16\localRepository\org\springframework\data\spring-data-redis\3.2.5\spring-data-redis-3.2.5.jar;D:\apache-maven-3.9.16\localRepository\org\springframework\data\spring-data-keyvalue\3.2.5\spring-data-keyvalue-3.2.5.jar;D:\apache-maven-3.9.16\localRepository\org\springframework\data\spring-data-commons\3.2.5\spring-data-commons-3.2.5.jar;D:\apache-maven-3.9.16\localRepository\org\springframework\spring-tx\6.1.6\spring-tx-6.1.6.jar;D:\apache-maven-3.9.16\localRepository\org\springframework\spring-oxm\6.1.6\spring-oxm-6.1.6.jar;D:\apache-maven-3.9.16\localRepository\org\springframework\spring-context-support\6.1.6\spring-context-support-6.1.6.jar;D:\apache-maven-3.9.16\localRepository\org\slf4j\slf4j-api\2.0.13\slf4j-api-2.0.13.jar;D:\apache-maven-3.9.16\localRepository\org\springframework\boot\spring-boot-starter-security\3.2.5\spring-boot-starter-security-3.2.5.jar;D:\apache-maven-3.9.16\localRepository\org\springframework\spring-aop\6.1.6\spring-aop-6.1.6.jar;D:\apache-maven-3.9.16\localRepository\org\springframework\security\spring-security-config\6.2.4\spring-security-config-6.2.4.jar;D:\apache-maven-3.9.16\localRepository\org\springframework\security\spring-security-core\6.2.4\spring-security-core-6.2.4.jar;D:\apache-maven-3.9.16\localRepository\org\springframework\security\spring-security-crypto\6.2.4\spring-security-crypto-6.2.4.jar;D:\apache-maven-3.9.16\localRepository\org\springframework\security\spring-security-web\6.2.4\spring-security-web-6.2.4.jar;D:\apache-maven-3.9.16\localRepository\io\jsonwebtoken\jjwt-api\0.12.5\jjwt-api-0.12.5.jar;D:\apache-maven-3.9.16\localRepository\io\jsonwebtoken\jjwt-impl\0.12.5\jjwt-impl-0.12.5.jar;D:\apache-maven-3.9.16\localRepository\io\jsonwebtoken\jjwt-jackson\0.12.5\jjwt-jackson-0.12.5.jar;D:\apache-maven-3.9.16\localRepository\com\fasterxml\jackson\core\jackson-databind\2.15.4\jackson-databind-2.15.4.jar;D:\apache-maven-3.9.16\localRepository\com\fasterxml\jackson\core\jackson-annotations\2.15.4\jackson-annotations-2.15.4.jar;D:\apache-maven-3.9.16\localRepository\com\fasterxml\jackson\core\jackson-core\2.15.4\jackson-core-2.15.4.jar;D:\apache-maven-3.9.16\localRepository\org\projectlombok\lombok\1.18.32\lombok-1.18.32.jar;D:\apache-maven-3.9.16\localRepository\org\springframework\boot\spring-boot-starter-test\3.2.5\spring-boot-starter-test-3.2.5.jar;D:\apache-maven-3.9.16\localRepository\org\springframework\boot\spring-boot-test\3.2.5\spring-boot-test-3.2.5.jar;D:\apache-maven-3.9.16\localRepository\org\springframework\boot\spring-boot-test-autoconfigure\3.2.5\spring-boot-test-autoconfigure-3.2.5.jar;D:\apache-maven-3.9.16\localRepository\com\jayway\jsonpath\json-path\2.9.0\json-path-2.9.0.jar;D:\apache-maven-3.9.16\localRepository\jakarta\xml\bind\jakarta.xml.bind-api\4.0.2\jakarta.xml.bind-api-4.0.2.jar;D:\apache-maven-3.9.16\localRepository\jakarta\activation\jakarta.activation-api\2.1.3\jakarta.activation-api-2.1.3.jar;D:\apache-maven-3.9.16\localRepository\net\minidev\json-smart\2.5.1\json-smart-2.5.1.jar;D:\apache-maven-3.9.16\localRepository\net\minidev\accessors-smart\2.5.1\accessors-smart-2.5.1.jar;D:\apache-maven-3.9.16\localRepository\org\ow2\asm\asm\9.6\asm-9.6.jar;D:\apache-maven-3.9.16\localRepository\org\assertj\assertj-core\3.24.2\assertj-core-3.24.2.jar;D:\apache-maven-3.9.16\localRepository\net\bytebuddy\byte-buddy\1.14.13\byte-buddy-1.14.13.jar;D:\apache-maven-3.9.16\localRepository\org\awaitility\awaitility\4.2.1\awaitility-4.2.1.jar;D:\apache-maven-3.9.16\localRepository\org\hamcrest\hamcrest\2.2\hamcrest-2.2.jar;D:\apache-maven-3.9.16\localRepository\org\junit\jupiter\junit-jupiter\5.10.2\junit-jupiter-5.10.2.jar;D:\apache-maven-3.9.16\localRepository\org\junit\jupiter\junit-jupiter-api\5.10.2\junit-jupiter-api-5.10.2.jar;D:\apache-maven-3.9.16\localRepository\org\opentest4j\opentest4j\1.3.0\opentest4j-1.3.0.jar;D:\apache-maven-3.9.16\localRepository\org\junit\platform\junit-platform-commons\1.10.2\junit-platform-commons-1.10.2.jar;D:\apache-maven-3.9.16\localRepository\org\apiguardian\apiguardian-api\1.1.2\apiguardian-api-1.1.2.jar;D:\apache-maven-3.9.16\localRepository\org\junit\jupiter\junit-jupiter-params\5.10.2\junit-jupiter-params-5.10.2.jar;D:\apache-maven-3.9.16\localRepository\org\junit\jupiter\junit-jupiter-engine\5.10.2\junit-jupiter-engine-5.10.2.jar;D:\apache-maven-3.9.16\localRepository\org\junit\platform\junit-platform-engine\1.10.2\junit-platform-engine-1.10.2.jar;D:\apache-maven-3.9.16\localRepository\org\mockito\mockito-core\5.7.0\mockito-core-5.7.0.jar;D:\apache-maven-3.9.16\localRepository\net\bytebuddy\byte-buddy-agent\1.14.13\byte-buddy-agent-1.14.13.jar;D:\apache-maven-3.9.16\localRepository\org\objenesis\objenesis\3.3\objenesis-3.3.jar;D:\apache-maven-3.9.16\localRepository\org\mockito\mockito-junit-jupiter\5.7.0\mockito-junit-jupiter-5.7.0.jar;D:\apache-maven-3.9.16\localRepository\org\skyscreamer\jsonassert\1.5.1\jsonassert-1.5.1.jar;D:\apache-maven-3.9.16\localRepository\com\vaadin\external\google\android-json\0.0.20131108.vaadin1\android-json-0.0.20131108.vaadin1.jar;D:\apache-maven-3.9.16\localRepository\org\springframework\spring-core\6.1.6\spring-core-6.1.6.jar;D:\apache-maven-3.9.16\localRepository\org\springframework\spring-jcl\6.1.6\spring-jcl-6.1.6.jar;D:\apache-maven-3.9.16\localRepository\org\springframework\spring-test\6.1.6\spring-test-6.1.6.jar;D:\apache-maven-3.9.16\localRepository\org\xmlunit\xmlunit-core\2.9.1\xmlunit-core-2.9.1.jar;"/>
+    <property name="sun.cpu.endian" value="little"/>
+    <property name="user.home" value="C:\Users\admin"/>
+    <property name="user.language" value="zh"/>
+    <property name="java.specification.vendor" value="Oracle Corporation"/>
+    <property name="java.version.date" value="2026-04-21"/>
+    <property name="java.home" value="D:\JAVA\java21"/>
+    <property name="file.separator" value="\"/>
+    <property name="basedir" value="D:\file_java\mall-pro-learn\backend\mall-server"/>
+    <property name="java.vm.compressedOopsMode" value="Zero based"/>
+    <property name="line.separator" value="&#10;"/>
+    <property name="java.vm.specification.vendor" value="Oracle Corporation"/>
+    <property name="java.specification.name" value="Java Platform API Specification"/>
+    <property name="FILE_LOG_CHARSET" value="UTF-8"/>
+    <property name="java.awt.headless" value="true"/>
+    <property name="surefire.real.class.path" value="C:\Users\admin\AppData\Local\Temp\surefire18224725801256691751\surefirebooter-20261205134840838_3.jar"/>
+    <property name="user.script" value=""/>
+    <property name="sun.management.compiler" value="HotSpot 64-Bit Tiered Compilers"/>
+    <property name="java.runtime.version" value="21.0.11+9-LTS-211"/>
+    <property name="user.name" value="admin"/>
+    <property name="stdout.encoding" value="UTF-8"/>
+    <property name="path.separator" value=";"/>
+    <property name="os.version" value="10.0"/>
+    <property name="java.runtime.name" value="Java(TM) SE Runtime Environment"/>
+    <property name="file.encoding" value="UTF-8"/>
+    <property name="java.vm.name" value="Java HotSpot(TM) 64-Bit Server VM"/>
+    <property name="localRepository" value="D:\apache-maven-3.9.16\localRepository"/>
+    <property name="java.vendor.url.bug" value="https://bugreport.java.com/bugreport/"/>
+    <property name="java.io.tmpdir" value="C:\Users\admin\AppData\Local\Temp\"/>
+    <property name="com.zaxxer.hikari.pool_number" value="1"/>
+    <property name="java.version" value="21.0.11"/>
+    <property name="user.dir" value="D:\file_java\mall-pro-learn\backend\mall-server"/>
+    <property name="os.arch" value="amd64"/>
+    <property name="java.vm.specification.name" value="Java Virtual Machine Specification"/>
+    <property name="PID" value="26212"/>
+    <property name="sun.os.patch.level" value=""/>
+    <property name="CONSOLE_LOG_CHARSET" value="UTF-8"/>
+    <property name="native.encoding" value="UTF-8"/>
+    <property name="java.library.path" value="D:\JAVA\java21\bin;C:\WINDOWS\Sun\Java\bin;C:\WINDOWS\system32;C:\WINDOWS;D:\codebuddy\WorkBuddy\resources\app.asar.unpacked\cli\vendor\sandbox-center-runtime-kit\shim\safe-bin;C:\Users\admin\.workbuddy\binaries\node\versions\22.22.2-6;C:\Users\admin\.workbuddy\binaries\node\versions\.locks;C:\Program Files\Common Files\Oracle\Java\javapath;C:\Program Files (x86)\Common Files\Oracle\Java\java8path;C:\Program Files (x86)\Common Files\Oracle\Java\javapath;C:\WINDOWS\system32;C:\WINDOWS;C:\WINDOWS\System32\Wbem;C:\WINDOWS\System32\WindowsPowerShell\v1.0\;C:\WINDOWS\System32\OpenSSH\;D:\JAVA\java21\bin;D:\JAVA\java21\jre\bin;D:\QoderCN\bin;D:\JAVA\apache-tomcat-9.0.120\bin;C:\Program Files\MySQL\MySQL Server 8.0\bin;D:\apache-jmeter-5.6.3\bin;D:\NodeJs\;D:\NodeJs\node_global\node_modules;D:\Selenium\edge;D:\Selenium\chrome;D:\WinMerge;D:\ffmpeg\ffmpeg-9.0-full_build\bin;D:\radis\Redis-8.10.0-Windows-x64-cygwin-with-Service;D:\radis\RadisIms;C:\Program Files\Docker\Docker\resources\bin;D:\Git\cmd;D:\apache-maven-3.9.16\bin;C:\Users\admin\AppData\Local\Microsoft\WindowsApps;C:\Users\admin\.qoder\bin\qodercli;D:\CLion 2026.1.4\bin;D:\NodeJs\node_global;C:\Users\admin\AppData\Local\Python\bin;D:\Microsoft VS Code\bin;D:\PyCharm 2026.2.0.1\bin;D:\WebStorm 2026.2.1\bin;D:\Hydra;C:\Users\admin\AppData\Local\Microsoft\WinGet\Packages\Google.PlatformTools_Microsoft.Winget.Source_8wekyb3d8bbwe\platform-tools;;."/>
+    <property name="java.vm.info" value="mixed mode, sharing"/>
+    <property name="stderr.encoding" value="UTF-8"/>
+    <property name="java.vendor" value="Oracle Corporation"/>
+    <property name="java.vm.version" value="21.0.11+9-LTS-211"/>
+    <property name="sun.io.unicode.encoding" value="UnicodeLittle"/>
+    <property name="java.class.version" value="65.0"/>
+    <property name="LOGGED_APPLICATION_NAME" value="[mall-pro-learn] "/>
+  </properties>
+  <testcase name="shouldRejectWhenShipped" classname="com.mallpro.cmd.order.OrderUpdateAddressTest" time="0.044">
+    <system-out><![CDATA[2026-12-05T13:48:49.846+08:00  INFO 26212 --- [mall-pro-learn] [           main] t.c.s.AnnotationConfigContextLoaderUtils : Could not detect default configuration classes for test class [com.mallpro.cmd.order.OrderUpdateAddressTest]: OrderUpdateAddressTest does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+2026-12-05T13:48:49.848+08:00  INFO 26212 --- [mall-pro-learn] [           main] .b.t.c.SpringBootTestContextBootstrapper : Found @SpringBootConfiguration com.mallpro.App for test class com.mallpro.cmd.order.OrderUpdateAddressTest
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@1d1c5bb5] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@646334609 wrapping com.mysql.cj.jdbc.ConnectionImpl@7c855ef0] will not be managed by Spring
+==>  Preparing: INSERT INTO member_address ( tenant_id, user_id, receiver, phone, province, city, district, detail, is_default ) VALUES ( ?, ?, ?, ?, ?, ?, ?, ?, ? )
+==> Parameters: 1(Long), 999101(Long), 张三(String), 13800001111(String), 广东省(String), 深圳市(String), 南山区(String), 科技园南路88号(String), 0(Integer)
+<==    Updates: 1
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@1d1c5bb5]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@79ef8115] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@1840880761 wrapping com.mysql.cj.jdbc.ConnectionImpl@7c855ef0] will not be managed by Spring
+==>  Preparing: INSERT INTO member_address ( tenant_id, user_id, receiver, phone, province, city, district, detail, is_default ) VALUES ( ?, ?, ?, ?, ?, ?, ?, ?, ? )
+==> Parameters: 1(Long), 999101(Long), 张三老家(String), 13800001111(String), 广东省(String), 深圳市(String), 南山区(String), 麓山南路1号(String), 0(Integer)
+<==    Updates: 1
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@79ef8115]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@d9ff1cd] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@744812115 wrapping com.mysql.cj.jdbc.ConnectionImpl@7c855ef0] will not be managed by Spring
+==>  Preparing: INSERT INTO member_address ( tenant_id, user_id, receiver, phone, province, city, district, detail, is_default ) VALUES ( ?, ?, ?, ?, ?, ?, ?, ?, ? )
+==> Parameters: 1(Long), 999102(Long), 李四(String), 13800001111(String), 湖南省(String), 长沙市(String), 岳麓区(String), 五一广场8号(String), 0(Integer)
+<==    Updates: 1
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@d9ff1cd]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@644f033d] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@1867673489 wrapping com.mysql.cj.jdbc.ConnectionImpl@7c855ef0] will not be managed by Spring
+==>  Preparing: INSERT INTO trade_order ( tenant_id, order_no, user_id, user_type, address_id, receiver, phone, address_detail, total_amount, pay_amount, state ) VALUES ( ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ? )
+==> Parameters: 1(Long), 01b7991de1ec4239821e2e0532b0855b(String), 999101(Long), member(String), 465(Long), 张三(String), 13800001111(String), 广东省深圳市南山区科技园南路88号(String), 1.00(BigDecimal), 1.00(BigDecimal), 3000(String)
+<==    Updates: 1
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@644f033d]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@5a513627] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@1094794330 wrapping com.mysql.cj.jdbc.ConnectionImpl@7c855ef0] will not be managed by Spring
+==>  Preparing: SELECT id,tenant_id,user_id,receiver,phone,province,city,district,detail,is_default,created_at,updated_at,deleted FROM member_address WHERE deleted=0 AND (id = ? AND user_id = ?)
+==> Parameters: 466(Long), 999101(Long)
+<==    Columns: id, tenant_id, user_id, receiver, phone, province, city, district, detail, is_default, created_at, updated_at, deleted
+<==        Row: 466, 1, 999101, 张三老家, 13800001111, 广东省, 深圳市, 南山区, 麓山南路1号, 0, 2026-12-05 13:48:49, 2026-12-05 13:48:49, 0
+<==      Total: 1
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@5a513627]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@3e2a8fc] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@1763823167 wrapping com.mysql.cj.jdbc.ConnectionImpl@7c855ef0] will not be managed by Spring
+==>  Preparing: SELECT id,tenant_id,order_no,user_id,user_type,address_id,receiver,phone,address_detail,total_amount,pay_amount,state,pay_time,delivered_time,seckill_key,created_at,updated_at,deleted FROM trade_order WHERE deleted=0 AND (id = ? AND user_id = ? AND user_type = ?)
+==> Parameters: 1199(Long), 999101(Long), member(String)
+<==    Columns: id, tenant_id, order_no, user_id, user_type, address_id, receiver, phone, address_detail, total_amount, pay_amount, state, pay_time, delivered_time, seckill_key, created_at, updated_at, deleted
+<==        Row: 1199, 1, 01b7991de1ec4239821e2e0532b0855b, 999101, member, 465, 张三, 13800001111, 广东省深圳市南山区科技园南路88号, 1.00, 1.00, 3000, null, null, null, 2026-12-05 13:48:49, 2026-12-05 13:48:49, 0
+<==      Total: 1
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@3e2a8fc]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@7b0a69b9] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@1832487788 wrapping com.mysql.cj.jdbc.ConnectionImpl@7c855ef0] will not be managed by Spring
+==>  Preparing: SELECT id,tenant_id,order_no,user_id,user_type,address_id,receiver,phone,address_detail,total_amount,pay_amount,state,pay_time,delivered_time,seckill_key,created_at,updated_at,deleted FROM trade_order WHERE id=? AND deleted=0
+==> Parameters: 1199(Long)
+<==    Columns: id, tenant_id, order_no, user_id, user_type, address_id, receiver, phone, address_detail, total_amount, pay_amount, state, pay_time, delivered_time, seckill_key, created_at, updated_at, deleted
+<==        Row: 1199, 1, 01b7991de1ec4239821e2e0532b0855b, 999101, member, 465, 张三, 13800001111, 广东省深圳市南山区科技园南路88号, 1.00, 1.00, 3000, null, null, null, 2026-12-05 13:48:49, 2026-12-05 13:48:49, 0
+<==      Total: 1
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@7b0a69b9]
+]]></system-out>
+  </testcase>
+  <testcase name="shouldNotOverwriteAttachedAddressByRepeatedCallsOrStateTransitions" classname="com.mallpro.cmd.order.OrderUpdateAddressTest" time="0.081">
+    <system-out><![CDATA[Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@329cef32] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@1595347858 wrapping com.mysql.cj.jdbc.ConnectionImpl@7c855ef0] will not be managed by Spring
+==>  Preparing: INSERT INTO member_address ( tenant_id, user_id, receiver, phone, province, city, district, detail, is_default ) VALUES ( ?, ?, ?, ?, ?, ?, ?, ?, ? )
+==> Parameters: 1(Long), 999101(Long), 张三(String), 13800001111(String), 广东省(String), 深圳市(String), 南山区(String), 科技园南路88号(String), 0(Integer)
+<==    Updates: 1
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@329cef32]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@377b7798] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@1343715686 wrapping com.mysql.cj.jdbc.ConnectionImpl@7c855ef0] will not be managed by Spring
+==>  Preparing: INSERT INTO member_address ( tenant_id, user_id, receiver, phone, province, city, district, detail, is_default ) VALUES ( ?, ?, ?, ?, ?, ?, ?, ?, ? )
+==> Parameters: 1(Long), 999101(Long), 张三老家(String), 13800001111(String), 广东省(String), 深圳市(String), 南山区(String), 麓山南路1号(String), 0(Integer)
+<==    Updates: 1
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@377b7798]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@7048d039] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@469715743 wrapping com.mysql.cj.jdbc.ConnectionImpl@7c855ef0] will not be managed by Spring
+==>  Preparing: INSERT INTO member_address ( tenant_id, user_id, receiver, phone, province, city, district, detail, is_default ) VALUES ( ?, ?, ?, ?, ?, ?, ?, ?, ? )
+==> Parameters: 1(Long), 999102(Long), 李四(String), 13800001111(String), 湖南省(String), 长沙市(String), 岳麓区(String), 五一广场8号(String), 0(Integer)
+<==    Updates: 1
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@7048d039]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@428440f2] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@599936014 wrapping com.mysql.cj.jdbc.ConnectionImpl@7c855ef0] will not be managed by Spring
+==>  Preparing: INSERT INTO trade_order ( tenant_id, order_no, user_id, user_type, total_amount, pay_amount, state ) VALUES ( ?, ?, ?, ?, ?, ?, ? )
+==> Parameters: 1(Long), 55fb307576564e2daa1215fbac923dcd(String), 999101(Long), member(String), 1.00(BigDecimal), 1.00(BigDecimal), 1000(String)
+<==    Updates: 1
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@428440f2]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@3638a852] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@128655527 wrapping com.mysql.cj.jdbc.ConnectionImpl@7c855ef0] will not be managed by Spring
+==>  Preparing: SELECT id,tenant_id,user_id,receiver,phone,province,city,district,detail,is_default,created_at,updated_at,deleted FROM member_address WHERE deleted=0 AND (id = ? AND user_id = ?)
+==> Parameters: 468(Long), 999101(Long)
+<==    Columns: id, tenant_id, user_id, receiver, phone, province, city, district, detail, is_default, created_at, updated_at, deleted
+<==        Row: 468, 1, 999101, 张三, 13800001111, 广东省, 深圳市, 南山区, 科技园南路88号, 0, 2026-12-05 13:48:49, 2026-12-05 13:48:49, 0
+<==      Total: 1
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@3638a852]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@64ee9290] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@401067111 wrapping com.mysql.cj.jdbc.ConnectionImpl@7c855ef0] will not be managed by Spring
+==>  Preparing: SELECT id,tenant_id,order_no,user_id,user_type,address_id,receiver,phone,address_detail,total_amount,pay_amount,state,pay_time,delivered_time,seckill_key,created_at,updated_at,deleted FROM trade_order WHERE deleted=0 AND (id = ? AND user_id = ? AND user_type = ?)
+==> Parameters: 1200(Long), 999101(Long), member(String)
+<==    Columns: id, tenant_id, order_no, user_id, user_type, address_id, receiver, phone, address_detail, total_amount, pay_amount, state, pay_time, delivered_time, seckill_key, created_at, updated_at, deleted
+<==        Row: 1200, 1, 55fb307576564e2daa1215fbac923dcd, 999101, member, null, null, null, null, 1.00, 1.00, 1000, null, null, null, 2026-12-05 13:48:49, 2026-12-05 13:48:49, 0
+<==      Total: 1
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@64ee9290]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@2fc51562] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@1060071448 wrapping com.mysql.cj.jdbc.ConnectionImpl@7c855ef0] will not be managed by Spring
+==>  Preparing: UPDATE trade_order SET address_id = ?, receiver = ?, phone = ?, address_detail = ? WHERE id = ? AND user_id = ? AND user_type = ? AND state IN ('1000','2000') AND deleted = 0
+==> Parameters: 468(Long), 张三(String), 13800001111(String), 广东省深圳市南山区科技园南路88号(String), 1200(Long), 999101(Long), member(String)
+<==    Updates: 1
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@2fc51562]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@642693c2] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@1674572833 wrapping com.mysql.cj.jdbc.ConnectionImpl@7c855ef0] will not be managed by Spring
+==>  Preparing: SELECT id,tenant_id,order_no,user_id,user_type,address_id,receiver,phone,address_detail,total_amount,pay_amount,state,pay_time,delivered_time,seckill_key,created_at,updated_at,deleted FROM trade_order WHERE id=? AND deleted=0
+==> Parameters: 1200(Long)
+<==    Columns: id, tenant_id, order_no, user_id, user_type, address_id, receiver, phone, address_detail, total_amount, pay_amount, state, pay_time, delivered_time, seckill_key, created_at, updated_at, deleted
+<==        Row: 1200, 1, 55fb307576564e2daa1215fbac923dcd, 999101, member, 468, 张三, 13800001111, 广东省深圳市南山区科技园南路88号, 1.00, 1.00, 1000, null, null, null, 2026-12-05 13:48:49, 2026-12-05 13:48:49, 0
+<==      Total: 1
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@642693c2]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@219bad15] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@1903399527 wrapping com.mysql.cj.jdbc.ConnectionImpl@7c855ef0] will not be managed by Spring
+==>  Preparing: SELECT id,tenant_id,order_no,user_id,user_type,address_id,receiver,phone,address_detail,total_amount,pay_amount,state,pay_time,delivered_time,seckill_key,created_at,updated_at,deleted FROM trade_order WHERE id=? AND deleted=0
+==> Parameters: 1200(Long)
+<==    Columns: id, tenant_id, order_no, user_id, user_type, address_id, receiver, phone, address_detail, total_amount, pay_amount, state, pay_time, delivered_time, seckill_key, created_at, updated_at, deleted
+<==        Row: 1200, 1, 55fb307576564e2daa1215fbac923dcd, 999101, member, 468, 张三, 13800001111, 广东省深圳市南山区科技园南路88号, 1.00, 1.00, 1000, null, null, null, 2026-12-05 13:48:49, 2026-12-05 13:48:49, 0
+<==      Total: 1
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@219bad15]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@6b9ce7a3] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@395517120 wrapping com.mysql.cj.jdbc.ConnectionImpl@7c855ef0] will not be managed by Spring
+==>  Preparing: SELECT id,tenant_id,user_id,receiver,phone,province,city,district,detail,is_default,created_at,updated_at,deleted FROM member_address WHERE deleted=0 AND (id = ? AND user_id = ?)
+==> Parameters: 468(Long), 999101(Long)
+<==    Columns: id, tenant_id, user_id, receiver, phone, province, city, district, detail, is_default, created_at, updated_at, deleted
+<==        Row: 468, 1, 999101, 张三, 13800001111, 广东省, 深圳市, 南山区, 科技园南路88号, 0, 2026-12-05 13:48:49, 2026-12-05 13:48:49, 0
+<==      Total: 1
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@6b9ce7a3]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@1f8e1096] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@329473339 wrapping com.mysql.cj.jdbc.ConnectionImpl@7c855ef0] will not be managed by Spring
+==>  Preparing: SELECT id,tenant_id,order_no,user_id,user_type,address_id,receiver,phone,address_detail,total_amount,pay_amount,state,pay_time,delivered_time,seckill_key,created_at,updated_at,deleted FROM trade_order WHERE deleted=0 AND (id = ? AND user_id = ? AND user_type = ?)
+==> Parameters: 1200(Long), 999101(Long), member(String)
+<==    Columns: id, tenant_id, order_no, user_id, user_type, address_id, receiver, phone, address_detail, total_amount, pay_amount, state, pay_time, delivered_time, seckill_key, created_at, updated_at, deleted
+<==        Row: 1200, 1, 55fb307576564e2daa1215fbac923dcd, 999101, member, 468, 张三, 13800001111, 广东省深圳市南山区科技园南路88号, 1.00, 1.00, 1000, null, null, null, 2026-12-05 13:48:49, 2026-12-05 13:48:49, 0
+<==      Total: 1
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@1f8e1096]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@14e8304b] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@2064484576 wrapping com.mysql.cj.jdbc.ConnectionImpl@7c855ef0] will not be managed by Spring
+==>  Preparing: UPDATE trade_order SET address_id = ?, receiver = ?, phone = ?, address_detail = ? WHERE id = ? AND user_id = ? AND user_type = ? AND state IN ('1000','2000') AND deleted = 0
+==> Parameters: 468(Long), 张三(String), 13800001111(String), 广东省深圳市南山区科技园南路88号(String), 1200(Long), 999101(Long), member(String)
+<==    Updates: 1
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@14e8304b]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@27f6854b] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@1917424534 wrapping com.mysql.cj.jdbc.ConnectionImpl@7c855ef0] will not be managed by Spring
+==>  Preparing: SELECT id,tenant_id,order_no,user_id,user_type,address_id,receiver,phone,address_detail,total_amount,pay_amount,state,pay_time,delivered_time,seckill_key,created_at,updated_at,deleted FROM trade_order WHERE id=? AND deleted=0
+==> Parameters: 1200(Long)
+<==    Columns: id, tenant_id, order_no, user_id, user_type, address_id, receiver, phone, address_detail, total_amount, pay_amount, state, pay_time, delivered_time, seckill_key, created_at, updated_at, deleted
+<==        Row: 1200, 1, 55fb307576564e2daa1215fbac923dcd, 999101, member, 468, 张三, 13800001111, 广东省深圳市南山区科技园南路88号, 1.00, 1.00, 1000, null, null, null, 2026-12-05 13:48:49, 2026-12-05 13:48:49, 0
+<==      Total: 1
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@27f6854b]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@651bec9a] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@1993662895 wrapping com.mysql.cj.jdbc.ConnectionImpl@7c855ef0] will not be managed by Spring
+==>  Preparing: SELECT id,tenant_id,user_id,receiver,phone,province,city,district,detail,is_default,created_at,updated_at,deleted FROM member_address WHERE deleted=0 AND (id = ? AND user_id = ?)
+==> Parameters: 468(Long), 999101(Long)
+<==    Columns: id, tenant_id, user_id, receiver, phone, province, city, district, detail, is_default, created_at, updated_at, deleted
+<==        Row: 468, 1, 999101, 张三, 13800001111, 广东省, 深圳市, 南山区, 科技园南路88号, 0, 2026-12-05 13:48:49, 2026-12-05 13:48:49, 0
+<==      Total: 1
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@651bec9a]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@f111e97] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@903105747 wrapping com.mysql.cj.jdbc.ConnectionImpl@7c855ef0] will not be managed by Spring
+==>  Preparing: SELECT id,tenant_id,order_no,user_id,user_type,address_id,receiver,phone,address_detail,total_amount,pay_amount,state,pay_time,delivered_time,seckill_key,created_at,updated_at,deleted FROM trade_order WHERE deleted=0 AND (id = ? AND user_id = ? AND user_type = ?)
+==> Parameters: 1200(Long), 999101(Long), member(String)
+<==    Columns: id, tenant_id, order_no, user_id, user_type, address_id, receiver, phone, address_detail, total_amount, pay_amount, state, pay_time, delivered_time, seckill_key, created_at, updated_at, deleted
+<==        Row: 1200, 1, 55fb307576564e2daa1215fbac923dcd, 999101, member, 468, 张三, 13800001111, 广东省深圳市南山区科技园南路88号, 1.00, 1.00, 1000, null, null, null, 2026-12-05 13:48:49, 2026-12-05 13:48:49, 0
+<==      Total: 1
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@f111e97]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@549dfe1d] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@1400879039 wrapping com.mysql.cj.jdbc.ConnectionImpl@7c855ef0] will not be managed by Spring
+==>  Preparing: UPDATE trade_order SET address_id = ?, receiver = ?, phone = ?, address_detail = ? WHERE id = ? AND user_id = ? AND user_type = ? AND state IN ('1000','2000') AND deleted = 0
+==> Parameters: 468(Long), 张三(String), 13800001111(String), 广东省深圳市南山区科技园南路88号(String), 1200(Long), 999101(Long), member(String)
+<==    Updates: 1
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@549dfe1d]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@40d0bff1] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@2064047328 wrapping com.mysql.cj.jdbc.ConnectionImpl@7c855ef0] will not be managed by Spring
+==>  Preparing: SELECT id,tenant_id,order_no,user_id,user_type,address_id,receiver,phone,address_detail,total_amount,pay_amount,state,pay_time,delivered_time,seckill_key,created_at,updated_at,deleted FROM trade_order WHERE id=? AND deleted=0
+==> Parameters: 1200(Long)
+<==    Columns: id, tenant_id, order_no, user_id, user_type, address_id, receiver, phone, address_detail, total_amount, pay_amount, state, pay_time, delivered_time, seckill_key, created_at, updated_at, deleted
+<==        Row: 1200, 1, 55fb307576564e2daa1215fbac923dcd, 999101, member, 468, 张三, 13800001111, 广东省深圳市南山区科技园南路88号, 1.00, 1.00, 1000, null, null, null, 2026-12-05 13:48:49, 2026-12-05 13:48:49, 0
+<==      Total: 1
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@40d0bff1]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@47fca369] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@43426640 wrapping com.mysql.cj.jdbc.ConnectionImpl@7c855ef0] will not be managed by Spring
+==>  Preparing: SELECT id,tenant_id,order_no,user_id,user_type,address_id,receiver,phone,address_detail,total_amount,pay_amount,state,pay_time,delivered_time,seckill_key,created_at,updated_at,deleted FROM trade_order WHERE id=? AND deleted=0
+==> Parameters: 1200(Long)
+<==    Columns: id, tenant_id, order_no, user_id, user_type, address_id, receiver, phone, address_detail, total_amount, pay_amount, state, pay_time, delivered_time, seckill_key, created_at, updated_at, deleted
+<==        Row: 1200, 1, 55fb307576564e2daa1215fbac923dcd, 999101, member, 468, 张三, 13800001111, 广东省深圳市南山区科技园南路88号, 1.00, 1.00, 1000, null, null, null, 2026-12-05 13:48:49, 2026-12-05 13:48:49, 0
+<==      Total: 1
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@47fca369]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@4824d077] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@1793185265 wrapping com.mysql.cj.jdbc.ConnectionImpl@7c855ef0] will not be managed by Spring
+==>  Preparing: UPDATE trade_order SET state = ?, pay_time = CASE WHEN ? = '2000' THEN NOW() ELSE pay_time END, delivered_time = CASE WHEN ? = '3000' THEN NOW() ELSE delivered_time END WHERE id = ? AND state = ? AND user_id = ? AND user_type = ? AND deleted = 0
+==> Parameters: 2000(String), 2000(String), 2000(String), 1200(Long), 1000(String), 999101(Long), member(String)
+<==    Updates: 1
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@4824d077]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@460a4935] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@683904747 wrapping com.mysql.cj.jdbc.ConnectionImpl@7c855ef0] will not be managed by Spring
+==>  Preparing: UPDATE trade_order SET state = ?, pay_time = CASE WHEN ? = '2000' THEN NOW() ELSE pay_time END, delivered_time = CASE WHEN ? = '3000' THEN NOW() ELSE delivered_time END WHERE id = ? AND state = ? AND user_id = ? AND user_type = ? AND deleted = 0
+==> Parameters: 3000(String), 3000(String), 3000(String), 1200(Long), 2000(String), 999101(Long), member(String)
+<==    Updates: 1
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@460a4935]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@4283f29b] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@1456752671 wrapping com.mysql.cj.jdbc.ConnectionImpl@7c855ef0] will not be managed by Spring
+==>  Preparing: SELECT id,tenant_id,order_no,user_id,user_type,address_id,receiver,phone,address_detail,total_amount,pay_amount,state,pay_time,delivered_time,seckill_key,created_at,updated_at,deleted FROM trade_order WHERE id=? AND deleted=0
+==> Parameters: 1200(Long)
+<==    Columns: id, tenant_id, order_no, user_id, user_type, address_id, receiver, phone, address_detail, total_amount, pay_amount, state, pay_time, delivered_time, seckill_key, created_at, updated_at, deleted
+<==        Row: 1200, 1, 55fb307576564e2daa1215fbac923dcd, 999101, member, 468, 张三, 13800001111, 广东省深圳市南山区科技园南路88号, 1.00, 1.00, 3000, 2026-12-05 13:48:49, 2026-12-05 13:48:49, null, 2026-12-05 13:48:49, 2026-12-05 13:48:49, 0
+<==      Total: 1
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@4283f29b]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@3fb54673] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@1263887658 wrapping com.mysql.cj.jdbc.ConnectionImpl@7c855ef0] will not be managed by Spring
+==>  Preparing: SELECT id,tenant_id,user_id,receiver,phone,province,city,district,detail,is_default,created_at,updated_at,deleted FROM member_address WHERE deleted=0 AND (id = ? AND user_id = ?)
+==> Parameters: 469(Long), 999101(Long)
+<==    Columns: id, tenant_id, user_id, receiver, phone, province, city, district, detail, is_default, created_at, updated_at, deleted
+<==        Row: 469, 1, 999101, 张三老家, 13800001111, 广东省, 深圳市, 南山区, 麓山南路1号, 0, 2026-12-05 13:48:49, 2026-12-05 13:48:49, 0
+<==      Total: 1
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@3fb54673]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@119f02d2] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@76306508 wrapping com.mysql.cj.jdbc.ConnectionImpl@7c855ef0] will not be managed by Spring
+==>  Preparing: SELECT id,tenant_id,order_no,user_id,user_type,address_id,receiver,phone,address_detail,total_amount,pay_amount,state,pay_time,delivered_time,seckill_key,created_at,updated_at,deleted FROM trade_order WHERE deleted=0 AND (id = ? AND user_id = ? AND user_type = ?)
+==> Parameters: 1200(Long), 999101(Long), member(String)
+<==    Columns: id, tenant_id, order_no, user_id, user_type, address_id, receiver, phone, address_detail, total_amount, pay_amount, state, pay_time, delivered_time, seckill_key, created_at, updated_at, deleted
+<==        Row: 1200, 1, 55fb307576564e2daa1215fbac923dcd, 999101, member, 468, 张三, 13800001111, 广东省深圳市南山区科技园南路88号, 1.00, 1.00, 3000, 2026-12-05 13:48:49, 2026-12-05 13:48:49, null, 2026-12-05 13:48:49, 2026-12-05 13:48:49, 0
+<==      Total: 1
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@119f02d2]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@468dbd07] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@804105878 wrapping com.mysql.cj.jdbc.ConnectionImpl@7c855ef0] will not be managed by Spring
+==>  Preparing: SELECT id,tenant_id,order_no,user_id,user_type,address_id,receiver,phone,address_detail,total_amount,pay_amount,state,pay_time,delivered_time,seckill_key,created_at,updated_at,deleted FROM trade_order WHERE id=? AND deleted=0
+==> Parameters: 1200(Long)
+<==    Columns: id, tenant_id, order_no, user_id, user_type, address_id, receiver, phone, address_detail, total_amount, pay_amount, state, pay_time, delivered_time, seckill_key, created_at, updated_at, deleted
+<==        Row: 1200, 1, 55fb307576564e2daa1215fbac923dcd, 999101, member, 468, 张三, 13800001111, 广东省深圳市南山区科技园南路88号, 1.00, 1.00, 3000, 2026-12-05 13:48:49, 2026-12-05 13:48:49, null, 2026-12-05 13:48:49, 2026-12-05 13:48:49, 0
+<==      Total: 1
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@468dbd07]
+]]></system-out>
+  </testcase>
+  <testcase name="shouldBlockAdminToken" classname="com.mallpro.cmd.order.OrderUpdateAddressTest" time="0.021">
+    <system-out><![CDATA[Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@23e0b938] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@1884534347 wrapping com.mysql.cj.jdbc.ConnectionImpl@7c855ef0] will not be managed by Spring
+==>  Preparing: INSERT INTO member_address ( tenant_id, user_id, receiver, phone, province, city, district, detail, is_default ) VALUES ( ?, ?, ?, ?, ?, ?, ?, ?, ? )
+==> Parameters: 1(Long), 999101(Long), 张三(String), 13800001111(String), 广东省(String), 深圳市(String), 南山区(String), 科技园南路88号(String), 0(Integer)
+<==    Updates: 1
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@23e0b938]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@48a32c4f] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@632236798 wrapping com.mysql.cj.jdbc.ConnectionImpl@7c855ef0] will not be managed by Spring
+==>  Preparing: INSERT INTO member_address ( tenant_id, user_id, receiver, phone, province, city, district, detail, is_default ) VALUES ( ?, ?, ?, ?, ?, ?, ?, ?, ? )
+==> Parameters: 1(Long), 999101(Long), 张三老家(String), 13800001111(String), 广东省(String), 深圳市(String), 南山区(String), 麓山南路1号(String), 0(Integer)
+<==    Updates: 1
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@48a32c4f]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@5ea50a98] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@42017640 wrapping com.mysql.cj.jdbc.ConnectionImpl@7c855ef0] will not be managed by Spring
+==>  Preparing: INSERT INTO member_address ( tenant_id, user_id, receiver, phone, province, city, district, detail, is_default ) VALUES ( ?, ?, ?, ?, ?, ?, ?, ?, ? )
+==> Parameters: 1(Long), 999102(Long), 李四(String), 13800001111(String), 湖南省(String), 长沙市(String), 岳麓区(String), 五一广场8号(String), 0(Integer)
+<==    Updates: 1
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@5ea50a98]
+]]></system-out>
+  </testcase>
+  <testcase name="shouldRejectOthersOrderAndOthersAddress" classname="com.mallpro.cmd.order.OrderUpdateAddressTest" time="0.04">
+    <system-out><![CDATA[Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@62b3871] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@149793097 wrapping com.mysql.cj.jdbc.ConnectionImpl@7c855ef0] will not be managed by Spring
+==>  Preparing: INSERT INTO member_address ( tenant_id, user_id, receiver, phone, province, city, district, detail, is_default ) VALUES ( ?, ?, ?, ?, ?, ?, ?, ?, ? )
+==> Parameters: 1(Long), 999101(Long), 张三(String), 13800001111(String), 广东省(String), 深圳市(String), 南山区(String), 科技园南路88号(String), 0(Integer)
+<==    Updates: 1
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@62b3871]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@7b3d3d3d] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@520058098 wrapping com.mysql.cj.jdbc.ConnectionImpl@7c855ef0] will not be managed by Spring
+==>  Preparing: INSERT INTO member_address ( tenant_id, user_id, receiver, phone, province, city, district, detail, is_default ) VALUES ( ?, ?, ?, ?, ?, ?, ?, ?, ? )
+==> Parameters: 1(Long), 999101(Long), 张三老家(String), 13800001111(String), 广东省(String), 深圳市(String), 南山区(String), 麓山南路1号(String), 0(Integer)
+<==    Updates: 1
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@7b3d3d3d]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@67857a20] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@37276358 wrapping com.mysql.cj.jdbc.ConnectionImpl@7c855ef0] will not be managed by Spring
+==>  Preparing: INSERT INTO member_address ( tenant_id, user_id, receiver, phone, province, city, district, detail, is_default ) VALUES ( ?, ?, ?, ?, ?, ?, ?, ?, ? )
+==> Parameters: 1(Long), 999102(Long), 李四(String), 13800001111(String), 湖南省(String), 长沙市(String), 岳麓区(String), 五一广场8号(String), 0(Integer)
+<==    Updates: 1
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@67857a20]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@9d4d221] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@1308514087 wrapping com.mysql.cj.jdbc.ConnectionImpl@7c855ef0] will not be managed by Spring
+==>  Preparing: INSERT INTO trade_order ( tenant_id, order_no, user_id, user_type, address_id, receiver, phone, address_detail, total_amount, pay_amount, state ) VALUES ( ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ? )
+==> Parameters: 1(Long), a79d810ccfe145cfabaeedcc36b92872(String), 999101(Long), member(String), 474(Long), 张三(String), 13800001111(String), 广东省深圳市南山区科技园南路88号(String), 1.00(BigDecimal), 1.00(BigDecimal), 1000(String)
+<==    Updates: 1
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@9d4d221]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@373c367] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@2036926986 wrapping com.mysql.cj.jdbc.ConnectionImpl@7c855ef0] will not be managed by Spring
+==>  Preparing: SELECT id,tenant_id,user_id,receiver,phone,province,city,district,detail,is_default,created_at,updated_at,deleted FROM member_address WHERE deleted=0 AND (id = ? AND user_id = ?)
+==> Parameters: 476(Long), 999102(Long)
+<==    Columns: id, tenant_id, user_id, receiver, phone, province, city, district, detail, is_default, created_at, updated_at, deleted
+<==        Row: 476, 1, 999102, 李四, 13800001111, 湖南省, 长沙市, 岳麓区, 五一广场8号, 0, 2026-12-05 13:48:50, 2026-12-05 13:48:50, 0
+<==      Total: 1
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@373c367]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@1f612968] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@787040724 wrapping com.mysql.cj.jdbc.ConnectionImpl@7c855ef0] will not be managed by Spring
+==>  Preparing: SELECT id,tenant_id,order_no,user_id,user_type,address_id,receiver,phone,address_detail,total_amount,pay_amount,state,pay_time,delivered_time,seckill_key,created_at,updated_at,deleted FROM trade_order WHERE deleted=0 AND (id = ? AND user_id = ? AND user_type = ?)
+==> Parameters: 1201(Long), 999102(Long), member(String)
+<==      Total: 0
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@1f612968]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@50e7d8ba] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@554583672 wrapping com.mysql.cj.jdbc.ConnectionImpl@7c855ef0] will not be managed by Spring
+==>  Preparing: SELECT id,tenant_id,user_id,receiver,phone,province,city,district,detail,is_default,created_at,updated_at,deleted FROM member_address WHERE deleted=0 AND (id = ? AND user_id = ?)
+==> Parameters: 476(Long), 999101(Long)
+<==      Total: 0
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@50e7d8ba]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@557c0b65] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@993016696 wrapping com.mysql.cj.jdbc.ConnectionImpl@7c855ef0] will not be managed by Spring
+==>  Preparing: SELECT id,tenant_id,order_no,user_id,user_type,address_id,receiver,phone,address_detail,total_amount,pay_amount,state,pay_time,delivered_time,seckill_key,created_at,updated_at,deleted FROM trade_order WHERE id=? AND deleted=0
+==> Parameters: 1201(Long)
+<==    Columns: id, tenant_id, order_no, user_id, user_type, address_id, receiver, phone, address_detail, total_amount, pay_amount, state, pay_time, delivered_time, seckill_key, created_at, updated_at, deleted
+<==        Row: 1201, 1, a79d810ccfe145cfabaeedcc36b92872, 999101, member, 474, 张三, 13800001111, 广东省深圳市南山区科技园南路88号, 1.00, 1.00, 1000, null, null, null, 2026-12-05 13:48:50, 2026-12-05 13:48:50, 0
+<==      Total: 1
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@557c0b65]
+]]></system-out>
+  </testcase>
+  <testcase name="shouldRejectCancelAfterAddressUpdateWhenPaid" classname="com.mallpro.cmd.order.OrderUpdateAddressTest" time="0.046">
+    <system-out><![CDATA[Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@7bd6c35e] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@1447955052 wrapping com.mysql.cj.jdbc.ConnectionImpl@7c855ef0] will not be managed by Spring
+==>  Preparing: INSERT INTO member_address ( tenant_id, user_id, receiver, phone, province, city, district, detail, is_default ) VALUES ( ?, ?, ?, ?, ?, ?, ?, ?, ? )
+==> Parameters: 1(Long), 999101(Long), 张三(String), 13800001111(String), 广东省(String), 深圳市(String), 南山区(String), 科技园南路88号(String), 0(Integer)
+<==    Updates: 1
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@7bd6c35e]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@29f58b44] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@265218428 wrapping com.mysql.cj.jdbc.ConnectionImpl@7c855ef0] will not be managed by Spring
+==>  Preparing: INSERT INTO member_address ( tenant_id, user_id, receiver, phone, province, city, district, detail, is_default ) VALUES ( ?, ?, ?, ?, ?, ?, ?, ?, ? )
+==> Parameters: 1(Long), 999101(Long), 张三老家(String), 13800001111(String), 广东省(String), 深圳市(String), 南山区(String), 麓山南路1号(String), 0(Integer)
+<==    Updates: 1
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@29f58b44]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@35bfa7be] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@842748516 wrapping com.mysql.cj.jdbc.ConnectionImpl@7c855ef0] will not be managed by Spring
+==>  Preparing: INSERT INTO member_address ( tenant_id, user_id, receiver, phone, province, city, district, detail, is_default ) VALUES ( ?, ?, ?, ?, ?, ?, ?, ?, ? )
+==> Parameters: 1(Long), 999102(Long), 李四(String), 13800001111(String), 湖南省(String), 长沙市(String), 岳麓区(String), 五一广场8号(String), 0(Integer)
+<==    Updates: 1
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@35bfa7be]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@4c131823] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@609471415 wrapping com.mysql.cj.jdbc.ConnectionImpl@7c855ef0] will not be managed by Spring
+==>  Preparing: INSERT INTO trade_order ( tenant_id, order_no, user_id, user_type, address_id, receiver, phone, address_detail, total_amount, pay_amount, state ) VALUES ( ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ? )
+==> Parameters: 1(Long), 2307bba5e45e4faa9d4d9609f4733cd6(String), 999101(Long), member(String), 477(Long), 张三(String), 13800001111(String), 广东省深圳市南山区科技园南路88号(String), 1.00(BigDecimal), 1.00(BigDecimal), 2000(String)
+<==    Updates: 1
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@4c131823]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@5e8f1db2] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@1690004391 wrapping com.mysql.cj.jdbc.ConnectionImpl@7c855ef0] will not be managed by Spring
+==>  Preparing: SELECT id,tenant_id,user_id,receiver,phone,province,city,district,detail,is_default,created_at,updated_at,deleted FROM member_address WHERE deleted=0 AND (id = ? AND user_id = ?)
+==> Parameters: 478(Long), 999101(Long)
+<==    Columns: id, tenant_id, user_id, receiver, phone, province, city, district, detail, is_default, created_at, updated_at, deleted
+<==        Row: 478, 1, 999101, 张三老家, 13800001111, 广东省, 深圳市, 南山区, 麓山南路1号, 0, 2026-12-05 13:48:50, 2026-12-05 13:48:50, 0
+<==      Total: 1
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@5e8f1db2]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@13a8cb4e] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@904672772 wrapping com.mysql.cj.jdbc.ConnectionImpl@7c855ef0] will not be managed by Spring
+==>  Preparing: SELECT id,tenant_id,order_no,user_id,user_type,address_id,receiver,phone,address_detail,total_amount,pay_amount,state,pay_time,delivered_time,seckill_key,created_at,updated_at,deleted FROM trade_order WHERE deleted=0 AND (id = ? AND user_id = ? AND user_type = ?)
+==> Parameters: 1202(Long), 999101(Long), member(String)
+<==    Columns: id, tenant_id, order_no, user_id, user_type, address_id, receiver, phone, address_detail, total_amount, pay_amount, state, pay_time, delivered_time, seckill_key, created_at, updated_at, deleted
+<==        Row: 1202, 1, 2307bba5e45e4faa9d4d9609f4733cd6, 999101, member, 477, 张三, 13800001111, 广东省深圳市南山区科技园南路88号, 1.00, 1.00, 2000, null, null, null, 2026-12-05 13:48:50, 2026-12-05 13:48:50, 0
+<==      Total: 1
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@13a8cb4e]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@466f7259] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@323494753 wrapping com.mysql.cj.jdbc.ConnectionImpl@7c855ef0] will not be managed by Spring
+==>  Preparing: UPDATE trade_order SET address_id = ?, receiver = ?, phone = ?, address_detail = ? WHERE id = ? AND user_id = ? AND user_type = ? AND state IN ('1000','2000') AND deleted = 0
+==> Parameters: 478(Long), 张三老家(String), 13800001111(String), 广东省深圳市南山区麓山南路1号(String), 1202(Long), 999101(Long), member(String)
+<==    Updates: 1
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@466f7259]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@61799152] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@1547295390 wrapping com.mysql.cj.jdbc.ConnectionImpl@7c855ef0] will not be managed by Spring
+==>  Preparing: SELECT id,tenant_id,order_no,user_id,user_type,address_id,receiver,phone,address_detail,total_amount,pay_amount,state,pay_time,delivered_time,seckill_key,created_at,updated_at,deleted FROM trade_order WHERE id=? AND deleted=0
+==> Parameters: 1202(Long)
+<==    Columns: id, tenant_id, order_no, user_id, user_type, address_id, receiver, phone, address_detail, total_amount, pay_amount, state, pay_time, delivered_time, seckill_key, created_at, updated_at, deleted
+<==        Row: 1202, 1, 2307bba5e45e4faa9d4d9609f4733cd6, 999101, member, 478, 张三老家, 13800001111, 广东省深圳市南山区麓山南路1号, 1.00, 1.00, 2000, null, null, null, 2026-12-05 13:48:50, 2026-12-05 13:48:50, 0
+<==      Total: 1
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@61799152]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@673a702a] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@1975888761 wrapping com.mysql.cj.jdbc.ConnectionImpl@7c855ef0] will not be managed by Spring
+==>  Preparing: UPDATE trade_order SET state = ?, pay_time = CASE WHEN ? = '2000' THEN NOW() ELSE pay_time END, delivered_time = CASE WHEN ? = '3000' THEN NOW() ELSE delivered_time END WHERE id = ? AND state = ? AND user_id = ? AND user_type = ? AND deleted = 0
+==> Parameters: 5000(String), 5000(String), 5000(String), 1202(Long), 1000(String), 999101(Long), member(String)
+<==    Updates: 0
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@673a702a]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@502f6f6a] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@1688268389 wrapping com.mysql.cj.jdbc.ConnectionImpl@7c855ef0] will not be managed by Spring
+==>  Preparing: SELECT id,tenant_id,order_no,user_id,user_type,address_id,receiver,phone,address_detail,total_amount,pay_amount,state,pay_time,delivered_time,seckill_key,created_at,updated_at,deleted FROM trade_order WHERE id=? AND deleted=0
+==> Parameters: 1202(Long)
+<==    Columns: id, tenant_id, order_no, user_id, user_type, address_id, receiver, phone, address_detail, total_amount, pay_amount, state, pay_time, delivered_time, seckill_key, created_at, updated_at, deleted
+<==        Row: 1202, 1, 2307bba5e45e4faa9d4d9609f4733cd6, 999101, member, 478, 张三老家, 13800001111, 广东省深圳市南山区麓山南路1号, 1.00, 1.00, 2000, null, null, null, 2026-12-05 13:48:50, 2026-12-05 13:48:50, 0
+<==      Total: 1
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@502f6f6a]
+]]></system-out>
+  </testcase>
+  <testcase name="shouldCancelAfterAddressUpdateWhenStillUnpaid" classname="com.mallpro.cmd.order.OrderUpdateAddressTest" time="0.054">
+    <system-out><![CDATA[Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@25a81f28] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@1364688840 wrapping com.mysql.cj.jdbc.ConnectionImpl@7c855ef0] will not be managed by Spring
+==>  Preparing: INSERT INTO member_address ( tenant_id, user_id, receiver, phone, province, city, district, detail, is_default ) VALUES ( ?, ?, ?, ?, ?, ?, ?, ?, ? )
+==> Parameters: 1(Long), 999101(Long), 张三(String), 13800001111(String), 广东省(String), 深圳市(String), 南山区(String), 科技园南路88号(String), 0(Integer)
+<==    Updates: 1
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@25a81f28]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@57573880] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@1033155741 wrapping com.mysql.cj.jdbc.ConnectionImpl@7c855ef0] will not be managed by Spring
+==>  Preparing: INSERT INTO member_address ( tenant_id, user_id, receiver, phone, province, city, district, detail, is_default ) VALUES ( ?, ?, ?, ?, ?, ?, ?, ?, ? )
+==> Parameters: 1(Long), 999101(Long), 张三老家(String), 13800001111(String), 广东省(String), 深圳市(String), 南山区(String), 麓山南路1号(String), 0(Integer)
+<==    Updates: 1
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@57573880]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@6add8aac] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@1928723254 wrapping com.mysql.cj.jdbc.ConnectionImpl@7c855ef0] will not be managed by Spring
+==>  Preparing: INSERT INTO member_address ( tenant_id, user_id, receiver, phone, province, city, district, detail, is_default ) VALUES ( ?, ?, ?, ?, ?, ?, ?, ?, ? )
+==> Parameters: 1(Long), 999102(Long), 李四(String), 13800001111(String), 湖南省(String), 长沙市(String), 岳麓区(String), 五一广场8号(String), 0(Integer)
+<==    Updates: 1
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@6add8aac]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@33acec5e] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@1860013398 wrapping com.mysql.cj.jdbc.ConnectionImpl@7c855ef0] will not be managed by Spring
+==>  Preparing: INSERT INTO trade_order ( tenant_id, order_no, user_id, user_type, address_id, receiver, phone, address_detail, total_amount, pay_amount, state ) VALUES ( ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ? )
+==> Parameters: 1(Long), 7546523b28254d6a9d26be0920249a6a(String), 999101(Long), member(String), 480(Long), 张三(String), 13800001111(String), 广东省深圳市南山区科技园南路88号(String), 1.00(BigDecimal), 1.00(BigDecimal), 1000(String)
+<==    Updates: 1
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@33acec5e]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@77fa2dcc] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@1976547672 wrapping com.mysql.cj.jdbc.ConnectionImpl@7c855ef0] will not be managed by Spring
+==>  Preparing: SELECT id,tenant_id,user_id,receiver,phone,province,city,district,detail,is_default,created_at,updated_at,deleted FROM member_address WHERE deleted=0 AND (id = ? AND user_id = ?)
+==> Parameters: 481(Long), 999101(Long)
+<==    Columns: id, tenant_id, user_id, receiver, phone, province, city, district, detail, is_default, created_at, updated_at, deleted
+<==        Row: 481, 1, 999101, 张三老家, 13800001111, 广东省, 深圳市, 南山区, 麓山南路1号, 0, 2026-12-05 13:48:50, 2026-12-05 13:48:50, 0
+<==      Total: 1
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@77fa2dcc]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@64648af1] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@1121345532 wrapping com.mysql.cj.jdbc.ConnectionImpl@7c855ef0] will not be managed by Spring
+==>  Preparing: SELECT id,tenant_id,order_no,user_id,user_type,address_id,receiver,phone,address_detail,total_amount,pay_amount,state,pay_time,delivered_time,seckill_key,created_at,updated_at,deleted FROM trade_order WHERE deleted=0 AND (id = ? AND user_id = ? AND user_type = ?)
+==> Parameters: 1203(Long), 999101(Long), member(String)
+<==    Columns: id, tenant_id, order_no, user_id, user_type, address_id, receiver, phone, address_detail, total_amount, pay_amount, state, pay_time, delivered_time, seckill_key, created_at, updated_at, deleted
+<==        Row: 1203, 1, 7546523b28254d6a9d26be0920249a6a, 999101, member, 480, 张三, 13800001111, 广东省深圳市南山区科技园南路88号, 1.00, 1.00, 1000, null, null, null, 2026-12-05 13:48:50, 2026-12-05 13:48:50, 0
+<==      Total: 1
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@64648af1]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@70a984c5] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@819641123 wrapping com.mysql.cj.jdbc.ConnectionImpl@7c855ef0] will not be managed by Spring
+==>  Preparing: UPDATE trade_order SET address_id = ?, receiver = ?, phone = ?, address_detail = ? WHERE id = ? AND user_id = ? AND user_type = ? AND state IN ('1000','2000') AND deleted = 0
+==> Parameters: 481(Long), 张三老家(String), 13800001111(String), 广东省深圳市南山区麓山南路1号(String), 1203(Long), 999101(Long), member(String)
+<==    Updates: 1
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@70a984c5]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@5317a7ef] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@1873055460 wrapping com.mysql.cj.jdbc.ConnectionImpl@7c855ef0] will not be managed by Spring
+==>  Preparing: SELECT id,tenant_id,order_no,user_id,user_type,address_id,receiver,phone,address_detail,total_amount,pay_amount,state,pay_time,delivered_time,seckill_key,created_at,updated_at,deleted FROM trade_order WHERE id=? AND deleted=0
+==> Parameters: 1203(Long)
+<==    Columns: id, tenant_id, order_no, user_id, user_type, address_id, receiver, phone, address_detail, total_amount, pay_amount, state, pay_time, delivered_time, seckill_key, created_at, updated_at, deleted
+<==        Row: 1203, 1, 7546523b28254d6a9d26be0920249a6a, 999101, member, 481, 张三老家, 13800001111, 广东省深圳市南山区麓山南路1号, 1.00, 1.00, 1000, null, null, null, 2026-12-05 13:48:50, 2026-12-05 13:48:50, 0
+<==      Total: 1
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@5317a7ef]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@53c39950] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@1023763480 wrapping com.mysql.cj.jdbc.ConnectionImpl@7c855ef0] will not be managed by Spring
+==>  Preparing: UPDATE trade_order SET state = ?, pay_time = CASE WHEN ? = '2000' THEN NOW() ELSE pay_time END, delivered_time = CASE WHEN ? = '3000' THEN NOW() ELSE delivered_time END WHERE id = ? AND state = ? AND user_id = ? AND user_type = ? AND deleted = 0
+==> Parameters: 5000(String), 5000(String), 5000(String), 1203(Long), 1000(String), 999101(Long), member(String)
+<==    Updates: 1
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@53c39950]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@6d58ed12] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@572453104 wrapping com.mysql.cj.jdbc.ConnectionImpl@7c855ef0] will not be managed by Spring
+==>  Preparing: SELECT id,tenant_id,order_no,user_id,user_type,address_id,receiver,phone,address_detail,total_amount,pay_amount,state,pay_time,delivered_time,seckill_key,created_at,updated_at,deleted FROM trade_order WHERE id=? AND deleted=0
+==> Parameters: 1203(Long)
+<==    Columns: id, tenant_id, order_no, user_id, user_type, address_id, receiver, phone, address_detail, total_amount, pay_amount, state, pay_time, delivered_time, seckill_key, created_at, updated_at, deleted
+<==        Row: 1203, 1, 7546523b28254d6a9d26be0920249a6a, 999101, member, 481, 张三老家, 13800001111, 广东省深圳市南山区麓山南路1号, 1.00, 1.00, 5000, null, null, null, 2026-12-05 13:48:50, 2026-12-05 13:48:50, 0
+<==      Total: 1
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@6d58ed12]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@558fa64a] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@173389049 wrapping com.mysql.cj.jdbc.ConnectionImpl@7c855ef0] will not be managed by Spring
+==>  Preparing: SELECT id,tenant_id,user_id,receiver,phone,province,city,district,detail,is_default,created_at,updated_at,deleted FROM member_address WHERE deleted=0 AND (id = ? AND user_id = ?)
+==> Parameters: 480(Long), 999101(Long)
+<==    Columns: id, tenant_id, user_id, receiver, phone, province, city, district, detail, is_default, created_at, updated_at, deleted
+<==        Row: 480, 1, 999101, 张三, 13800001111, 广东省, 深圳市, 南山区, 科技园南路88号, 0, 2026-12-05 13:48:50, 2026-12-05 13:48:50, 0
+<==      Total: 1
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@558fa64a]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@72769bf5] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@2100710350 wrapping com.mysql.cj.jdbc.ConnectionImpl@7c855ef0] will not be managed by Spring
+==>  Preparing: SELECT id,tenant_id,order_no,user_id,user_type,address_id,receiver,phone,address_detail,total_amount,pay_amount,state,pay_time,delivered_time,seckill_key,created_at,updated_at,deleted FROM trade_order WHERE deleted=0 AND (id = ? AND user_id = ? AND user_type = ?)
+==> Parameters: 1203(Long), 999101(Long), member(String)
+<==    Columns: id, tenant_id, order_no, user_id, user_type, address_id, receiver, phone, address_detail, total_amount, pay_amount, state, pay_time, delivered_time, seckill_key, created_at, updated_at, deleted
+<==        Row: 1203, 1, 7546523b28254d6a9d26be0920249a6a, 999101, member, 481, 张三老家, 13800001111, 广东省深圳市南山区麓山南路1号, 1.00, 1.00, 5000, null, null, null, 2026-12-05 13:48:50, 2026-12-05 13:48:50, 0
+<==      Total: 1
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@72769bf5]
+]]></system-out>
+  </testcase>
+  <testcase name="shouldReplaceSnapshotWhenUnpaid" classname="com.mallpro.cmd.order.OrderUpdateAddressTest" time="0.057">
+    <system-out><![CDATA[Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@7388d94d] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@1839288191 wrapping com.mysql.cj.jdbc.ConnectionImpl@7c855ef0] will not be managed by Spring
+==>  Preparing: INSERT INTO member_address ( tenant_id, user_id, receiver, phone, province, city, district, detail, is_default ) VALUES ( ?, ?, ?, ?, ?, ?, ?, ?, ? )
+==> Parameters: 1(Long), 999101(Long), 张三(String), 13800001111(String), 广东省(String), 深圳市(String), 南山区(String), 科技园南路88号(String), 0(Integer)
+<==    Updates: 1
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@7388d94d]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@2d036335] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@1245584221 wrapping com.mysql.cj.jdbc.ConnectionImpl@7c855ef0] will not be managed by Spring
+==>  Preparing: INSERT INTO member_address ( tenant_id, user_id, receiver, phone, province, city, district, detail, is_default ) VALUES ( ?, ?, ?, ?, ?, ?, ?, ?, ? )
+==> Parameters: 1(Long), 999101(Long), 张三老家(String), 13800001111(String), 广东省(String), 深圳市(String), 南山区(String), 麓山南路1号(String), 0(Integer)
+<==    Updates: 1
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@2d036335]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@5207747c] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@1750690194 wrapping com.mysql.cj.jdbc.ConnectionImpl@7c855ef0] will not be managed by Spring
+==>  Preparing: INSERT INTO member_address ( tenant_id, user_id, receiver, phone, province, city, district, detail, is_default ) VALUES ( ?, ?, ?, ?, ?, ?, ?, ?, ? )
+==> Parameters: 1(Long), 999102(Long), 李四(String), 13800001111(String), 湖南省(String), 长沙市(String), 岳麓区(String), 五一广场8号(String), 0(Integer)
+<==    Updates: 1
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@5207747c]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@f1b006b] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@741211619 wrapping com.mysql.cj.jdbc.ConnectionImpl@7c855ef0] will not be managed by Spring
+==>  Preparing: INSERT INTO trade_order ( tenant_id, order_no, user_id, user_type, address_id, receiver, phone, address_detail, total_amount, pay_amount, state ) VALUES ( ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ? )
+==> Parameters: 1(Long), d7f62a00eafb40f2b2f51c2057476064(String), 999101(Long), member(String), 483(Long), 张三(String), 13800001111(String), 广东省深圳市南山区科技园南路88号(String), 1.00(BigDecimal), 1.00(BigDecimal), 1000(String)
+<==    Updates: 1
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@f1b006b]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@119de68f] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@1386009530 wrapping com.mysql.cj.jdbc.ConnectionImpl@7c855ef0] will not be managed by Spring
+==>  Preparing: SELECT id,tenant_id,user_id,receiver,phone,province,city,district,detail,is_default,created_at,updated_at,deleted FROM member_address WHERE deleted=0 AND (id = ? AND user_id = ?)
+==> Parameters: 484(Long), 999101(Long)
+<==    Columns: id, tenant_id, user_id, receiver, phone, province, city, district, detail, is_default, created_at, updated_at, deleted
+<==        Row: 484, 1, 999101, 张三老家, 13800001111, 广东省, 深圳市, 南山区, 麓山南路1号, 0, 2026-12-05 13:48:50, 2026-12-05 13:48:50, 0
+<==      Total: 1
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@119de68f]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@1f26bd62] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@1643219351 wrapping com.mysql.cj.jdbc.ConnectionImpl@7c855ef0] will not be managed by Spring
+==>  Preparing: SELECT id,tenant_id,order_no,user_id,user_type,address_id,receiver,phone,address_detail,total_amount,pay_amount,state,pay_time,delivered_time,seckill_key,created_at,updated_at,deleted FROM trade_order WHERE deleted=0 AND (id = ? AND user_id = ? AND user_type = ?)
+==> Parameters: 1204(Long), 999101(Long), member(String)
+<==    Columns: id, tenant_id, order_no, user_id, user_type, address_id, receiver, phone, address_detail, total_amount, pay_amount, state, pay_time, delivered_time, seckill_key, created_at, updated_at, deleted
+<==        Row: 1204, 1, d7f62a00eafb40f2b2f51c2057476064, 999101, member, 483, 张三, 13800001111, 广东省深圳市南山区科技园南路88号, 1.00, 1.00, 1000, null, null, null, 2026-12-05 13:48:50, 2026-12-05 13:48:50, 0
+<==      Total: 1
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@1f26bd62]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@39240aa3] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@331574600 wrapping com.mysql.cj.jdbc.ConnectionImpl@7c855ef0] will not be managed by Spring
+==>  Preparing: UPDATE trade_order SET address_id = ?, receiver = ?, phone = ?, address_detail = ? WHERE id = ? AND user_id = ? AND user_type = ? AND state IN ('1000','2000') AND deleted = 0
+==> Parameters: 484(Long), 张三老家(String), 13800001111(String), 广东省深圳市南山区麓山南路1号(String), 1204(Long), 999101(Long), member(String)
+<==    Updates: 1
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@39240aa3]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@f1e8753] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@376890625 wrapping com.mysql.cj.jdbc.ConnectionImpl@7c855ef0] will not be managed by Spring
+==>  Preparing: SELECT id,tenant_id,order_no,user_id,user_type,address_id,receiver,phone,address_detail,total_amount,pay_amount,state,pay_time,delivered_time,seckill_key,created_at,updated_at,deleted FROM trade_order WHERE id=? AND deleted=0
+==> Parameters: 1204(Long)
+<==    Columns: id, tenant_id, order_no, user_id, user_type, address_id, receiver, phone, address_detail, total_amount, pay_amount, state, pay_time, delivered_time, seckill_key, created_at, updated_at, deleted
+<==        Row: 1204, 1, d7f62a00eafb40f2b2f51c2057476064, 999101, member, 484, 张三老家, 13800001111, 广东省深圳市南山区麓山南路1号, 1.00, 1.00, 1000, null, null, null, 2026-12-05 13:48:50, 2026-12-05 13:48:50, 0
+<==      Total: 1
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@f1e8753]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@4e6881e] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@622406510 wrapping com.mysql.cj.jdbc.ConnectionImpl@7c855ef0] will not be managed by Spring
+==>  Preparing: SELECT id,tenant_id,user_id,receiver,phone,province,city,district,detail,is_default,created_at,updated_at,deleted FROM member_address WHERE deleted=0 AND (id = ? AND user_id = ?)
+==> Parameters: 483(Long), 999101(Long)
+<==    Columns: id, tenant_id, user_id, receiver, phone, province, city, district, detail, is_default, created_at, updated_at, deleted
+<==        Row: 483, 1, 999101, 张三, 13800001111, 广东省, 深圳市, 南山区, 科技园南路88号, 0, 2026-12-05 13:48:50, 2026-12-05 13:48:50, 0
+<==      Total: 1
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@4e6881e]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@32180efb] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@34526942 wrapping com.mysql.cj.jdbc.ConnectionImpl@7c855ef0] will not be managed by Spring
+==>  Preparing: SELECT id,tenant_id,order_no,user_id,user_type,address_id,receiver,phone,address_detail,total_amount,pay_amount,state,pay_time,delivered_time,seckill_key,created_at,updated_at,deleted FROM trade_order WHERE deleted=0 AND (id = ? AND user_id = ? AND user_type = ?)
+==> Parameters: 1204(Long), 999101(Long), member(String)
+<==    Columns: id, tenant_id, order_no, user_id, user_type, address_id, receiver, phone, address_detail, total_amount, pay_amount, state, pay_time, delivered_time, seckill_key, created_at, updated_at, deleted
+<==        Row: 1204, 1, d7f62a00eafb40f2b2f51c2057476064, 999101, member, 484, 张三老家, 13800001111, 广东省深圳市南山区麓山南路1号, 1.00, 1.00, 2000, 2026-12-05 13:48:50, null, null, 2026-12-05 13:48:50, 2026-12-05 13:48:50, 0
+<==      Total: 1
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@32180efb]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@5852605c] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@718262907 wrapping com.mysql.cj.jdbc.ConnectionImpl@7c855ef0] will not be managed by Spring
+==>  Preparing: UPDATE trade_order SET address_id = ?, receiver = ?, phone = ?, address_detail = ? WHERE id = ? AND user_id = ? AND user_type = ? AND state IN ('1000','2000') AND deleted = 0
+==> Parameters: 483(Long), 张三(String), 13800001111(String), 广东省深圳市南山区科技园南路88号(String), 1204(Long), 999101(Long), member(String)
+<==    Updates: 1
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@5852605c]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@36b6802f] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@2100123173 wrapping com.mysql.cj.jdbc.ConnectionImpl@7c855ef0] will not be managed by Spring
+==>  Preparing: SELECT id,tenant_id,order_no,user_id,user_type,address_id,receiver,phone,address_detail,total_amount,pay_amount,state,pay_time,delivered_time,seckill_key,created_at,updated_at,deleted FROM trade_order WHERE id=? AND deleted=0
+==> Parameters: 1204(Long)
+<==    Columns: id, tenant_id, order_no, user_id, user_type, address_id, receiver, phone, address_detail, total_amount, pay_amount, state, pay_time, delivered_time, seckill_key, created_at, updated_at, deleted
+<==        Row: 1204, 1, d7f62a00eafb40f2b2f51c2057476064, 999101, member, 483, 张三, 13800001111, 广东省深圳市南山区科技园南路88号, 1.00, 1.00, 2000, 2026-12-05 13:48:50, null, null, 2026-12-05 13:48:50, 2026-12-05 13:48:50, 0
+<==      Total: 1
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@36b6802f]
+]]></system-out>
+  </testcase>
+  <testcase name="shouldAllowAttachingAddressToOldOrder" classname="com.mallpro.cmd.order.OrderUpdateAddressTest" time="0.042">
+    <system-out><![CDATA[Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@79c9a128] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@1922734313 wrapping com.mysql.cj.jdbc.ConnectionImpl@7c855ef0] will not be managed by Spring
+==>  Preparing: INSERT INTO member_address ( tenant_id, user_id, receiver, phone, province, city, district, detail, is_default ) VALUES ( ?, ?, ?, ?, ?, ?, ?, ?, ? )
+==> Parameters: 1(Long), 999101(Long), 张三(String), 13800001111(String), 广东省(String), 深圳市(String), 南山区(String), 科技园南路88号(String), 0(Integer)
+<==    Updates: 1
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@79c9a128]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@e50e308] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@682328059 wrapping com.mysql.cj.jdbc.ConnectionImpl@7c855ef0] will not be managed by Spring
+==>  Preparing: INSERT INTO member_address ( tenant_id, user_id, receiver, phone, province, city, district, detail, is_default ) VALUES ( ?, ?, ?, ?, ?, ?, ?, ?, ? )
+==> Parameters: 1(Long), 999101(Long), 张三老家(String), 13800001111(String), 广东省(String), 深圳市(String), 南山区(String), 麓山南路1号(String), 0(Integer)
+<==    Updates: 1
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@e50e308]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@5275d709] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@559037979 wrapping com.mysql.cj.jdbc.ConnectionImpl@7c855ef0] will not be managed by Spring
+==>  Preparing: INSERT INTO member_address ( tenant_id, user_id, receiver, phone, province, city, district, detail, is_default ) VALUES ( ?, ?, ?, ?, ?, ?, ?, ?, ? )
+==> Parameters: 1(Long), 999102(Long), 李四(String), 13800001111(String), 湖南省(String), 长沙市(String), 岳麓区(String), 五一广场8号(String), 0(Integer)
+<==    Updates: 1
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@5275d709]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@62a09668] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@1379061441 wrapping com.mysql.cj.jdbc.ConnectionImpl@7c855ef0] will not be managed by Spring
+==>  Preparing: INSERT INTO trade_order ( tenant_id, order_no, user_id, user_type, total_amount, pay_amount, state ) VALUES ( ?, ?, ?, ?, ?, ?, ? )
+==> Parameters: 1(Long), b6dd9a6f935c4e2fad3748c12575b767(String), 999101(Long), member(String), 1.00(BigDecimal), 1.00(BigDecimal), 1000(String)
+<==    Updates: 1
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@62a09668]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@4ec78008] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@180820951 wrapping com.mysql.cj.jdbc.ConnectionImpl@7c855ef0] will not be managed by Spring
+==>  Preparing: SELECT id,tenant_id,user_id,receiver,phone,province,city,district,detail,is_default,created_at,updated_at,deleted FROM member_address WHERE deleted=0 AND (id = ? AND user_id = ?)
+==> Parameters: 486(Long), 999101(Long)
+<==    Columns: id, tenant_id, user_id, receiver, phone, province, city, district, detail, is_default, created_at, updated_at, deleted
+<==        Row: 486, 1, 999101, 张三, 13800001111, 广东省, 深圳市, 南山区, 科技园南路88号, 0, 2026-12-05 13:48:50, 2026-12-05 13:48:50, 0
+<==      Total: 1
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@4ec78008]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@5e6b2641] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@744368708 wrapping com.mysql.cj.jdbc.ConnectionImpl@7c855ef0] will not be managed by Spring
+==>  Preparing: SELECT id,tenant_id,order_no,user_id,user_type,address_id,receiver,phone,address_detail,total_amount,pay_amount,state,pay_time,delivered_time,seckill_key,created_at,updated_at,deleted FROM trade_order WHERE deleted=0 AND (id = ? AND user_id = ? AND user_type = ?)
+==> Parameters: 1205(Long), 999101(Long), member(String)
+<==    Columns: id, tenant_id, order_no, user_id, user_type, address_id, receiver, phone, address_detail, total_amount, pay_amount, state, pay_time, delivered_time, seckill_key, created_at, updated_at, deleted
+<==        Row: 1205, 1, b6dd9a6f935c4e2fad3748c12575b767, 999101, member, null, null, null, null, 1.00, 1.00, 1000, null, null, null, 2026-12-05 13:48:50, 2026-12-05 13:48:50, 0
+<==      Total: 1
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@5e6b2641]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@4caca86d] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@1274201751 wrapping com.mysql.cj.jdbc.ConnectionImpl@7c855ef0] will not be managed by Spring
+==>  Preparing: UPDATE trade_order SET address_id = ?, receiver = ?, phone = ?, address_detail = ? WHERE id = ? AND user_id = ? AND user_type = ? AND state IN ('1000','2000') AND deleted = 0
+==> Parameters: 486(Long), 张三(String), 13800001111(String), 广东省深圳市南山区科技园南路88号(String), 1205(Long), 999101(Long), member(String)
+<==    Updates: 1
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@4caca86d]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@24c94e95] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@227501473 wrapping com.mysql.cj.jdbc.ConnectionImpl@7c855ef0] will not be managed by Spring
+==>  Preparing: SELECT id,tenant_id,order_no,user_id,user_type,address_id,receiver,phone,address_detail,total_amount,pay_amount,state,pay_time,delivered_time,seckill_key,created_at,updated_at,deleted FROM trade_order WHERE id=? AND deleted=0
+==> Parameters: 1205(Long)
+<==    Columns: id, tenant_id, order_no, user_id, user_type, address_id, receiver, phone, address_detail, total_amount, pay_amount, state, pay_time, delivered_time, seckill_key, created_at, updated_at, deleted
+<==        Row: 1205, 1, b6dd9a6f935c4e2fad3748c12575b767, 999101, member, 486, 张三, 13800001111, 广东省深圳市南山区科技园南路88号, 1.00, 1.00, 1000, null, null, null, 2026-12-05 13:48:50, 2026-12-05 13:48:50, 0
+<==      Total: 1
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@24c94e95]
+]]></system-out>
+  </testcase>
+</testsuite>

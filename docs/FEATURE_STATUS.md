@@ -125,8 +125,9 @@
   `JwtAuthFilter` 加内部调用跳过、yml 加 `mall.internal.token`。告警落点用 Slf4j（本体是 M2 的 SecurityEventService）。
   验证：`ContextPropagationFilterTest` 5 用例 + HTTP 冒烟 4 项（伪造 403 / 内部回显 / 无头 401 / 正常登录 200）。
   **仍没有进程边界**——前置件只是让跨进程上下文不丢，不等于已经拆开。
-- 后续顺序：`api/server` 分包 → `system-server` 独立进程 → Gateway + Nacos → MQ/Job 挪进独立进程
-- 真拆对象是 `mall-pro-learn`（前置件已就位 + MQ/Job 成品）；`mall-pro` 本体定位「参考实现 + M2/M3 安全链」
+- ✅ 第 9 期 `api/server` 分包已完成（2026-12-05）：`backend/` 改父 pom + `mall-api`（6 个契约类，仅依赖 JDK+Lombok）+ `mall-server`（全部实现，单向依赖 api）；包路径不变故 import 零改动；`PageResult.of(IPage)` 的 ORM 耦合拆到 server 侧 `PageResultUtil`。验证：`mvn clean test` 58/58、fat jar 启动冒烟通过、api 零反向依赖。详见《第9期-api-server分包说明.md》
+- 后续顺序：`system-server` 独立进程（第 10 期）→ Gateway + Nacos（第 11 期）→ MQ/Job 挪进独立进程（第 12 期）；**第 7 期 §9.3 闸门未打开前不推进第 10 期**
+- 真拆对象是 `mall-pro-learn`（前置件 + api/server 分包已就位 + MQ/Job 成品）；`mall-pro` 本体定位「参考实现 + M2/M3 安全链」
 
 上线还剩 4 项需人工确认：真实 CA 证书、改掉所有默认口令、Docker 镜像构建（daemon 未启动）、密钥进管理系统。
 

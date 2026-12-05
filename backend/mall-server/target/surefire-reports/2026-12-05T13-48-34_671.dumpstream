@@ -1,0 +1,5 @@
+# Created at 2026-12-05T13:48:40.889
+Boot Manifest-JAR contains absolute paths in classpath 'D:\apache-maven-3.9.16\localRepository\org\apache\maven\surefire\surefire-api\3.1.2\surefire-api-3.1.2.jar'
+Hint: <argLine>-Djdk.net.URLClassPath.disableClassPathURLCheck=true</argLine>
+'other' has different root
+

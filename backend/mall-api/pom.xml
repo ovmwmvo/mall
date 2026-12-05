@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  【第 9 期 · 契约模块】mall-api
+
+  只放"调用方和实现方都要认识"的东西：
+    cmd/Cmd.java      命令接口
+    cmd/MiniCmd.java  命令注解
+    common/{ServiceCodes,R,BizException,PageResult}.java  契约常量与信封
+
+  依赖刻意只有 Lombok（编译期生成 getter/setter，不进运行时）。
+  不依赖 Spring、不依赖 MyBatis-Plus、不依赖 Redis——
+  这就是"调用方只依赖 api"能成立的前提。
+-->
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>com.mallpro</groupId>
+        <artifactId>mall-pro-learn</artifactId>
+        <version>0.0.1</version>
+        <relativePath>../pom.xml</relativePath>
+    </parent>
+
+    <artifactId>mall-api</artifactId>
+    <name>mall-api</name>
+    <description>契约模块：命令接口/注解、serviceCode 常量、统一响应信封</description>
+
+    <dependencies>
+        <dependency>
+            <groupId>org.projectlombok</groupId>
+            <artifactId>lombok</artifactId>
+            <optional>true</optional>
+        </dependency>
+    </dependencies>
+</project>

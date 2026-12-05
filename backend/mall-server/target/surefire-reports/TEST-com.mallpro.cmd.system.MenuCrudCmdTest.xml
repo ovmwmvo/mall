@@ -1,0 +1,279 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://maven.apache.org/surefire/maven-surefire-plugin/xsd/surefire-test-report-3.0.xsd" version="3.0" name="com.mallpro.cmd.system.MenuCrudCmdTest" time="0.245" tests="4" errors="0" skipped="0" failures="0">
+  <properties>
+    <property name="java.specification.version" value="21"/>
+    <property name="sun.cpu.isalist" value="amd64"/>
+    <property name="sun.jnu.encoding" value="UTF-8"/>
+    <property name="java.class.path" value="D:\file_java\mall-pro-learn\backend\mall-server\target\test-classes;D:\file_java\mall-pro-learn\backend\mall-server\target\classes;D:\file_java\mall-pro-learn\backend\mall-api\target\classes;D:\apache-maven-3.9.16\localRepository\org\springframework\boot\spring-boot-starter-web\3.2.5\spring-boot-starter-web-3.2.5.jar;D:\apache-maven-3.9.16\localRepository\org\springframework\boot\spring-boot-starter\3.2.5\spring-boot-starter-3.2.5.jar;D:\apache-maven-3.9.16\localRepository\org\springframework\boot\spring-boot\3.2.5\spring-boot-3.2.5.jar;D:\apache-maven-3.9.16\localRepository\org\springframework\boot\spring-boot-starter-logging\3.2.5\spring-boot-starter-logging-3.2.5.jar;D:\apache-maven-3.9.16\localRepository\ch\qos\logback\logback-classic\1.4.14\logback-classic-1.4.14.jar;D:\apache-maven-3.9.16\localRepository\ch\qos\logback\logback-core\1.4.14\logback-core-1.4.14.jar;D:\apache-maven-3.9.16\localRepository\org\apache\logging\log4j\log4j-to-slf4j\2.21.1\log4j-to-slf4j-2.21.1.jar;D:\apache-maven-3.9.16\localRepository\org\apache\logging\log4j\log4j-api\2.21.1\log4j-api-2.21.1.jar;D:\apache-maven-3.9.16\localRepository\org\slf4j\jul-to-slf4j\2.0.13\jul-to-slf4j-2.0.13.jar;D:\apache-maven-3.9.16\localRepository\jakarta\annotation\jakarta.annotation-api\2.1.1\jakarta.annotation-api-2.1.1.jar;D:\apache-maven-3.9.16\localRepository\org\yaml\snakeyaml\2.2\snakeyaml-2.2.jar;D:\apache-maven-3.9.16\localRepository\org\springframework\boot\spring-boot-starter-json\3.2.5\spring-boot-starter-json-3.2.5.jar;D:\apache-maven-3.9.16\localRepository\com\fasterxml\jackson\datatype\jackson-datatype-jdk8\2.15.4\jackson-datatype-jdk8-2.15.4.jar;D:\apache-maven-3.9.16\localRepository\com\fasterxml\jackson\datatype\jackson-datatype-jsr310\2.15.4\jackson-datatype-jsr310-2.15.4.jar;D:\apache-maven-3.9.16\localRepository\com\fasterxml\jackson\module\jackson-module-parameter-names\2.15.4\jackson-module-parameter-names-2.15.4.jar;D:\apache-maven-3.9.16\localRepository\org\springframework\boot\spring-boot-starter-tomcat\3.2.5\spring-boot-starter-tomcat-3.2.5.jar;D:\apache-maven-3.9.16\localRepository\org\apache\tomcat\embed\tomcat-embed-core\10.1.20\tomcat-embed-core-10.1.20.jar;D:\apache-maven-3.9.16\localRepository\org\apache\tomcat\embed\tomcat-embed-websocket\10.1.20\tomcat-embed-websocket-10.1.20.jar;D:\apache-maven-3.9.16\localRepository\org\springframework\spring-web\6.1.6\spring-web-6.1.6.jar;D:\apache-maven-3.9.16\localRepository\org\springframework\spring-beans\6.1.6\spring-beans-6.1.6.jar;D:\apache-maven-3.9.16\localRepository\io\micrometer\micrometer-observation\1.12.5\micrometer-observation-1.12.5.jar;D:\apache-maven-3.9.16\localRepository\io\micrometer\micrometer-commons\1.12.5\micrometer-commons-1.12.5.jar;D:\apache-maven-3.9.16\localRepository\org\springframework\spring-webmvc\6.1.6\spring-webmvc-6.1.6.jar;D:\apache-maven-3.9.16\localRepository\org\springframework\spring-context\6.1.6\spring-context-6.1.6.jar;D:\apache-maven-3.9.16\localRepository\org\springframework\spring-expression\6.1.6\spring-expression-6.1.6.jar;D:\apache-maven-3.9.16\localRepository\org\springframework\boot\spring-boot-starter-validation\3.2.5\spring-boot-starter-validation-3.2.5.jar;D:\apache-maven-3.9.16\localRepository\org\apache\tomcat\embed\tomcat-embed-el\10.1.20\tomcat-embed-el-10.1.20.jar;D:\apache-maven-3.9.16\localRepository\org\hibernate\validator\hibernate-validator\8.0.1.Final\hibernate-validator-8.0.1.Final.jar;D:\apache-maven-3.9.16\localRepository\jakarta\validation\jakarta.validation-api\3.0.2\jakarta.validation-api-3.0.2.jar;D:\apache-maven-3.9.16\localRepository\org\jboss\logging\jboss-logging\3.5.3.Final\jboss-logging-3.5.3.Final.jar;D:\apache-maven-3.9.16\localRepository\com\fasterxml\classmate\1.6.0\classmate-1.6.0.jar;D:\apache-maven-3.9.16\localRepository\com\baomidou\mybatis-plus-boot-starter\3.5.7\mybatis-plus-boot-starter-3.5.7.jar;D:\apache-maven-3.9.16\localRepository\com\baomidou\mybatis-plus\3.5.7\mybatis-plus-3.5.7.jar;D:\apache-maven-3.9.16\localRepository\com\baomidou\mybatis-plus-core\3.5.7\mybatis-plus-core-3.5.7.jar;D:\apache-maven-3.9.16\localRepository\com\baomidou\mybatis-plus-annotation\3.5.7\mybatis-plus-annotation-3.5.7.jar;D:\apache-maven-3.9.16\localRepository\com\baomidou\mybatis-plus-extension\3.5.7\mybatis-plus-extension-3.5.7.jar;D:\apache-maven-3.9.16\localRepository\org\mybatis\mybatis\3.5.16\mybatis-3.5.16.jar;D:\apache-maven-3.9.16\localRepository\com\github\jsqlparser\jsqlparser\4.9\jsqlparser-4.9.jar;D:\apache-maven-3.9.16\localRepository\org\mybatis\mybatis-spring\3.0.5\mybatis-spring-3.0.5.jar;D:\apache-maven-3.9.16\localRepository\com\baomidou\mybatis-plus-spring-boot-autoconfigure\3.5.7\mybatis-plus-spring-boot-autoconfigure-3.5.7.jar;D:\apache-maven-3.9.16\localRepository\org\springframework\boot\spring-boot-autoconfigure\3.2.5\spring-boot-autoconfigure-3.2.5.jar;D:\apache-maven-3.9.16\localRepository\org\springframework\boot\spring-boot-starter-jdbc\3.2.5\spring-boot-starter-jdbc-3.2.5.jar;D:\apache-maven-3.9.16\localRepository\com\zaxxer\HikariCP\5.0.1\HikariCP-5.0.1.jar;D:\apache-maven-3.9.16\localRepository\org\springframework\spring-jdbc\6.1.6\spring-jdbc-6.1.6.jar;D:\apache-maven-3.9.16\localRepository\com\mysql\mysql-connector-j\8.3.0\mysql-connector-j-8.3.0.jar;D:\apache-maven-3.9.16\localRepository\org\springframework\boot\spring-boot-starter-data-redis\3.2.5\spring-boot-starter-data-redis-3.2.5.jar;D:\apache-maven-3.9.16\localRepository\io\lettuce\lettuce-core\6.3.2.RELEASE\lettuce-core-6.3.2.RELEASE.jar;D:\apache-maven-3.9.16\localRepository\io\netty\netty-common\4.1.109.Final\netty-common-4.1.109.Final.jar;D:\apache-maven-3.9.16\localRepository\io\netty\netty-handler\4.1.109.Final\netty-handler-4.1.109.Final.jar;D:\apache-maven-3.9.16\localRepository\io\netty\netty-resolver\4.1.109.Final\netty-resolver-4.1.109.Final.jar;D:\apache-maven-3.9.16\localRepository\io\netty\netty-buffer\4.1.109.Final\netty-buffer-4.1.109.Final.jar;D:\apache-maven-3.9.16\localRepository\io\netty\netty-transport-native-unix-common\4.1.109.Final\netty-transport-native-unix-common-4.1.109.Final.jar;D:\apache-maven-3.9.16\localRepository\io\netty\netty-codec\4.1.109.Final\netty-codec-4.1.109.Final.jar;D:\apache-maven-3.9.16\localRepository\io\netty\netty-transport\4.1.109.Final\netty-transport-4.1.109.Final.jar;D:\apache-maven-3.9.16\localRepository\io\projectreactor\reactor-core\3.6.5\reactor-core-3.6.5.jar;D:\apache-maven-3.9.16\localRepository\org\reactivestreams\reactive-streams\1.0.4\reactive-streams-1.0.4.jar;D:\apache-maven-3.9.16\localRepository\org\springframework\data\spring-data-redis\3.2.5\spring-data-redis-3.2.5.jar;D:\apache-maven-3.9.16\localRepository\org\springframework\data\spring-data-keyvalue\3.2.5\spring-data-keyvalue-3.2.5.jar;D:\apache-maven-3.9.16\localRepository\org\springframework\data\spring-data-commons\3.2.5\spring-data-commons-3.2.5.jar;D:\apache-maven-3.9.16\localRepository\org\springframework\spring-tx\6.1.6\spring-tx-6.1.6.jar;D:\apache-maven-3.9.16\localRepository\org\springframework\spring-oxm\6.1.6\spring-oxm-6.1.6.jar;D:\apache-maven-3.9.16\localRepository\org\springframework\spring-context-support\6.1.6\spring-context-support-6.1.6.jar;D:\apache-maven-3.9.16\localRepository\org\slf4j\slf4j-api\2.0.13\slf4j-api-2.0.13.jar;D:\apache-maven-3.9.16\localRepository\org\springframework\boot\spring-boot-starter-security\3.2.5\spring-boot-starter-security-3.2.5.jar;D:\apache-maven-3.9.16\localRepository\org\springframework\spring-aop\6.1.6\spring-aop-6.1.6.jar;D:\apache-maven-3.9.16\localRepository\org\springframework\security\spring-security-config\6.2.4\spring-security-config-6.2.4.jar;D:\apache-maven-3.9.16\localRepository\org\springframework\security\spring-security-core\6.2.4\spring-security-core-6.2.4.jar;D:\apache-maven-3.9.16\localRepository\org\springframework\security\spring-security-crypto\6.2.4\spring-security-crypto-6.2.4.jar;D:\apache-maven-3.9.16\localRepository\org\springframework\security\spring-security-web\6.2.4\spring-security-web-6.2.4.jar;D:\apache-maven-3.9.16\localRepository\io\jsonwebtoken\jjwt-api\0.12.5\jjwt-api-0.12.5.jar;D:\apache-maven-3.9.16\localRepository\io\jsonwebtoken\jjwt-impl\0.12.5\jjwt-impl-0.12.5.jar;D:\apache-maven-3.9.16\localRepository\io\jsonwebtoken\jjwt-jackson\0.12.5\jjwt-jackson-0.12.5.jar;D:\apache-maven-3.9.16\localRepository\com\fasterxml\jackson\core\jackson-databind\2.15.4\jackson-databind-2.15.4.jar;D:\apache-maven-3.9.16\localRepository\com\fasterxml\jackson\core\jackson-annotations\2.15.4\jackson-annotations-2.15.4.jar;D:\apache-maven-3.9.16\localRepository\com\fasterxml\jackson\core\jackson-core\2.15.4\jackson-core-2.15.4.jar;D:\apache-maven-3.9.16\localRepository\org\projectlombok\lombok\1.18.32\lombok-1.18.32.jar;D:\apache-maven-3.9.16\localRepository\org\springframework\boot\spring-boot-starter-test\3.2.5\spring-boot-starter-test-3.2.5.jar;D:\apache-maven-3.9.16\localRepository\org\springframework\boot\spring-boot-test\3.2.5\spring-boot-test-3.2.5.jar;D:\apache-maven-3.9.16\localRepository\org\springframework\boot\spring-boot-test-autoconfigure\3.2.5\spring-boot-test-autoconfigure-3.2.5.jar;D:\apache-maven-3.9.16\localRepository\com\jayway\jsonpath\json-path\2.9.0\json-path-2.9.0.jar;D:\apache-maven-3.9.16\localRepository\jakarta\xml\bind\jakarta.xml.bind-api\4.0.2\jakarta.xml.bind-api-4.0.2.jar;D:\apache-maven-3.9.16\localRepository\jakarta\activation\jakarta.activation-api\2.1.3\jakarta.activation-api-2.1.3.jar;D:\apache-maven-3.9.16\localRepository\net\minidev\json-smart\2.5.1\json-smart-2.5.1.jar;D:\apache-maven-3.9.16\localRepository\net\minidev\accessors-smart\2.5.1\accessors-smart-2.5.1.jar;D:\apache-maven-3.9.16\localRepository\org\ow2\asm\asm\9.6\asm-9.6.jar;D:\apache-maven-3.9.16\localRepository\org\assertj\assertj-core\3.24.2\assertj-core-3.24.2.jar;D:\apache-maven-3.9.16\localRepository\net\bytebuddy\byte-buddy\1.14.13\byte-buddy-1.14.13.jar;D:\apache-maven-3.9.16\localRepository\org\awaitility\awaitility\4.2.1\awaitility-4.2.1.jar;D:\apache-maven-3.9.16\localRepository\org\hamcrest\hamcrest\2.2\hamcrest-2.2.jar;D:\apache-maven-3.9.16\localRepository\org\junit\jupiter\junit-jupiter\5.10.2\junit-jupiter-5.10.2.jar;D:\apache-maven-3.9.16\localRepository\org\junit\jupiter\junit-jupiter-api\5.10.2\junit-jupiter-api-5.10.2.jar;D:\apache-maven-3.9.16\localRepository\org\opentest4j\opentest4j\1.3.0\opentest4j-1.3.0.jar;D:\apache-maven-3.9.16\localRepository\org\junit\platform\junit-platform-commons\1.10.2\junit-platform-commons-1.10.2.jar;D:\apache-maven-3.9.16\localRepository\org\apiguardian\apiguardian-api\1.1.2\apiguardian-api-1.1.2.jar;D:\apache-maven-3.9.16\localRepository\org\junit\jupiter\junit-jupiter-params\5.10.2\junit-jupiter-params-5.10.2.jar;D:\apache-maven-3.9.16\localRepository\org\junit\jupiter\junit-jupiter-engine\5.10.2\junit-jupiter-engine-5.10.2.jar;D:\apache-maven-3.9.16\localRepository\org\junit\platform\junit-platform-engine\1.10.2\junit-platform-engine-1.10.2.jar;D:\apache-maven-3.9.16\localRepository\org\mockito\mockito-core\5.7.0\mockito-core-5.7.0.jar;D:\apache-maven-3.9.16\localRepository\net\bytebuddy\byte-buddy-agent\1.14.13\byte-buddy-agent-1.14.13.jar;D:\apache-maven-3.9.16\localRepository\org\objenesis\objenesis\3.3\objenesis-3.3.jar;D:\apache-maven-3.9.16\localRepository\org\mockito\mockito-junit-jupiter\5.7.0\mockito-junit-jupiter-5.7.0.jar;D:\apache-maven-3.9.16\localRepository\org\skyscreamer\jsonassert\1.5.1\jsonassert-1.5.1.jar;D:\apache-maven-3.9.16\localRepository\com\vaadin\external\google\android-json\0.0.20131108.vaadin1\android-json-0.0.20131108.vaadin1.jar;D:\apache-maven-3.9.16\localRepository\org\springframework\spring-core\6.1.6\spring-core-6.1.6.jar;D:\apache-maven-3.9.16\localRepository\org\springframework\spring-jcl\6.1.6\spring-jcl-6.1.6.jar;D:\apache-maven-3.9.16\localRepository\org\springframework\spring-test\6.1.6\spring-test-6.1.6.jar;D:\apache-maven-3.9.16\localRepository\org\xmlunit\xmlunit-core\2.9.1\xmlunit-core-2.9.1.jar;"/>
+    <property name="java.vm.vendor" value="Oracle Corporation"/>
+    <property name="sun.arch.data.model" value="64"/>
+    <property name="user.variant" value=""/>
+    <property name="java.vendor.url" value="https://java.oracle.com/"/>
+    <property name="user.timezone" value="Asia/Shanghai"/>
+    <property name="org.jboss.logging.provider" value="slf4j"/>
+    <property name="os.name" value="Windows 11"/>
+    <property name="java.vm.specification.version" value="21"/>
+    <property name="sun.java.launcher" value="SUN_STANDARD"/>
+    <property name="user.country" value="CN"/>
+    <property name="sun.boot.library.path" value="D:\JAVA\java21\bin"/>
+    <property name="sun.java.command" value="C:\Users\admin\AppData\Local\Temp\surefire18224725801256691751\surefirebooter-20261205134840838_3.jar C:\Users\admin\AppData\Local\Temp\surefire18224725801256691751 2026-12-05T13-48-34_671-jvmRun1 surefire-20261205134840838_1tmp surefire_0-20261205134840838_2tmp"/>
+    <property name="jdk.debug" value="release"/>
+    <property name="surefire.test.class.path" value="D:\file_java\mall-pro-learn\backend\mall-server\target\test-classes;D:\file_java\mall-pro-learn\backend\mall-server\target\classes;D:\file_java\mall-pro-learn\backend\mall-api\target\classes;D:\apache-maven-3.9.16\localRepository\org\springframework\boot\spring-boot-starter-web\3.2.5\spring-boot-starter-web-3.2.5.jar;D:\apache-maven-3.9.16\localRepository\org\springframework\boot\spring-boot-starter\3.2.5\spring-boot-starter-3.2.5.jar;D:\apache-maven-3.9.16\localRepository\org\springframework\boot\spring-boot\3.2.5\spring-boot-3.2.5.jar;D:\apache-maven-3.9.16\localRepository\org\springframework\boot\spring-boot-starter-logging\3.2.5\spring-boot-starter-logging-3.2.5.jar;D:\apache-maven-3.9.16\localRepository\ch\qos\logback\logback-classic\1.4.14\logback-classic-1.4.14.jar;D:\apache-maven-3.9.16\localRepository\ch\qos\logback\logback-core\1.4.14\logback-core-1.4.14.jar;D:\apache-maven-3.9.16\localRepository\org\apache\logging\log4j\log4j-to-slf4j\2.21.1\log4j-to-slf4j-2.21.1.jar;D:\apache-maven-3.9.16\localRepository\org\apache\logging\log4j\log4j-api\2.21.1\log4j-api-2.21.1.jar;D:\apache-maven-3.9.16\localRepository\org\slf4j\jul-to-slf4j\2.0.13\jul-to-slf4j-2.0.13.jar;D:\apache-maven-3.9.16\localRepository\jakarta\annotation\jakarta.annotation-api\2.1.1\jakarta.annotation-api-2.1.1.jar;D:\apache-maven-3.9.16\localRepository\org\yaml\snakeyaml\2.2\snakeyaml-2.2.jar;D:\apache-maven-3.9.16\localRepository\org\springframework\boot\spring-boot-starter-json\3.2.5\spring-boot-starter-json-3.2.5.jar;D:\apache-maven-3.9.16\localRepository\com\fasterxml\jackson\datatype\jackson-datatype-jdk8\2.15.4\jackson-datatype-jdk8-2.15.4.jar;D:\apache-maven-3.9.16\localRepository\com\fasterxml\jackson\datatype\jackson-datatype-jsr310\2.15.4\jackson-datatype-jsr310-2.15.4.jar;D:\apache-maven-3.9.16\localRepository\com\fasterxml\jackson\module\jackson-module-parameter-names\2.15.4\jackson-module-parameter-names-2.15.4.jar;D:\apache-maven-3.9.16\localRepository\org\springframework\boot\spring-boot-starter-tomcat\3.2.5\spring-boot-starter-tomcat-3.2.5.jar;D:\apache-maven-3.9.16\localRepository\org\apache\tomcat\embed\tomcat-embed-core\10.1.20\tomcat-embed-core-10.1.20.jar;D:\apache-maven-3.9.16\localRepository\org\apache\tomcat\embed\tomcat-embed-websocket\10.1.20\tomcat-embed-websocket-10.1.20.jar;D:\apache-maven-3.9.16\localRepository\org\springframework\spring-web\6.1.6\spring-web-6.1.6.jar;D:\apache-maven-3.9.16\localRepository\org\springframework\spring-beans\6.1.6\spring-beans-6.1.6.jar;D:\apache-maven-3.9.16\localRepository\io\micrometer\micrometer-observation\1.12.5\micrometer-observation-1.12.5.jar;D:\apache-maven-3.9.16\localRepository\io\micrometer\micrometer-commons\1.12.5\micrometer-commons-1.12.5.jar;D:\apache-maven-3.9.16\localRepository\org\springframework\spring-webmvc\6.1.6\spring-webmvc-6.1.6.jar;D:\apache-maven-3.9.16\localRepository\org\springframework\spring-context\6.1.6\spring-context-6.1.6.jar;D:\apache-maven-3.9.16\localRepository\org\springframework\spring-expression\6.1.6\spring-expression-6.1.6.jar;D:\apache-maven-3.9.16\localRepository\org\springframework\boot\spring-boot-starter-validation\3.2.5\spring-boot-starter-validation-3.2.5.jar;D:\apache-maven-3.9.16\localRepository\org\apache\tomcat\embed\tomcat-embed-el\10.1.20\tomcat-embed-el-10.1.20.jar;D:\apache-maven-3.9.16\localRepository\org\hibernate\validator\hibernate-validator\8.0.1.Final\hibernate-validator-8.0.1.Final.jar;D:\apache-maven-3.9.16\localRepository\jakarta\validation\jakarta.validation-api\3.0.2\jakarta.validation-api-3.0.2.jar;D:\apache-maven-3.9.16\localRepository\org\jboss\logging\jboss-logging\3.5.3.Final\jboss-logging-3.5.3.Final.jar;D:\apache-maven-3.9.16\localRepository\com\fasterxml\classmate\1.6.0\classmate-1.6.0.jar;D:\apache-maven-3.9.16\localRepository\com\baomidou\mybatis-plus-boot-starter\3.5.7\mybatis-plus-boot-starter-3.5.7.jar;D:\apache-maven-3.9.16\localRepository\com\baomidou\mybatis-plus\3.5.7\mybatis-plus-3.5.7.jar;D:\apache-maven-3.9.16\localRepository\com\baomidou\mybatis-plus-core\3.5.7\mybatis-plus-core-3.5.7.jar;D:\apache-maven-3.9.16\localRepository\com\baomidou\mybatis-plus-annotation\3.5.7\mybatis-plus-annotation-3.5.7.jar;D:\apache-maven-3.9.16\localRepository\com\baomidou\mybatis-plus-extension\3.5.7\mybatis-plus-extension-3.5.7.jar;D:\apache-maven-3.9.16\localRepository\org\mybatis\mybatis\3.5.16\mybatis-3.5.16.jar;D:\apache-maven-3.9.16\localRepository\com\github\jsqlparser\jsqlparser\4.9\jsqlparser-4.9.jar;D:\apache-maven-3.9.16\localRepository\org\mybatis\mybatis-spring\3.0.5\mybatis-spring-3.0.5.jar;D:\apache-maven-3.9.16\localRepository\com\baomidou\mybatis-plus-spring-boot-autoconfigure\3.5.7\mybatis-plus-spring-boot-autoconfigure-3.5.7.jar;D:\apache-maven-3.9.16\localRepository\org\springframework\boot\spring-boot-autoconfigure\3.2.5\spring-boot-autoconfigure-3.2.5.jar;D:\apache-maven-3.9.16\localRepository\org\springframework\boot\spring-boot-starter-jdbc\3.2.5\spring-boot-starter-jdbc-3.2.5.jar;D:\apache-maven-3.9.16\localRepository\com\zaxxer\HikariCP\5.0.1\HikariCP-5.0.1.jar;D:\apache-maven-3.9.16\localRepository\org\springframework\spring-jdbc\6.1.6\spring-jdbc-6.1.6.jar;D:\apache-maven-3.9.16\localRepository\com\mysql\mysql-connector-j\8.3.0\mysql-connector-j-8.3.0.jar;D:\apache-maven-3.9.16\localRepository\org\springframework\boot\spring-boot-starter-data-redis\3.2.5\spring-boot-starter-data-redis-3.2.5.jar;D:\apache-maven-3.9.16\localRepository\io\lettuce\lettuce-core\6.3.2.RELEASE\lettuce-core-6.3.2.RELEASE.jar;D:\apache-maven-3.9.16\localRepository\io\netty\netty-common\4.1.109.Final\netty-common-4.1.109.Final.jar;D:\apache-maven-3.9.16\localRepository\io\netty\netty-handler\4.1.109.Final\netty-handler-4.1.109.Final.jar;D:\apache-maven-3.9.16\localRepository\io\netty\netty-resolver\4.1.109.Final\netty-resolver-4.1.109.Final.jar;D:\apache-maven-3.9.16\localRepository\io\netty\netty-buffer\4.1.109.Final\netty-buffer-4.1.109.Final.jar;D:\apache-maven-3.9.16\localRepository\io\netty\netty-transport-native-unix-common\4.1.109.Final\netty-transport-native-unix-common-4.1.109.Final.jar;D:\apache-maven-3.9.16\localRepository\io\netty\netty-codec\4.1.109.Final\netty-codec-4.1.109.Final.jar;D:\apache-maven-3.9.16\localRepository\io\netty\netty-transport\4.1.109.Final\netty-transport-4.1.109.Final.jar;D:\apache-maven-3.9.16\localRepository\io\projectreactor\reactor-core\3.6.5\reactor-core-3.6.5.jar;D:\apache-maven-3.9.16\localRepository\org\reactivestreams\reactive-streams\1.0.4\reactive-streams-1.0.4.jar;D:\apache-maven-3.9.16\localRepository\org\springframework\data\spring-data-redis\3.2.5\spring-data-redis-3.2.5.jar;D:\apache-maven-3.9.16\localRepository\org\springframework\data\spring-data-keyvalue\3.2.5\spring-data-keyvalue-3.2.5.jar;D:\apache-maven-3.9.16\localRepository\org\springframework\data\spring-data-commons\3.2.5\spring-data-commons-3.2.5.jar;D:\apache-maven-3.9.16\localRepository\org\springframework\spring-tx\6.1.6\spring-tx-6.1.6.jar;D:\apache-maven-3.9.16\localRepository\org\springframework\spring-oxm\6.1.6\spring-oxm-6.1.6.jar;D:\apache-maven-3.9.16\localRepository\org\springframework\spring-context-support\6.1.6\spring-context-support-6.1.6.jar;D:\apache-maven-3.9.16\localRepository\org\slf4j\slf4j-api\2.0.13\slf4j-api-2.0.13.jar;D:\apache-maven-3.9.16\localRepository\org\springframework\boot\spring-boot-starter-security\3.2.5\spring-boot-starter-security-3.2.5.jar;D:\apache-maven-3.9.16\localRepository\org\springframework\spring-aop\6.1.6\spring-aop-6.1.6.jar;D:\apache-maven-3.9.16\localRepository\org\springframework\security\spring-security-config\6.2.4\spring-security-config-6.2.4.jar;D:\apache-maven-3.9.16\localRepository\org\springframework\security\spring-security-core\6.2.4\spring-security-core-6.2.4.jar;D:\apache-maven-3.9.16\localRepository\org\springframework\security\spring-security-crypto\6.2.4\spring-security-crypto-6.2.4.jar;D:\apache-maven-3.9.16\localRepository\org\springframework\security\spring-security-web\6.2.4\spring-security-web-6.2.4.jar;D:\apache-maven-3.9.16\localRepository\io\jsonwebtoken\jjwt-api\0.12.5\jjwt-api-0.12.5.jar;D:\apache-maven-3.9.16\localRepository\io\jsonwebtoken\jjwt-impl\0.12.5\jjwt-impl-0.12.5.jar;D:\apache-maven-3.9.16\localRepository\io\jsonwebtoken\jjwt-jackson\0.12.5\jjwt-jackson-0.12.5.jar;D:\apache-maven-3.9.16\localRepository\com\fasterxml\jackson\core\jackson-databind\2.15.4\jackson-databind-2.15.4.jar;D:\apache-maven-3.9.16\localRepository\com\fasterxml\jackson\core\jackson-annotations\2.15.4\jackson-annotations-2.15.4.jar;D:\apache-maven-3.9.16\localRepository\com\fasterxml\jackson\core\jackson-core\2.15.4\jackson-core-2.15.4.jar;D:\apache-maven-3.9.16\localRepository\org\projectlombok\lombok\1.18.32\lombok-1.18.32.jar;D:\apache-maven-3.9.16\localRepository\org\springframework\boot\spring-boot-starter-test\3.2.5\spring-boot-starter-test-3.2.5.jar;D:\apache-maven-3.9.16\localRepository\org\springframework\boot\spring-boot-test\3.2.5\spring-boot-test-3.2.5.jar;D:\apache-maven-3.9.16\localRepository\org\springframework\boot\spring-boot-test-autoconfigure\3.2.5\spring-boot-test-autoconfigure-3.2.5.jar;D:\apache-maven-3.9.16\localRepository\com\jayway\jsonpath\json-path\2.9.0\json-path-2.9.0.jar;D:\apache-maven-3.9.16\localRepository\jakarta\xml\bind\jakarta.xml.bind-api\4.0.2\jakarta.xml.bind-api-4.0.2.jar;D:\apache-maven-3.9.16\localRepository\jakarta\activation\jakarta.activation-api\2.1.3\jakarta.activation-api-2.1.3.jar;D:\apache-maven-3.9.16\localRepository\net\minidev\json-smart\2.5.1\json-smart-2.5.1.jar;D:\apache-maven-3.9.16\localRepository\net\minidev\accessors-smart\2.5.1\accessors-smart-2.5.1.jar;D:\apache-maven-3.9.16\localRepository\org\ow2\asm\asm\9.6\asm-9.6.jar;D:\apache-maven-3.9.16\localRepository\org\assertj\assertj-core\3.24.2\assertj-core-3.24.2.jar;D:\apache-maven-3.9.16\localRepository\net\bytebuddy\byte-buddy\1.14.13\byte-buddy-1.14.13.jar;D:\apache-maven-3.9.16\localRepository\org\awaitility\awaitility\4.2.1\awaitility-4.2.1.jar;D:\apache-maven-3.9.16\localRepository\org\hamcrest\hamcrest\2.2\hamcrest-2.2.jar;D:\apache-maven-3.9.16\localRepository\org\junit\jupiter\junit-jupiter\5.10.2\junit-jupiter-5.10.2.jar;D:\apache-maven-3.9.16\localRepository\org\junit\jupiter\junit-jupiter-api\5.10.2\junit-jupiter-api-5.10.2.jar;D:\apache-maven-3.9.16\localRepository\org\opentest4j\opentest4j\1.3.0\opentest4j-1.3.0.jar;D:\apache-maven-3.9.16\localRepository\org\junit\platform\junit-platform-commons\1.10.2\junit-platform-commons-1.10.2.jar;D:\apache-maven-3.9.16\localRepository\org\apiguardian\apiguardian-api\1.1.2\apiguardian-api-1.1.2.jar;D:\apache-maven-3.9.16\localRepository\org\junit\jupiter\junit-jupiter-params\5.10.2\junit-jupiter-params-5.10.2.jar;D:\apache-maven-3.9.16\localRepository\org\junit\jupiter\junit-jupiter-engine\5.10.2\junit-jupiter-engine-5.10.2.jar;D:\apache-maven-3.9.16\localRepository\org\junit\platform\junit-platform-engine\1.10.2\junit-platform-engine-1.10.2.jar;D:\apache-maven-3.9.16\localRepository\org\mockito\mockito-core\5.7.0\mockito-core-5.7.0.jar;D:\apache-maven-3.9.16\localRepository\net\bytebuddy\byte-buddy-agent\1.14.13\byte-buddy-agent-1.14.13.jar;D:\apache-maven-3.9.16\localRepository\org\objenesis\objenesis\3.3\objenesis-3.3.jar;D:\apache-maven-3.9.16\localRepository\org\mockito\mockito-junit-jupiter\5.7.0\mockito-junit-jupiter-5.7.0.jar;D:\apache-maven-3.9.16\localRepository\org\skyscreamer\jsonassert\1.5.1\jsonassert-1.5.1.jar;D:\apache-maven-3.9.16\localRepository\com\vaadin\external\google\android-json\0.0.20131108.vaadin1\android-json-0.0.20131108.vaadin1.jar;D:\apache-maven-3.9.16\localRepository\org\springframework\spring-core\6.1.6\spring-core-6.1.6.jar;D:\apache-maven-3.9.16\localRepository\org\springframework\spring-jcl\6.1.6\spring-jcl-6.1.6.jar;D:\apache-maven-3.9.16\localRepository\org\springframework\spring-test\6.1.6\spring-test-6.1.6.jar;D:\apache-maven-3.9.16\localRepository\org\xmlunit\xmlunit-core\2.9.1\xmlunit-core-2.9.1.jar;"/>
+    <property name="sun.cpu.endian" value="little"/>
+    <property name="user.home" value="C:\Users\admin"/>
+    <property name="user.language" value="zh"/>
+    <property name="java.specification.vendor" value="Oracle Corporation"/>
+    <property name="java.version.date" value="2026-04-21"/>
+    <property name="java.home" value="D:\JAVA\java21"/>
+    <property name="file.separator" value="\"/>
+    <property name="basedir" value="D:\file_java\mall-pro-learn\backend\mall-server"/>
+    <property name="java.vm.compressedOopsMode" value="Zero based"/>
+    <property name="line.separator" value="&#10;"/>
+    <property name="java.vm.specification.vendor" value="Oracle Corporation"/>
+    <property name="java.specification.name" value="Java Platform API Specification"/>
+    <property name="FILE_LOG_CHARSET" value="UTF-8"/>
+    <property name="java.awt.headless" value="true"/>
+    <property name="surefire.real.class.path" value="C:\Users\admin\AppData\Local\Temp\surefire18224725801256691751\surefirebooter-20261205134840838_3.jar"/>
+    <property name="user.script" value=""/>
+    <property name="sun.management.compiler" value="HotSpot 64-Bit Tiered Compilers"/>
+    <property name="java.runtime.version" value="21.0.11+9-LTS-211"/>
+    <property name="user.name" value="admin"/>
+    <property name="stdout.encoding" value="UTF-8"/>
+    <property name="path.separator" value=";"/>
+    <property name="os.version" value="10.0"/>
+    <property name="java.runtime.name" value="Java(TM) SE Runtime Environment"/>
+    <property name="file.encoding" value="UTF-8"/>
+    <property name="java.vm.name" value="Java HotSpot(TM) 64-Bit Server VM"/>
+    <property name="localRepository" value="D:\apache-maven-3.9.16\localRepository"/>
+    <property name="java.vendor.url.bug" value="https://bugreport.java.com/bugreport/"/>
+    <property name="java.io.tmpdir" value="C:\Users\admin\AppData\Local\Temp\"/>
+    <property name="com.zaxxer.hikari.pool_number" value="1"/>
+    <property name="java.version" value="21.0.11"/>
+    <property name="user.dir" value="D:\file_java\mall-pro-learn\backend\mall-server"/>
+    <property name="os.arch" value="amd64"/>
+    <property name="java.vm.specification.name" value="Java Virtual Machine Specification"/>
+    <property name="PID" value="26212"/>
+    <property name="sun.os.patch.level" value=""/>
+    <property name="CONSOLE_LOG_CHARSET" value="UTF-8"/>
+    <property name="native.encoding" value="UTF-8"/>
+    <property name="java.library.path" value="D:\JAVA\java21\bin;C:\WINDOWS\Sun\Java\bin;C:\WINDOWS\system32;C:\WINDOWS;D:\codebuddy\WorkBuddy\resources\app.asar.unpacked\cli\vendor\sandbox-center-runtime-kit\shim\safe-bin;C:\Users\admin\.workbuddy\binaries\node\versions\22.22.2-6;C:\Users\admin\.workbuddy\binaries\node\versions\.locks;C:\Program Files\Common Files\Oracle\Java\javapath;C:\Program Files (x86)\Common Files\Oracle\Java\java8path;C:\Program Files (x86)\Common Files\Oracle\Java\javapath;C:\WINDOWS\system32;C:\WINDOWS;C:\WINDOWS\System32\Wbem;C:\WINDOWS\System32\WindowsPowerShell\v1.0\;C:\WINDOWS\System32\OpenSSH\;D:\JAVA\java21\bin;D:\JAVA\java21\jre\bin;D:\QoderCN\bin;D:\JAVA\apache-tomcat-9.0.120\bin;C:\Program Files\MySQL\MySQL Server 8.0\bin;D:\apache-jmeter-5.6.3\bin;D:\NodeJs\;D:\NodeJs\node_global\node_modules;D:\Selenium\edge;D:\Selenium\chrome;D:\WinMerge;D:\ffmpeg\ffmpeg-9.0-full_build\bin;D:\radis\Redis-8.10.0-Windows-x64-cygwin-with-Service;D:\radis\RadisIms;C:\Program Files\Docker\Docker\resources\bin;D:\Git\cmd;D:\apache-maven-3.9.16\bin;C:\Users\admin\AppData\Local\Microsoft\WindowsApps;C:\Users\admin\.qoder\bin\qodercli;D:\CLion 2026.1.4\bin;D:\NodeJs\node_global;C:\Users\admin\AppData\Local\Python\bin;D:\Microsoft VS Code\bin;D:\PyCharm 2026.2.0.1\bin;D:\WebStorm 2026.2.1\bin;D:\Hydra;C:\Users\admin\AppData\Local\Microsoft\WinGet\Packages\Google.PlatformTools_Microsoft.Winget.Source_8wekyb3d8bbwe\platform-tools;;."/>
+    <property name="java.vm.info" value="mixed mode, sharing"/>
+    <property name="stderr.encoding" value="UTF-8"/>
+    <property name="java.vendor" value="Oracle Corporation"/>
+    <property name="java.vm.version" value="21.0.11+9-LTS-211"/>
+    <property name="sun.io.unicode.encoding" value="UnicodeLittle"/>
+    <property name="java.class.version" value="65.0"/>
+    <property name="LOGGED_APPLICATION_NAME" value="[mall-pro-learn] "/>
+  </properties>
+  <testcase name="shouldCreateEditAndRejectDuplicatePermission" classname="com.mallpro.cmd.system.MenuCrudCmdTest" time="0.071">
+    <system-out><![CDATA[2026-12-05T13:48:50.608+08:00  INFO 26212 --- [mall-pro-learn] [           main] t.c.s.AnnotationConfigContextLoaderUtils : Could not detect default configuration classes for test class [com.mallpro.cmd.system.MenuCrudCmdTest]: MenuCrudCmdTest does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+2026-12-05T13:48:50.645+08:00  INFO 26212 --- [mall-pro-learn] [           main] .b.t.c.SpringBootTestContextBootstrapper : Found @SpringBootConfiguration com.mallpro.App for test class com.mallpro.cmd.system.MenuCrudCmdTest
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@11759e4a] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@894046777 wrapping com.mysql.cj.jdbc.ConnectionImpl@7c855ef0] will not be managed by Spring
+==>  Preparing: SELECT COUNT( * ) AS total FROM sys_menu WHERE deleted=0 AND (permission = ? AND deleted = ?)
+==> Parameters: test:menu:1796449730649(String), 0(Integer)
+<==    Columns: total
+<==        Row: 0
+<==      Total: 1
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@11759e4a]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@17287458] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@1922459486 wrapping com.mysql.cj.jdbc.ConnectionImpl@7c855ef0] will not be managed by Spring
+==>  Preparing: INSERT INTO sys_menu ( tenant_id, parent_id, menu_name, menu_type, path, permission, sort, visible, status, created_at, updated_at ) VALUES ( ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ? )
+==> Parameters: 0(Long), 0(Long), 测试菜单-父(String), M(String), /test-parent(String), test:menu:1796449730649(String), 9(Integer), 1(Integer), 1(Integer), 2026-12-05 13:48:50.659(Timestamp), 2026-12-05 13:48:50.669(Timestamp)
+<==    Updates: 1
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@17287458]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@36d8ddc5] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@288197656 wrapping com.mysql.cj.jdbc.ConnectionImpl@7c855ef0] will not be managed by Spring
+==>  Preparing: SELECT COUNT( * ) AS total FROM sys_menu WHERE deleted=0 AND (permission = ? AND deleted = ?)
+==> Parameters: test:menu:1796449730649(String), 0(Integer)
+<==    Columns: total
+<==        Row: 1
+<==      Total: 1
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@36d8ddc5]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@4973fb7d] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@885252871 wrapping com.mysql.cj.jdbc.ConnectionImpl@7c855ef0] will not be managed by Spring
+==>  Preparing: SELECT id,tenant_id,parent_id,menu_name,menu_type,path,component,permission,icon,sort,visible,status,created_at,updated_at,deleted FROM sys_menu WHERE id=? AND deleted=0
+==> Parameters: 41(Long)
+<==    Columns: id, tenant_id, parent_id, menu_name, menu_type, path, component, permission, icon, sort, visible, status, created_at, updated_at, deleted
+<==        Row: 41, 0, 0, 测试菜单-父, M, /test-parent, null, test:menu:1796449730649, null, 9, 1, 1, 2026-12-05 13:48:51, 2026-12-05 13:48:51, 0
+<==      Total: 1
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@4973fb7d]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@50479c2b] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@1430932760 wrapping com.mysql.cj.jdbc.ConnectionImpl@7c855ef0] will not be managed by Spring
+==>  Preparing: SELECT id,tenant_id,parent_id,menu_name,menu_type,path,component,permission,icon,sort,visible,status,created_at,updated_at,deleted FROM sys_menu WHERE deleted=0 AND (deleted = ?)
+==> Parameters: 0(Integer)
+<==    Columns: id, tenant_id, parent_id, menu_name, menu_type, path, component, permission, icon, sort, visible, status, created_at, updated_at, deleted
+<==        Row: 1, 0, 0, 系统管理, M, /system, Layout, null, setting, 1, 1, 1, 2026-11-24 17:04:35, 2026-11-24 17:04:35, 0
+<==        Row: 2, 0, 1, 用户管理, C, /system/user, system/User, system:user:list, user, 1, 1, 1, 2026-11-24 17:04:35, 2026-11-24 17:04:35, 0
+<==        Row: 3, 0, 1, 角色管理, C, /system/role, system/Role, system:role:list, peoples, 2, 1, 1, 2026-11-24 17:04:35, 2026-11-24 17:04:35, 0
+<==        Row: 4, 0, 1, 菜单管理, C, /system/menu, system/Menu, system:menu:list, tree, 3, 1, 1, 2026-11-24 17:04:35, 2026-11-24 17:04:35, 0
+<==        Row: 5, 0, 1, 租户管理, C, /system/tenant, system/Tenant, system:tenant:list, office-build, 4, 1, 1, 2026-12-03 15:10:59, 2026-12-03 15:10:59, 0
+<==        Row: 6, 0, 1, 审计日志, C, /system/audit, system/Audit, system:audit:list, documentation, 5, 1, 1, 2026-12-03 15:51:45, 2026-12-03 15:51:45, 0
+<==        Row: 10, 0, 0, 商品管理, M, /goods, Layout, null, shopping, 2, 1, 1, 2026-11-24 17:04:35, 2026-11-24 17:04:35, 0
+<==        Row: 11, 0, 10, 商品列表, C, /goods/list, goods/List, goods:list, goods, 1, 1, 1, 2026-11-24 17:04:35, 2026-11-24 17:04:35, 0
+<==        Row: 20, 0, 0, 订单管理, M, /order, Layout, null, documentation, 3, 1, 1, 2026-11-24 17:04:35, 2026-11-24 17:04:35, 0
+<==        Row: 21, 0, 20, 订单列表, C, /order/list, order/List, order:list, list, 1, 1, 1, 2026-11-24 17:04:35, 2026-11-24 17:04:35, 0
+<==        Row: 30, 0, 0, 秒杀管理, M, /seckill, Layout, null, timer, 4, 1, 1, 2026-11-24 17:04:35, 2026-11-24 17:04:35, 0
+<==        Row: 31, 0, 30, 秒杀配置, C, /seckill/config, seckill/Config, seckill:config:list, timer, 1, 1, 1, 2026-11-24 17:04:35, 2026-11-24 17:04:35, 0
+<==        Row: 41, 0, 0, 测试菜单-父, M, /test-parent, null, test:menu:1796449730649, null, 9, 1, 1, 2026-12-05 13:48:51, 2026-12-05 13:48:51, 0
+<==      Total: 13
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@50479c2b]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@1d8e9f22] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@1192650560 wrapping com.mysql.cj.jdbc.ConnectionImpl@7c855ef0] will not be managed by Spring
+==>  Preparing: SELECT COUNT( * ) AS total FROM sys_menu WHERE deleted=0 AND (permission = ? AND deleted = ? AND id <> ?)
+==> Parameters: test:menu:1796449730649(String), 0(Integer), 41(Long)
+<==    Columns: total
+<==        Row: 0
+<==      Total: 1
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@1d8e9f22]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@119cd026] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@1698990386 wrapping com.mysql.cj.jdbc.ConnectionImpl@7c855ef0] will not be managed by Spring
+==>  Preparing: UPDATE sys_menu SET tenant_id=?, parent_id=?, menu_name=?, menu_type=?, path=?, permission=?, sort=?, visible=?, status=?, created_at=?, updated_at=? WHERE id=? AND deleted=0
+==> Parameters: 0(Long), 0(Long), 测试菜单-改名(String), M(String), /test-parent(String), test:menu:1796449730649(String), 9(Integer), 1(Integer), 1(Integer), 2026-12-05 13:48:51.0(Timestamp), 2026-12-05 13:48:50.705(Timestamp), 41(Long)
+<==    Updates: 1
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@119cd026]
+]]></system-out>
+  </testcase>
+  <testcase name="shouldRejectInvalidParams" classname="com.mallpro.cmd.system.MenuCrudCmdTest" time="0.008"/>
+  <testcase name="shouldRejectNonPlatformUser" classname="com.mallpro.cmd.system.MenuCrudCmdTest" time="0.005"/>
+  <testcase name="shouldRejectCycleAndProtectedDelete" classname="com.mallpro.cmd.system.MenuCrudCmdTest" time="0.102">
+    <system-out><![CDATA[Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@1e8fd198] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@372352532 wrapping com.mysql.cj.jdbc.ConnectionImpl@7c855ef0] will not be managed by Spring
+==>  Preparing: SELECT COUNT( * ) AS total FROM sys_menu WHERE deleted=0 AND (permission = ? AND deleted = ?)
+==> Parameters: test:menu:1796449730649(String), 0(Integer)
+<==    Columns: total
+<==        Row: 0
+<==      Total: 1
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@1e8fd198]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@9d455a6] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@307123086 wrapping com.mysql.cj.jdbc.ConnectionImpl@7c855ef0] will not be managed by Spring
+==>  Preparing: INSERT INTO sys_menu ( tenant_id, parent_id, menu_name, menu_type, path, permission, sort, visible, status, created_at, updated_at ) VALUES ( ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ? )
+==> Parameters: 0(Long), 0(Long), 测试菜单-父2(String), M(String), /test-parent2(String), test:menu:1796449730649(String), 0(Integer), 1(Integer), 1(Integer), 2026-12-05 13:48:50.747(Timestamp), 2026-12-05 13:48:50.752(Timestamp)
+<==    Updates: 1
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@9d455a6]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@21298c3a] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@1331896734 wrapping com.mysql.cj.jdbc.ConnectionImpl@7c855ef0] will not be managed by Spring
+==>  Preparing: INSERT INTO sys_menu ( tenant_id, parent_id, menu_name, menu_type, path, sort, visible, status, created_at, updated_at ) VALUES ( ?, ?, ?, ?, ?, ?, ?, ?, ?, ? )
+==> Parameters: 0(Long), 42(Long), 测试菜单-子(String), C(String), /test-child(String), 0(Integer), 1(Integer), 1(Integer), 2026-12-05 13:48:50.761(Timestamp), 2026-12-05 13:48:50.761(Timestamp)
+<==    Updates: 1
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@21298c3a]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@73ae084e] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@909778317 wrapping com.mysql.cj.jdbc.ConnectionImpl@7c855ef0] will not be managed by Spring
+==>  Preparing: SELECT id,tenant_id,parent_id,menu_name,menu_type,path,component,permission,icon,sort,visible,status,created_at,updated_at,deleted FROM sys_menu WHERE id=? AND deleted=0
+==> Parameters: 42(Long)
+<==    Columns: id, tenant_id, parent_id, menu_name, menu_type, path, component, permission, icon, sort, visible, status, created_at, updated_at, deleted
+<==        Row: 42, 0, 0, 测试菜单-父2, M, /test-parent2, null, test:menu:1796449730649, null, 0, 1, 1, 2026-12-05 13:48:51, 2026-12-05 13:48:51, 0
+<==      Total: 1
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@73ae084e]
+Creating a new SqlSession
+SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@2e1c3b8f] was not registered for synchronization because synchronization is not active
+JDBC Connection [HikariProxyConnection@1210879412 wrapping com.mysql.cj.jdbc.ConnectionImpl@7c855ef0] will not be managed by Spring
+==>  Preparing: SELECT id,tenant_id,parent_id,menu_name,menu_type,path,component,permission,icon,sort,visible,status,created_at,updated_at,deleted FROM sys_menu WHERE deleted=0 AND (deleted = ?)
+==> Parameters: 0(Integer)
+<==    Columns: id, tenant_id, parent_id, menu_name, menu_type, path, component, permission, icon, sort, visible, status, created_at, updated_at, deleted
+<==        Row: 1, 0, 0, 系统管理, M, /system, Layout, null, setting, 1, 1, 1, 2026-11-24 17:04:35, 2026-11-24 17:04:35, 0
+<==        Row: 2, 0, 1, 用户管理, C, /system/user, system/User, system:user:list, user, 1, 1, 1, 2026-11-24 17:04:35, 2026-11-24 17:04:35, 0
+<==        Row: 3, 0, 1, 角色管理, C, /system/role, system/Role, system:role:list, peoples, 2, 1, 1, 2026-11-24 17:04:35, 2026-11-24 17:04:35, 0
+<==        Row: 4, 0, 1, 菜单管理, C, /system/menu, system/Menu, system:menu:list, tree, 3, 1, 1, 2026-11-24 17:04:35, 2026-11-24 17:04:35, 0
+<==        Row: 5, 0, 1, 租户管理, C, /system/tenant, system/Tenant, system:tenant:list, office-build, 4, 1, 1, 2026-12-03 15:10:59, 2026-12-03 15:10:59, 0
+<==        Row: 6, 0, 1, 审计日志, C, /system/audit, system/Audit, system:audit:list, documentation, 5, 1, 1, 2026-12-03 15:51:45, 2026-12-03 15:51:45, 0
+<==        Row: 10, 0, 0, 商品管理, M, /goods, Layout, null, shopping, 2, 1, 1, 2026-11-24 17:04:35, 2026-11-24 17:04:35, 0
+<==        Row: 11, 0, 10, 商品列表, C, /goods/list, goods/List, goods:list, goods, 1, 1, 1, 2026-11-24 17:04:35, 2026-11-24 17:04:35, 0
+<==        Row: 20, 0, 0, 订单管理, M, /order, Layout, null, documentation, 3, 1, 1, 2026-11-24 17:04:35, 2026-11-24 17:04:35, 0
+<==        Row: 21, 0, 20, 订单列表, C, /order/list, order/List, order:list, list, 1, 1, 1, 2026-11-24 17:04:35, 2026-11-24 17:04:35, 0
+<==        Row: 30, 0, 0, 秒杀管理, M, /seckill, Layout, null, timer, 4, 1, 1, 2026-11-24 17:04:35, 2026-11-24 17:04:35, 0
+<==        Row: 31, 0, 30, 秒杀配置, C, /seckill/config, seckill/Config, seckill:config:list, timer, 1, 1, 1, 2026-11-24 17:04:35, 2026-11-24 17:04:35, 0
+<==        Row: 42, 0, 0, 测试菜单-父2, M, /test-parent2, null, test:menu:1796449730649, null, 0, 1, 1, 2026-12-05 13:48:51, 2026-12-05 13:48:51, 0
+<==        Row: 43, 0, 42, 测试菜单-子, C, /test-child, null, null, null, 0, 1, 1, 2026-12-05 13:48:51, 2026-12-05 13:48:51, 0
+<==      Total: 14
+Closing non transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@2e1c3b8f]
+Creating a new SqlSession
+Registering transaction synchronization for SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@67fdc1e9]
+JDBC Connection [HikariProxyConnection@1316746097 wrapping com.mysql.cj.jdbc.ConnectionImpl@7c855ef0] will be managed by Spring
+==>  Preparing: SELECT id,tenant_id,parent_id,menu_name,menu_type,path,component,permission,icon,sort,visible,status,created_at,updated_at,deleted FROM sys_menu WHERE id=? AND deleted=0
+==> Parameters: 42(Long)
+<==    Columns: id, tenant_id, parent_id, menu_name, menu_type, path, component, permission, icon, sort, visible, status, created_at, updated_at, deleted
+<==        Row: 42, 0, 0, 测试菜单-父2, M, /test-parent2, null, test:menu:1796449730649, null, 0, 1, 1, 2026-12-05 13:48:51, 2026-12-05 13:48:51, 0
+<==      Total: 1
+Releasing transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@67fdc1e9]
+Fetched SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@67fdc1e9] from current transaction
+==>  Preparing: SELECT COUNT( * ) AS total FROM sys_menu WHERE deleted=0 AND (parent_id = ? AND deleted = ?)
+==> Parameters: 42(Long), 0(Integer)
+<==    Columns: total
+<==        Row: 1
+<==      Total: 1
+Releasing transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@67fdc1e9]
+Transaction synchronization deregistering SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@67fdc1e9]
+Transaction synchronization closing SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@67fdc1e9]
+Creating a new SqlSession
+Registering transaction synchronization for SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@1435a8ca]
+JDBC Connection [HikariProxyConnection@1769472147 wrapping com.mysql.cj.jdbc.ConnectionImpl@7c855ef0] will be managed by Spring
+==>  Preparing: SELECT id,tenant_id,parent_id,menu_name,menu_type,path,component,permission,icon,sort,visible,status,created_at,updated_at,deleted FROM sys_menu WHERE id=? AND deleted=0
+==> Parameters: 43(Long)
+<==    Columns: id, tenant_id, parent_id, menu_name, menu_type, path, component, permission, icon, sort, visible, status, created_at, updated_at, deleted
+<==        Row: 43, 0, 42, 测试菜单-子, C, /test-child, null, null, null, 0, 1, 1, 2026-12-05 13:48:51, 2026-12-05 13:48:51, 0
+<==      Total: 1
+Releasing transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@1435a8ca]
+Fetched SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@1435a8ca] from current transaction
+==>  Preparing: SELECT COUNT( * ) AS total FROM sys_menu WHERE deleted=0 AND (parent_id = ? AND deleted = ?)
+==> Parameters: 43(Long), 0(Integer)
+<==    Columns: total
+<==        Row: 0
+<==      Total: 1
+Releasing transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@1435a8ca]
+Fetched SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@1435a8ca] from current transaction
+==>  Preparing: DELETE FROM sys_role_menu WHERE (menu_id = ?)
+==> Parameters: 43(Long)
+<==    Updates: 0
+Releasing transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@1435a8ca]
+Fetched SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@1435a8ca] from current transaction
+==>  Preparing: UPDATE sys_menu SET deleted=1 WHERE id=? AND deleted=0
+==> Parameters: 43(Long)
+<==    Updates: 1
+Releasing transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@1435a8ca]
+Transaction synchronization committing SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@1435a8ca]
+Transaction synchronization deregistering SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@1435a8ca]
+Transaction synchronization closing SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@1435a8ca]
+Creating a new SqlSession
+Registering transaction synchronization for SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@494c452b]
+JDBC Connection [HikariProxyConnection@64231553 wrapping com.mysql.cj.jdbc.ConnectionImpl@7c855ef0] will be managed by Spring
+==>  Preparing: SELECT id,tenant_id,parent_id,menu_name,menu_type,path,component,permission,icon,sort,visible,status,created_at,updated_at,deleted FROM sys_menu WHERE id=? AND deleted=0
+==> Parameters: 42(Long)
+<==    Columns: id, tenant_id, parent_id, menu_name, menu_type, path, component, permission, icon, sort, visible, status, created_at, updated_at, deleted
+<==        Row: 42, 0, 0, 测试菜单-父2, M, /test-parent2, null, test:menu:1796449730649, null, 0, 1, 1, 2026-12-05 13:48:51, 2026-12-05 13:48:51, 0
+<==      Total: 1
+Releasing transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@494c452b]
+Fetched SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@494c452b] from current transaction
+==>  Preparing: SELECT COUNT( * ) AS total FROM sys_menu WHERE deleted=0 AND (parent_id = ? AND deleted = ?)
+==> Parameters: 42(Long), 0(Integer)
+<==    Columns: total
+<==        Row: 0
+<==      Total: 1
+Releasing transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@494c452b]
+Fetched SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@494c452b] from current transaction
+==>  Preparing: DELETE FROM sys_role_menu WHERE (menu_id = ?)
+==> Parameters: 42(Long)
+<==    Updates: 0
+Releasing transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@494c452b]
+Fetched SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@494c452b] from current transaction
+==>  Preparing: UPDATE sys_menu SET deleted=1 WHERE id=? AND deleted=0
+==> Parameters: 42(Long)
+<==    Updates: 1
+Releasing transactional SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@494c452b]
+Transaction synchronization committing SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@494c452b]
+Transaction synchronization deregistering SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@494c452b]
+Transaction synchronization closing SqlSession [org.apache.ibatis.session.defaults.DefaultSqlSession@494c452b]
+]]></system-out>
+  </testcase>
+</testsuite>

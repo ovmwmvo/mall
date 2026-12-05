@@ -1,0 +1,4 @@
+-------------------------------------------------------------------------------
+Test set: com.mallpro.mq.SeckillMqProducerTest
+-------------------------------------------------------------------------------
+Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.327 s -- in com.mallpro.mq.SeckillMqProducerTest
