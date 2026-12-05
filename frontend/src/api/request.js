@@ -50,6 +50,7 @@ request.interceptors.response.use(res => {
     if (body.code === 200) return body.data
     if (body.code === 401) {
         localStorage.removeItem('mall_token')
+        localStorage.removeItem('mall_user_type')   // 三端隔离：token 失效一并清身份标记
         router.push('/login')
     }else {
         ElMessage.error(body.msg || '请求失败')

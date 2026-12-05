@@ -75,6 +75,8 @@ export const useUserStore = defineStore('user', {
         logout() {
             localStorage.removeItem('mall_token')
             localStorage.removeItem('mall_user')
+            // 三端隔离：退出必须清身份标记，否则业主退出后登后台会被路由守卫仍当业主
+            localStorage.removeItem('mall_user_type')
         }
 
     }

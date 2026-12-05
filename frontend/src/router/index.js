@@ -57,9 +57,33 @@ const routes = [
 ]
 
 const router = createRouter({history:createWebHistory(),routes})
+
+// 【三端体系收尾 · 前端路由隔离】
+// 后端 AppController 已用白名单挡住 member token 调后台命令（403），
+// 但前端路由守卫此前只认 mall_token 不认身份：业主手输 /system/user 能渲染后台页面
+// （接口会 403，但页面骨架已露）。这里补上前端这一层，后端才是真正的边界。
+//
+// mall_user_type 由 Login.vue 写入：'member'=业主端，未写/删除=管理后台。
+// 规则：
+//   1. /login 公开放行
+//   2. 无 token 一律回登录页
+//   3. member token：只允许 /mall/**，手动跳后台 → 弹回 /mall/home
+//      （admin token 保留浏览商城前台的自由，不拦 /mall/**，便于商家看前台）
+function currentUserType() {
+    return localStorage.getItem('mall_user_type') || 'admin'
+}
+
 router.beforeEach((to, from, next) => {
-    const token = localStorage.getItem('mall_token');
-    if (to.meta.public || token) next()
-    else next('/login')
+    if (to.meta.public) { next(); return }
+    const token = localStorage.getItem('mall_token')
+    if (!token) { next('/login'); return }
+
+    const isMember = currentUserType() === 'member'
+    const isMall = to.path.startsWith('/mall')
+    if (isMember && !isMall) {
+        next('/mall/home')   // 业主越界访问后台 → 弹回商城首页
+        return
+    }
+    next()
 })
 export default router
