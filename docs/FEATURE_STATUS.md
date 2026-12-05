@@ -73,7 +73,15 @@
 
 **系统域**
 - ✅ 2026-12-05 补齐用户 CRUD / 重置密码 / 角色 CRUD / 菜单权限分配（见 §2.1、§2.3）
-- 剩余：菜单自身 CRUD、默认口令强制修改（M3 预检只检查不修复）
+- ✅ 2026-12-05 默认口令强制修改：`DefaultPasswordGuard` + JWT claim + 入口闸门 + `auth.changePassword` 自助改密；dev 默认关、prod profile 强制开
+- 剩余：菜单自身 CRUD
+
+> **M3 默认口令闭环**：`ProductionPreflight` 原来只检查并拒绝启动（fail-fast 但不修复）。
+> 现在登录/续期时用 `DefaultPasswordGuard` 判定 `123456`，写进 JWT claim `mustChangePassword`；
+> `AppController` 在权限校验**之前**拦截，只放行 `auth.changePassword / auth.logout / auth.whoami`；
+> 改密后旧 token 仍带标记，必须重新登录换干净令牌。续期时重查库判定，堵住"刷新绕过"。
+> 顺带修了一个真 bug：默认角色排除 super_admin 后，种子库 tenant 0 没有普通角色，
+> 新建用户无角色登不进来——现在缺角色时自动建 `normal_user`，绝不回退到超管。
 
 ### 2.3 前端缺口（3 个占位页已于 2026-12-05 全部补齐）
 
