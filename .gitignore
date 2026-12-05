@@ -1,5 +1,5 @@
-# Java / Maven
-backend/target/
+# Java / Maven（多模块后每个子模块各有 target，用通配覆盖）
+backend/**/target/
 *.class
 *.jar
 !.mvn/wrapper/maven-wrapper.jar
