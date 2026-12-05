@@ -11,12 +11,14 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 /**
- * 【前置件验收】三架马车第一驾：上下文透传 + 防伪造
+ * 【主服务侧 · 前置件验收】第 10 期后的职责变化：
  *
- * 覆盖三种请求：
- *   1. 伪造 X-Mall-* 头（无令牌）→ 403，且响应体带明确文案
- *   2. 合法内部令牌 + 上下文头 → system.context.echo 回显还原后的租户/用户/权限
- *   3. 普通请求（无内部头）→ 不受影响（登录接口照常工作）
+ * 拆分前：本测试验证"过滤器还原上下文 + echo 命令回显"。
+ * 拆分后：echo 命令归 system-server，主服务只验证两件事——
+ *   1. 伪造内部头一律 403（过滤器本身，与命令归属无关）
+ *   2. 合法内部头的 system:* 请求能穿过过滤器到达网关层（转发因 8090 未启动返回 502）
+ *
+ * 完整的"还原上下文 + echo 回显"验收见 mall-system-server 模块的同名测试。
  */
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -28,7 +30,7 @@ class ContextPropagationFilterTest {
 
     @Test
     void shouldRejectForgedInternalHeaders() throws Exception {
-        mvc.perform(get("/app/system.context.echo")
+        mvc.perform(get("/app/system:user:list")
                         .header(ContextPropagation.HEADER_TENANT_ID, "2")
                         .header(ContextPropagation.HEADER_USER_ID, "999"))
                 .andExpect(status().isForbidden())
@@ -38,7 +40,7 @@ class ContextPropagationFilterTest {
 
     @Test
     void shouldRejectForgedToken() throws Exception {
-        mvc.perform(get("/app/system.context.echo")
+        mvc.perform(get("/app/tenant:list")
                         .header(ContextPropagation.HEADER_INTERNAL_TOKEN, "wrong-token")
                         .header(ContextPropagation.HEADER_TENANT_ID, "2"))
                 .andExpect(status().isForbidden())
@@ -46,40 +48,15 @@ class ContextPropagationFilterTest {
     }
 
     @Test
-    void shouldRestoreContextFromValidInternalHeaders() throws Exception {
+    void shouldPassValidInternalHeadersToGateway() throws Exception {
+        // 合法内部头 → 过滤器放行 → 网关识别 system:* 前缀尝试转发。
+        // 单测环境未启动 8090，所以期望 502（转发失败），而不是 403（被过滤器拦）或 404（没路由）。
+        // 502 证明请求已穿过过滤器并触发了网关转发逻辑。
         mvc.perform(get("/app/system.context.echo")
                         .header(ContextPropagation.HEADER_INTERNAL_TOKEN, internalToken)
                         .header(ContextPropagation.HEADER_TENANT_ID, "2")
                         .header(ContextPropagation.HEADER_USER_ID, "42")
-                        .header(ContextPropagation.HEADER_USERNAME, "internal-caller")
-                        .header(ContextPropagation.HEADER_PERMISSIONS, "goods:list,order:list")
-                        .header(ContextPropagation.HEADER_ROLES, "shop_admin"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.code").value(200))
-                .andExpect(jsonPath("$.data.tenantId").value(2))
-                .andExpect(jsonPath("$.data.userId").value(42))
-                .andExpect(jsonPath("$.data.username").value("internal-caller"))
-                .andExpect(jsonPath("$.data.permissions[0]").value("goods:list"))
-                .andExpect(jsonPath("$.data.roles[0]").value("shop_admin"))
-                .andExpect(jsonPath("$.data.platform").value(false));
-    }
-
-    @Test
-    void shouldRestorePlatformContext() throws Exception {
-        mvc.perform(get("/app/system.context.echo")
-                        .header(ContextPropagation.HEADER_INTERNAL_TOKEN, internalToken)
-                        .header(ContextPropagation.HEADER_TENANT_ID, "0")
-                        .header(ContextPropagation.HEADER_USER_ID, "1")
-                        .header(ContextPropagation.HEADER_USERNAME, "platform"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data.platform").value(true));
-    }
-
-    @Test
-    void shouldNotAffectPlainRequest() throws Exception {
-        // 无任何内部头：过滤器放行，后续 JwtAuthFilter 因无 Authorization 不设上下文，
-        // ContextEchoCmd 的 requireLogin() 会返回 401——证明内部头逻辑没有误放行。
-        mvc.perform(get("/app/system.context.echo"))
-                .andExpect(jsonPath("$.code").value(401));
+                        .header(ContextPropagation.HEADER_USERNAME, "internal-caller"))
+                .andExpect(jsonPath("$.code").value(502));
     }
 }

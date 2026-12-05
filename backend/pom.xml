@@ -30,6 +30,7 @@
     <modules>
         <module>mall-api</module>
         <module>mall-server</module>
+        <module>mall-system-server</module>
     </modules>
 
     <properties>

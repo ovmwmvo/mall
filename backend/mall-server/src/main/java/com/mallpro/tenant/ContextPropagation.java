@@ -25,6 +25,7 @@ public final class ContextPropagation {
     public static final String HEADER_USERNAME = "X-Mall-Username";
     public static final String HEADER_PERMISSIONS = "X-Mall-Permissions";
     public static final String HEADER_ROLES = "X-Mall-Roles";
+    public static final String HEADER_USER_TYPE = "X-Mall-User-Type";
 
     /** 标记"本次请求是内部调用"，供过滤器跳过 JWT 解析 */
     public static final String ATTR_INTERNAL = "mall.internal.call";
@@ -48,6 +49,7 @@ public final class ContextPropagation {
             headers.set(HEADER_USERNAME, user.getUsername());
             headers.set(HEADER_PERMISSIONS, String.join(",", nullToEmpty(user.getPermissions())));
             headers.set(HEADER_ROLES, String.join(",", nullToEmpty(user.getRoles())));
+            if (user.getUserType() != null) headers.set(HEADER_USER_TYPE, user.getUserType());
         }
     }
 

@@ -55,6 +55,7 @@ import java.util.Map;
 public class AppController {
     private final CmdRegistry registry;
     private final ApplicationEventPublisher publisher;
+    private final SystemGateway systemGateway;   // 第 10 期：system 域命令转发到 8090
 
     /**
      * C 端业主可访问的 serviceCode 白名单。
@@ -71,9 +72,11 @@ public class AppController {
             "address:add", "address:list", "address:detail", "address:update",
             "address:delete", "address:setDefault",
             "seckill:activity", "seckill:do");
-    public AppController(CmdRegistry registry, ApplicationEventPublisher publisher) {
+    public AppController(CmdRegistry registry, ApplicationEventPublisher publisher,
+                         SystemGateway systemGateway) {
         this.registry = registry;
         this.publisher = publisher;
+        this.systemGateway = systemGateway;
     }
 
     @GetMapping("/app/{serviceCode}")
@@ -92,6 +95,19 @@ public class AppController {
                          Map<String,String>params,HttpServletRequest request){
         long start = System.currentTimeMillis();
         try {
+            // 【第 10 期 · 进程边界】system 域命令不在本进程执行，转发到 system-server。
+            // 先记一条 source=proxy 的审计，system-server 执行时会再记一条 source=local，
+            // 两条构成完整调用链（不是重复日志）。
+            if (SystemGateway.shouldForward(serviceCode)) {
+                publisher.publishEvent(new RequestEvent(this, serviceCode,
+                        com.mallpro.common.AuditMaskUtil.mask(params), start,
+                        UserContext.get() == null ? null : UserContext.get().getTenantId(),
+                        UserContext.get() == null ? null : UserContext.get().getUserId(),
+                        UserContext.get() == null ? null : UserContext.get().getUsername())
+                        .asProxy());
+                return systemGateway.forward(serviceCode, params);
+            }
+
             Cmd cmd = registry.find(serviceCode);
             if (cmd == null)throw new BizException(404,"不认识这个命令："+serviceCode);
 

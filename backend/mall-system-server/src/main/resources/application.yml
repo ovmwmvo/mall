@@ -1,0 +1,46 @@
+# ============================================================
+# system-server 独立进程配置（第 10 期）
+# 端口 8090，数据库账号 mall_system（sys_* 全权限，业务表零权限）
+# ============================================================
+server:
+  port: 8090
+
+spring:
+  application:
+    name: mall-system-server
+  datasource:
+    url: ${MALL_DB_URL:jdbc:mysql://localhost:3306/mall_pro_learn?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true}
+    username: ${MALL_DB_USER:root}          # 启动时注入 mall_system
+    password: ${MALL_DB_PASSWORD:123456}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+  data:
+    redis:
+      host: localhost
+      port: 6379
+      timeout: 3000ms
+  jackson:
+    time-zone: Asia/Shanghai
+    date-format: yyyy-MM-dd HH:mm:ss
+
+mybatis-plus:
+  configuration:
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+    map-underscore-to-camel-case: true
+  global-config:
+    db-config:
+      id-type: auto
+      logic-delete-field: deleted
+      logic-delete-value: 1
+      logic-not-delete-value: 0
+
+mall:
+  jwt:
+    # 必须与主服务完全一致！JWT 由主服务签发，本服务只校验。
+    secret: ${MALL_JWT_SECRET:mall-pro-learn-secret-key-for-jwt-token-must-be-at-least-32-chars}
+    expiration-ms: 86400000
+  tenant:
+    enabled: true
+  internal:
+    # 必须与主服务一致——网关转发时注入的令牌，本服务校验
+    token: ${MALL_INTERNAL_TOKEN:learn-dev-internal-token-change-me}
+    tokens: ${MALL_INTERNAL_TOKENS:}

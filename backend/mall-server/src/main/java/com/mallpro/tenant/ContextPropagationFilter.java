@@ -95,6 +95,7 @@ public class ContextPropagationFilter extends OncePerRequestFilter {
             user.setUsername(request.getHeader(ContextPropagation.HEADER_USERNAME));
             user.setPermissions(ContextPropagation.split(
                     request.getHeader(ContextPropagation.HEADER_PERMISSIONS)));
+            user.setUserType(request.getHeader(ContextPropagation.HEADER_USER_TYPE));
             user.setRoles(ContextPropagation.split(
                     request.getHeader(ContextPropagation.HEADER_ROLES)));
             UserContext.set(user);
@@ -114,7 +115,8 @@ public class ContextPropagationFilter extends OncePerRequestFilter {
                 || request.getHeader(ContextPropagation.HEADER_USER_ID) != null
                 || request.getHeader(ContextPropagation.HEADER_USERNAME) != null
                 || request.getHeader(ContextPropagation.HEADER_PERMISSIONS) != null
-                || request.getHeader(ContextPropagation.HEADER_ROLES) != null;
+                || request.getHeader(ContextPropagation.HEADER_ROLES) != null
+                || request.getHeader(ContextPropagation.HEADER_USER_TYPE) != null;
     }
 
     /** 只列头名不列值，避免把内部令牌写进日志 */

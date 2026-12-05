@@ -1,0 +1,93 @@
+package com.mallpro.config;
+
+import com.mallpro.cmd.Cmd;
+import com.mallpro.cmd.CmdRegistry;
+import com.mallpro.cmd.MiniCmd;
+import com.mallpro.common.BizException;
+import com.mallpro.common.R;
+import com.mallpro.event.RequestEvent;
+import com.mallpro.security.UserContext;
+import jakarta.servlet.http.HttpServletRequest;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.util.Map;
+
+/**
+ * 【第 10 期 · system-server 精简入口】
+ *
+ * 与主服务 AppController 的区别：
+ *   1. 没有网关转发逻辑——本进程就是终点，只处理本地注册的命令
+ *   2. 没有 member 白名单——外部 member token 到不了这里（主服务已挡），
+ *      到达的请求都带合法内部令牌，ContextPropagationFilter 已还原上下文
+ *   3. 审计事件 source 默认 local（RequestEvent 的默认值），与主服务 proxy 记录区分
+ *
+ * 安全前提：ContextPropagationFilter 校验内部令牌；若有人绕过主服务直连 8090，
+ * 没有合法令牌 + 带 X-Mall-* 头 → 403。直接带 JWT 调用会被 JwtAuthFilter 解析，
+ * 但 8090 不应对外暴露（部署时用防火墙/网络策略限制）。
+ */
+@RestController
+@Slf4j
+public class AppController {
+
+    private final CmdRegistry registry;
+    private final ApplicationEventPublisher publisher;
+
+    public AppController(CmdRegistry registry, ApplicationEventPublisher publisher) {
+        this.registry = registry;
+        this.publisher = publisher;
+    }
+
+    @GetMapping("/app/{serviceCode}")
+    public R<?> get(@PathVariable String serviceCode,
+                    @RequestParam Map<String, String> params,
+                    HttpServletRequest request) {
+        return dispatch(serviceCode, params);
+    }
+
+    @PostMapping("/app/{serviceCode}")
+    public R<?> post(@PathVariable String serviceCode,
+                     @RequestParam Map<String, String> params,
+                     HttpServletRequest request) {
+        return dispatch(serviceCode, params);
+    }
+
+    private R<?> dispatch(String serviceCode, Map<String, String> params) {
+        long start = System.currentTimeMillis();
+        try {
+            Cmd cmd = registry.find(serviceCode);
+            if (cmd == null) throw new BizException(404, "不认识这个命令：" + serviceCode);
+
+            MiniCmd meta = registry.meta(serviceCode);
+            if (meta != null && !meta.permission().isEmpty()) {
+                if (!UserContext.isLogin()) throw new BizException(401, "请先登录");
+                var roles = UserContext.get().getRoles();
+                if (!UserContext.hasPermission(meta.permission())
+                        && (roles == null || !roles.contains("super_admin"))) {
+                    throw new BizException(403, "没有权限：" + meta.permission());
+                }
+            }
+
+            Long tenantId = UserContext.get() == null ? null : UserContext.get().getTenantId();
+            Long userId = UserContext.get() == null ? null : UserContext.get().getUserId();
+            String username = UserContext.get() == null ? null : UserContext.get().getUsername();
+            publisher.publishEvent(new RequestEvent(this, serviceCode,
+                    com.mallpro.common.AuditMaskUtil.mask(params), start,
+                    tenantId, userId, username));   // 默认 source=local
+
+            cmd.validate(params);
+            Object data = cmd.doCmd(params);
+            return R.ok(data);
+        } catch (BizException e) {
+            return R.fail(e.getCode(), e.getMessage());
+        } catch (Exception e) {
+            log.error("system-server 命令执行异常 {}：{}", serviceCode, e.getMessage(), e);
+            return R.fail(500, "系统异常：" + e.getMessage());
+        }
+    }
+}
