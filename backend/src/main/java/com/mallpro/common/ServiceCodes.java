@@ -35,6 +35,8 @@ public final class ServiceCodes {
     public static final String SYSTEM_ROLE_MENU_IDS = "system:role:menuIds";
     public static final String SYSTEM_ROLE_ASSIGN_MENU = "system:role:assignMenu";
     public static final String SYSTEM_MENU_LIST = "system:menu:list";
+    public static final String SYSTEM_MENU_SAVE = "system:menu:save";
+    public static final String SYSTEM_MENU_DELETE = "system:menu:delete";
 
     // ===== tenant（平台 admin 租户管理，5 个）=====
     public static final String TENANT_LIST = "tenant:list";

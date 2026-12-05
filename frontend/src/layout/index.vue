@@ -22,6 +22,9 @@
         <el-menu-item index="/system/role" v-if="userStore.hasPermission('system:role:list')">
           <el-icon><DataBoard /></el-icon><span>角色管理</span>
         </el-menu-item>
+        <el-menu-item index="/system/menu" v-if="userStore.hasPermission('system:menu:list')">
+          <el-icon><DataBoard /></el-icon><span>菜单管理</span>
+        </el-menu-item>
         <el-menu-item index="/system/tenant" v-if="userStore.hasPermission('system:tenant:list')">
           <el-icon><DataBoard /></el-icon><span>租户管理</span>
         </el-menu-item>

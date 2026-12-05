@@ -48,6 +48,7 @@ const routes = [
         {path:'dashboard', component:() => import('../views/Dashboard.vue'), meta:{title: '首页'}},
         {path:'system/user',component:() => import('../views/system/User.vue'), meta:{title: '用户管理',permission:'system:user:list'}},
         {path:'system/role',component:() => import('../views/system/Role.vue'), meta:{title: '角色权限',permission:'system:role:list'}},
+        {path:'system/menu',component:() => import('../views/system/Menu.vue'), meta:{title: '菜单管理',permission:'system:menu:list'}},
         {path:'system/tenant',component:() => import('../views/system/Tenant.vue'), meta:{title: '租户管理',permission:'system:tenant:list'}},
         {path:'system/audit',component:() => import('../views/system/Audit.vue'), meta:{title: '审计日志',permission:'system:audit:list'}},
         {path:'goods/list',component:() => import('../views/goods/List.vue'), meta:{title: '商品列表',permission:'goods:list'}},

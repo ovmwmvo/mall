@@ -25,6 +25,8 @@ export const CODES = Object.freeze({
   ROLE_MENU_IDS: 'system:role:menuIds',
   ROLE_ASSIGN_MENU: 'system:role:assignMenu',
   MENU_LIST: 'system:menu:list',
+  MENU_SAVE: 'system:menu:save',
+  MENU_DELETE: 'system:menu:delete',
 
   // ===== tenant（平台 admin 租户管理，5 个）=====
   TENANT_LIST: 'tenant:list',

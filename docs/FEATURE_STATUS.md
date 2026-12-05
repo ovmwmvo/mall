@@ -2,13 +2,13 @@
 
 > 初盘日期：2026-12-03；**补断链后更新：2026-12-03 14:35**
 > 盘点方式：扫描实际代码目录、数据库表、前端页面、Cmd 注册清单，与规划文档逐项对照。
-> 结论先行：**35 个 Cmd 已跑通、安全四批已验收；主交易链路（商品 → 购物车 → 结算 → 支付 → 发货 → 收货）已打通并 22/22 验收通过。剩余缺口集中在后台管理 CRUD、C 端业主与进程边界。**
+> 结论先行：**40+ 个 Cmd 已跑通（精确数以 `ServiceCodes.java` 为准）、安全四批已验收；主交易链路（商品 → 购物车 → 结算 → 支付 → 发货 → 收货）已打通并 22/22 验收通过。后台管理 CRUD 与 C 端业主均已落地，剩余集中在进程边界。**
 
 ---
 
 ## 1. 已实现（真实可运行、已验收）
 
-### 1.1 后端命令：35 个（按域）
+### 1.1 后端命令：40+ 个（按域，精确数以 `ServiceCodes.java` / `CmdRegistry` 为准）
 
 | 域 | 数量 | serviceCode | 能力评价 |
 |---|---:|---|---|
@@ -53,7 +53,7 @@
 | `goods_category` | ✅ 2026-12-05 补齐 | `category.list/save/delete` 树形 CRUD；商品表单分类 ID 改为树形下拉；剩余：图片上传 |
 | `sys_tenant` | ✅ 2026-12-05 补齐 | `tenant.list/create/update/enable/disable` + 页面；停用联动禁登录（`TenantAccessGuard` 守登录和旧 token） |
 | `sys_role` | ✅ 2026-12-05 补齐 | `system.role.list/save` |
-| `sys_menu` | ✅ 2026-12-05 补齐查询 | `system.menu.list` + `system.role.menuIds/assignMenu` 做权限分配；菜单自身的增删改仍未做 |
+| `sys_menu` | ✅ 2026-12-05 补齐查询 + CRUD | `system.menu.list/save/delete` + `system.role.menuIds/assignMenu`；菜单树增删改（含防环/删子保护/权限码唯一）已完成 |
 | `sys_user_role` / `sys_role_menu` | ✅ 随用户/角色管理一并补 | 新建用户自动挂默认角色，角色授权整体替换 |
 | `sys_audit_log` | ✅ 2026-12-05 补齐查询 | `audit.list` 分页筛选（仅超管）+ `Audit.vue`；落库前按黑名单脱敏（password/token/secret/idCard 等） |
 
@@ -74,7 +74,7 @@
 **系统域**
 - ✅ 2026-12-05 补齐用户 CRUD / 重置密码 / 角色 CRUD / 菜单权限分配（见 §2.1、§2.3）
 - ✅ 2026-12-05 默认口令强制修改：`DefaultPasswordGuard` + JWT claim + 入口闸门 + `auth.changePassword` 自助改密；dev 默认关、prod profile 强制开
-- 剩余：菜单自身 CRUD
+- ✅ 2026-12-05 补齐菜单自身 CRUD：`system:menu:save/delete` + `Menu.vue` 树形管理页；平台超管专属（`requirePlatformAdmin`），防环/权限码唯一/有子菜单禁删/删时清角色关联
 
 > **M3 默认口令闭环**：`ProductionPreflight` 原来只检查并拒绝启动（fail-fast 但不修复）。
 > 现在登录/续期时用 `DefaultPasswordGuard` 判定 `123456`，写进 JWT claim `mustChangePassword`；
@@ -93,6 +93,7 @@
 | `Dashboard.vue` | ✅ 统计卡（商品/我的订单/用户/角色）+ 快捷入口 + 系统能力说明；按权限决定发哪些请求，无权限不弹 403 |
 | `system/User.vue` | ✅ 分页/搜索、新增、编辑、删除、重置密码；归属租户取自登录态（ tenantId 全局禁传） |
 | `system/Role.vue` | ✅ 角色 CRUD + 菜单树勾选授权（半选父节点一并提交） |
+| `system/Menu.vue` | ✅ 2026-12-05 新增：菜单树形增删改（防环/权限码唯一/有子禁删），平台超管专属 |
 | `system/Tenant.vue` | ✅ 2026-12-05 从 learn 复用：租户 CRUD / 启停，停用前二次确认 |
 | `system/Audit.vue` | ✅ 2026-12-05 从 learn 复用：命令名/操作人/成功失败/日期范围筛选 |
 | `order/List.vue` | ✅ 已支付/已发货行的「退款」入口，状态字典补 6000 已退款 |
@@ -157,9 +158,9 @@
 1. ✅ **接断链**（本轮完成）：商品 CRUD → 购物车改删清 + 结算 → 订单挂地址 → `deliver/receive`，22/22 验收通过
 2. ✅ **三端体系（主体已完成 2026-12-05）**：平台 admin 端租户管理 + C 端 `member_user` 独立表与登录均已落地（按 §2.6）；剩余仅三端 UI 分离，见 §2.6
 3. ✅ **补后台（2026-12-05 全部完成）**：3 个占位页 + 租户管理 + 审计查询全部落地，
-   用户/角色/菜单/租户/审计命令配套补齐（详见 §2.1/§2.3）。**仍未做**：菜单自身 CRUD
+   用户/角色/菜单/租户/审计命令配套补齐（详见 §2.1/§2.3），菜单自身 CRUD 亦已补齐
 4. **补测试（已开张，继续）**：`SystemAdminCmdTest` / `CategoryCmdTest` / `OrderRefundAndTimeoutTest` /
-   `AuditMaskingTest` 共 13 用例，其余域的临时脚本仍待沉淀
+   `AuditMaskingTest` 共 13 用例，其余域的临时脚本仍待沉淀；2026-12-05 新增 `MenuCrudCmdTest`（4 用例）
 5. ✅ **交易域闭环（2026-12-05）**：`order.refund` + 超时未支付自动关单，均按明细回填库存且 CAS 幂等
 6. **再拆进程**：在 `mall-pro-learn` 上按第 9–12 期推进三架马车
 7. **最后上线**：4 项人工确认

@@ -52,7 +52,9 @@ public class MenuListCmd extends BaseCmd{
 
     public Object doCmd(Map<String,String>params){
         LambdaQueryWrapper<SysMenu> w = new LambdaQueryWrapper<>();
-        w.eq(SysMenu::getTenantId, TenantContext.get());
+        // 菜单是平台资源，全库 tenant_id=0；不能按当前租户过滤，否则商户登录查空。
+        // 租户隔离在"角色→菜单"这层（sys_role_menu 带 tenant_id），菜单定义本身全局共享。
+        w.eq(SysMenu::getTenantId, 0L);
         w.eq(SysMenu::getStatus,1);
         w.orderByAsc(SysMenu::getParentId).orderByAsc(SysMenu::getSort);
         List<SysMenu>menus = menuMapper.selectList(w);

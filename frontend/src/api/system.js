@@ -54,5 +54,9 @@ export function listMenus() {return call(CODES.MENU_LIST)}
 export function queryRoleMenuIds(roleId){return call(CODES.ROLE_MENU_IDS,{roleId})}
 export function assignMenu(roleId,menuIds){return call(CODES.ROLE_ASSIGN_MENU,{roleId,menuIds},'post')}
 
+// 【菜单自身 CRUD】菜单管理页用：保存（新增/编辑共用）、删除
+export function saveMenu(data){return call(CODES.MENU_SAVE,data,'post')}
+export function deleteMenu(id){return call(CODES.MENU_DELETE,{id},'post')}
+
 
 
