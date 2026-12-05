@@ -12,9 +12,14 @@ spring:
     name: mall-pro-learn
   datasource:                    # 数据库连接四要素
     # allowPublicKeyRetrieval=true 是 MySQL 8 账号密码连接必需的，否则报公钥检索被拒
-    url: jdbc:mysql://localhost:3306/mall_pro_learn?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true
-    username: root
-    password: 123456
+    url: ${MALL_DB_URL:jdbc:mysql://localhost:3306/mall_pro_learn?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true}
+    # 第 10 期进程隔离：两个进程连同一个库，但用不同账号、授不同表权限。
+    # 默认 root 保持单进程开发体验；拆进程时启动参数注入：
+    #   主服务   MALL_DB_USER=mall_server
+    #   system  MALL_DB_USER=mall_system
+    # 账号授权脚本见 db/migration/service-accounts.sql
+    username: ${MALL_DB_USER:root}
+    password: ${MALL_DB_PASSWORD:123456}
     driver-class-name: com.mysql.cj.jdbc.Driver
   data:
     redis:                       # 注意路径是 spring.data.redis（Spring Boot 3 的写法，2.x 是 spring.redis）

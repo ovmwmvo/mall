@@ -1,7 +1,6 @@
 package com.mallpro.cmd.audit;
 
 import com.mallpro.common.BizException;
-import com.mallpro.config.AppController;
 import com.mallpro.security.LoginUser;
 import com.mallpro.security.UserContext;
 import com.mallpro.tenant.TenantContext;
@@ -14,7 +13,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
 
-import java.lang.reflect.Method;
 import java.util.List;
 import java.util.Map;
 
@@ -87,14 +85,11 @@ class AuditListCmdTest {
     }
 
     @Test
-    void shouldMaskSensitiveParamsAtSource() throws Exception {
-        // 直接测 AppController 的脱敏方法（私有，反射调用）
-        Method method = AppController.class.getDeclaredMethod("maskParams", Map.class);
-        method.setAccessible(true);
-        AppController controller = new AppController(null, null);   // 脱敏是纯函数，不依赖注入的字段
-        @SuppressWarnings("unchecked")
-        Map<String, String> masked = (Map<String, String>) method.invoke(controller,
-                (Object) Map.of("username", "u1", "password", "secret123", "token", "abc"));
+    void shouldMaskSensitiveParamsAtSource() {
+        // 第 10 期：脱敏规则已提到 api 模块的 AuditMaskUtil，两个进程共用。
+        // 直接测公共工具类，不再反射 AppController 私有方法。
+        Map<String, String> masked = com.mallpro.common.AuditMaskUtil.mask(
+                Map.of("username", "u1", "password", "secret123", "token", "abc"));
         assertEquals("******", masked.get("password"));
         assertEquals("******", masked.get("token"));
         assertEquals("u1", masked.get("username"), "非敏感字段不变");

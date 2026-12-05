@@ -23,6 +23,8 @@ public class SysAuditLog {
     private Long id;
     private Long tenantId;
     private String serviceCode;
+    /** 审计来源：local=本进程执行，proxy=网关转发 */
+    private String source;
     private Long userId;
     private String username;
     private String params;

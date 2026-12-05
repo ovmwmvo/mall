@@ -41,6 +41,7 @@ public class AuditListener {
     public void onEvent(RequestEvent e){
         SysAuditLog log = new SysAuditLog();
         log.setServiceCode(e.getServiceCode());
+        log.setSource(e.getAuditSource());   // local=本地执行 / proxy=网关转发（第 10 期）
         log.setParams(e.getParams() == null ? null : e.getParams().toString());
         log.setCostMs(System.currentTimeMillis() - e.getStart());
         log.setTenantId(e.getTenantId());

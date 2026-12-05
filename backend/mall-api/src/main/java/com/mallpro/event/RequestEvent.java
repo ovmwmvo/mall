@@ -29,6 +29,8 @@ public class RequestEvent {
     private Long tenantId;
     private Long userId;
     private String username;
+    /** 审计来源：local=本进程执行；proxy=网关转发（第 10 期双进程） */
+    private String auditSource = "local";
 
     public RequestEvent(Object source, String serviceCode, Map<String,String> params,
                         long start, Long tenantId, Long userId, String username) {
@@ -39,5 +41,11 @@ public class RequestEvent {
         this.tenantId = tenantId;
         this.userId = userId;
         this.username = username;
+    }
+
+    /** 网关转发场景：标记 auditSource=proxy，避免与执行方的 local 记录混淆。 */
+    public RequestEvent asProxy() {
+        this.auditSource = "proxy";
+        return this;
     }
 }

@@ -120,8 +120,9 @@ public class AppController {
             Long tenantId = UserContext.get() == null ? null : UserContext.get().getTenantId();
             Long userId = UserContext.get() == null ? null : UserContext.get().getUserId();
             String userName = UserContext.get() == null ? null : UserContext.get().getUsername();
-            // 审计脱敏：绝不能把明文密码/令牌写进 sys_audit_log.params
-            publisher.publishEvent(new RequestEvent(this,serviceCode,maskParams(params),start
+            // 审计脱敏：规则在 api 模块的 AuditMaskUtil，两个进程共用同一份（防漂移）
+            publisher.publishEvent(new RequestEvent(this,serviceCode,
+                    com.mallpro.common.AuditMaskUtil.mask(params),start
                     ,tenantId,userId,userName));
 
             cmd.validate(params);
@@ -135,21 +136,6 @@ public class AppController {
         }
     }
 
-    /**
-     * 审计日志参数脱敏。
-     * 真实事故：sys_audit_log 里曾出现 `{password=secret123}` 明文——
-     * 登录命令的 params 原样进了 RequestEvent。这里统一按 key 名黑名单打码，
-     * 源头堵住比在查询页遮罩更彻底（历史数据仍在库里，归档时另处理）。
-     */
-    private static final java.util.Set<String> SENSITIVE_KEYS = java.util.Set.of(
-            "password", "newPassword", "token", "secret", "accessKey", "idCard");
-
-    private java.util.Map<String, String> maskParams(java.util.Map<String, String> params) {
-        if (params == null) return java.util.Collections.emptyMap();
-        java.util.Map<String, String> copy = new java.util.LinkedHashMap<>(params);
-        for (String key : SENSITIVE_KEYS) {
-            if (copy.containsKey(key)) copy.put(key, "******");
-        }
-        return copy;
-    }
+    // 脱敏逻辑已提到 api 模块的 AuditMaskUtil（第 10 期双进程共享），
+    // 本类不再自己维护一份——两个进程必须写出同样脱敏的审计日志。
 }
