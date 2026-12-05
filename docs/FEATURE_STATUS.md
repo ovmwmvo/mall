@@ -120,9 +120,13 @@
 三架马车 = 微服务 / 消息队列 / 定时任务：
 
 - 第二、三驾在 `mall-pro-learn` 是成品（Redis Stream ACK/Pending/XCLAIM、60s 对账 + 120s 补偿）
-- 第一驾只做了前置件（上下文透传 + 防伪造），**没有进程边界**
+- 第一驾前置件（上下文透传 + 防伪造）2026-12-05 已从本体移植到 learn：
+  `tenant/ContextPropagation.java`、`ContextPropagationFilter.java`、`cmd/system/ContextEchoCmd.java`，
+  `JwtAuthFilter` 加内部调用跳过、yml 加 `mall.internal.token`。告警落点用 Slf4j（本体是 M2 的 SecurityEventService）。
+  验证：`ContextPropagationFilterTest` 5 用例 + HTTP 冒烟 4 项（伪造 403 / 内部回显 / 无头 401 / 正常登录 200）。
+  **仍没有进程边界**——前置件只是让跨进程上下文不丢，不等于已经拆开。
 - 后续顺序：`api/server` 分包 → `system-server` 独立进程 → Gateway + Nacos → MQ/Job 挪进独立进程
-- 真拆对象应是 `mall-pro-learn`；`mall-pro` 本体定位「参考实现 + 文档」
+- 真拆对象是 `mall-pro-learn`（前置件已就位 + MQ/Job 成品）；`mall-pro` 本体定位「参考实现 + M2/M3 安全链」
 
 上线还剩 4 项需人工确认：真实 CA 证书、改掉所有默认口令、Docker 镜像构建（daemon 未启动）、密钥进管理系统。
 

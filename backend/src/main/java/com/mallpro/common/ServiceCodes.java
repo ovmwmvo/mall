@@ -37,6 +37,8 @@ public final class ServiceCodes {
     public static final String SYSTEM_MENU_LIST = "system:menu:list";
     public static final String SYSTEM_MENU_SAVE = "system:menu:save";
     public static final String SYSTEM_MENU_DELETE = "system:menu:delete";
+    /** 内部调用上下文回显（三驾马车前置件验证用，无 permission 声明） */
+    public static final String SYSTEM_CONTEXT_ECHO = "system.context.echo";
 
     // ===== tenant（平台 admin 租户管理，5 个）=====
     public static final String TENANT_LIST = "tenant:list";

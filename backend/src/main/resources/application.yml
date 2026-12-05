@@ -48,6 +48,12 @@ mall:
     expiration-ms: 86400000   # 24 小时（毫秒）
   tenant:
     enabled: true             # 多租户总开关
+  # 三架马车第一驾前置件：内部服务调用的共享密钥（ContextPropagationFilter 校验）
+  # 留空则所有带 X-Mall-* 头的请求一律 403（最安全）；拆进程时所有服务配同一个值。
+  # 生产环境务必用环境变量 MALL_INTERNAL_TOKEN 覆盖，别把密钥写进配置文件。
+  internal:
+    token: ${MALL_INTERNAL_TOKEN:learn-dev-internal-token-change-me}
+    tokens: ${MALL_INTERNAL_TOKENS:}   # 平滑轮换：新旧令牌逗号分隔，旧值暂留于此
   seckill:
     mq:
       # 第6期 D3：Redis Stream 异步落库。Stream 存抢购消息，消费组供消费端按组消费。

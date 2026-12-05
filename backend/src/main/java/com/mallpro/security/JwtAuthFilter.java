@@ -57,9 +57,15 @@ public class JwtAuthFilter extends OncePerRequestFilter {
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
             throws ServletException, IOException {
+        // 内部服务调用：ContextPropagationFilter 已用合法令牌从头还原好上下文，
+        // 这里必须跳过 JWT 解析（内部调用没有也不该带用户 JWT）。
+        // 不做这个判断，拆进程后下游服务会把内部调用当未登录。
+        boolean internalCall = Boolean.TRUE.equals(
+                request.getAttribute(com.mallpro.tenant.ContextPropagation.ATTR_INTERNAL));
+
         String header = request.getHeader("Authorization");
         boolean tenantBlocked = false;
-        if (header != null && header.startsWith("Bearer ")) {
+        if (!internalCall && header != null && header.startsWith("Bearer ")) {
             try{
                 Claims claims = jwtUtil.parse(header.substring(7));
                 Long userId = ((Number)claims.get("userId")).longValue();

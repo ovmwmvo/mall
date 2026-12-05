@@ -27,6 +27,8 @@ export const CODES = Object.freeze({
   MENU_LIST: 'system:menu:list',
   MENU_SAVE: 'system:menu:save',
   MENU_DELETE: 'system:menu:delete',
+  // 内部调用上下文回显（前置件验证用，前端一般不直接调）
+  CONTEXT_ECHO: 'system.context.echo',
 
   // ===== tenant（平台 admin 租户管理，5 个）=====
   TENANT_LIST: 'tenant:list',
