@@ -51,20 +51,22 @@
 | 表 | 现状 | 建议补充 |
 |---|---|---|
 | `goods_category` | ✅ 2026-12-05 补齐 | `category.list/save/delete` 树形 CRUD；商品表单分类 ID 改为树形下拉；剩余：图片上传 |
-| `sys_tenant` | 只有种子数据 | 租户 CRUD / 启停（learn 版已做，本体未补） |
+| `sys_tenant` | ✅ 2026-12-05 补齐 | `tenant.list/create/update/enable/disable` + 页面；停用联动禁登录（`TenantAccessGuard` 守登录和旧 token） |
 | `sys_role` | ✅ 2026-12-05 补齐 | `system.role.list/save` |
 | `sys_menu` | ✅ 2026-12-05 补齐查询 | `system.menu.list` + `system.role.menuIds/assignMenu` 做权限分配；菜单自身的增删改仍未做 |
 | `sys_user_role` / `sys_role_menu` | ✅ 随用户/角色管理一并补 | 新建用户自动挂默认角色，角色授权整体替换 |
-| `sys_audit_log` | 有监听器写入，无查询 | 审计日志分页查询（learn 版已做，本体未补） |
+| `sys_audit_log` | ✅ 2026-12-05 补齐查询 | `audit.list` 分页筛选（仅超管）+ `Audit.vue`；落库前按黑名单脱敏（password/token/secret/idCard 等） |
 
 ### 2.2 业务功能缺口（本轮已补的部分见 §1.1）
 
 **商品域** — 已补齐 CRUD / 上下架 / 完整字段返回 / 分类树形 CRUD；剩余：
 - 图片上传（注意 M1 上传检查表）
 
-**交易域** — 本轮已补齐发货/收货/购物车结算/订单挂地址；剩余：
-- `order.refund`、超时未支付自动关单（三架马车定时任务）
-- 订单履约后的库存回滚策略（退款场景）
+**交易域** — 已补齐发货/收货/购物车结算/订单挂地址/退款/超时关单：
+- ✅ `order.refund`：2000/3000 → 6000（新增终态），按明细回填库存，CAS 防重复退款
+- ✅ 超时未支付自动关单：`OrderTimeoutJob` 每 60s 扫描，超过 30 分钟未支付的 1000 → 5000 并回填库存；
+  定时任务无登录态，显式 `TenantContext.setIgnore(true)` 跨租户处理
+- 剩余：退款后的支付渠道回退（教学项目无真实支付网关）
 
 **秒杀域**
 - 只有基线五件套；缺活动编辑 / 停用、一人 N 件限购、独立活动库存、Redis 预扣 + MQ 削峰（生产级方案见 `docs/SECKILL_DESIGN.md`）
@@ -83,6 +85,9 @@
 | `Dashboard.vue` | ✅ 统计卡（商品/我的订单/用户/角色）+ 快捷入口 + 系统能力说明；按权限决定发哪些请求，无权限不弹 403 |
 | `system/User.vue` | ✅ 分页/搜索、新增、编辑、删除、重置密码；归属租户取自登录态（ tenantId 全局禁传） |
 | `system/Role.vue` | ✅ 角色 CRUD + 菜单树勾选授权（半选父节点一并提交） |
+| `system/Tenant.vue` | ✅ 2026-12-05 从 learn 复用：租户 CRUD / 启停，停用前二次确认 |
+| `system/Audit.vue` | ✅ 2026-12-05 从 learn 复用：命令名/操作人/成功失败/日期范围筛选 |
+| `order/List.vue` | ✅ 已支付/已发货行的「退款」入口，状态字典补 6000 已退款 |
 
 > 后端配套：`SystemAdminMapper`（显式 tenant_id + `@InterceptorIgnore`）、`BaseSystemCmd`（租户范围）、
 > 8 个新命令；命令走点号命名、请求签名沿用既有链路。
@@ -136,10 +141,12 @@
 
 1. ✅ **接断链**（本轮完成）：商品 CRUD → 购物车改删清 + 结算 → 订单挂地址 → `deliver/receive`，22/22 验收通过
 2. **三端体系**（下一轮）：平台 admin 端租户管理 + C 端 `member_user` 独立表与登录（按 §2.6 约定）
-3. ✅ **补后台 · 前端部分（2026-12-05 完成）**：3 个占位页全部改成真实页，
-   用户/角色/菜单命令配套补齐（详见 §2.1/§2.3）。**仍未做**：审计日志查询（learn 版已完成）、菜单自身 CRUD
-4. **补测试（已开张，继续）**：新增 `SystemAdminCmdTest` 4 用例，其余域的临时脚本仍待沉淀
-5. **再拆进程**：在 `mall-pro-learn` 上按第 9–12 期推进三架马车
-6. **最后上线**：4 项人工确认
+3. ✅ **补后台（2026-12-05 全部完成）**：3 个占位页 + 租户管理 + 审计查询全部落地，
+   用户/角色/菜单/租户/审计命令配套补齐（详见 §2.1/§2.3）。**仍未做**：菜单自身 CRUD
+4. **补测试（已开张，继续）**：`SystemAdminCmdTest` / `CategoryCmdTest` / `OrderRefundAndTimeoutTest` /
+   `AuditMaskingTest` 共 13 用例，其余域的临时脚本仍待沉淀
+5. ✅ **交易域闭环（2026-12-05）**：`order.refund` + 超时未支付自动关单，均按明细回填库存且 CAS 幂等
+6. **再拆进程**：在 `mall-pro-learn` 上按第 9–12 期推进三架马车
+7. **最后上线**：4 项人工确认
 
 > 原则不变：新写每个 Cmd 都照 M1 七条检查表带（validate 全覆盖、对象级归属、服务端定价、幂等、状态机、权限声明、响应脱敏）。
