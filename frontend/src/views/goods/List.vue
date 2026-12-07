@@ -50,65 +50,14 @@
 
 <script setup>
 // 【第5期 · 商品页逻辑】★ 你填这部分
-//
-// import { ref, reactive, computed, onMounted } from 'vue'
-// import { useRouter } from 'vue-router'
-// import { ElMessage } from 'element-plus'
-// import { listGoods, addToCart, listCart, createOrder } from '../../api/trade'
-//
-// 状态：
-//   const goods = ref([]), total = ref(0)
-//   const query = reactive({ name: '', pageNum: 1, pageSize: 10 })
-//   const quantities = reactive({})     -- 每个商品的加购数量，key 是商品 id，如 quantities[1] = 2
-//   const cart = ref([]), cartVisible = ref(false), orderLoading = ref(false)
-//   const router = useRouter()
-//
-// 计算属性（computed = 依赖数据自动重算的值）：
-//   const cartCount = computed(() => cart.value.reduce((sum, i) => sum + i.quantity, 0))
-//   const cartTotal = computed(() => cart.value.reduce((sum, i) => sum + i.price * i.quantity, 0).toFixed(2))
-//
-// 方法：
-//   async function loadData() {
-//     const data = await listGoods(query)
-//     goods.value = data.records
-//     total.value = data.total
-//     data.records.forEach(g => { if (!quantities[g.id]) quantities[g.id] = 1 })  -- 初始化每个商品的数量
-//   }
-//
-//   async function loadCart() { cart.value = await listCart() }
-//
-//   async function handleAdd(g) {
-//     await addToCart(g.id, quantities[g.id])
-//     ElMessage.success(`已加入 ${quantities[g.id]} 件 ${g.name}`)
-//     loadCart()                        -- 刷新购物车数字
-//   }
-//
-//   async function handleCheckout() {
-//     if (cart.value.length === 0) { ElMessage.warning('购物车是空的'); return }
-//     orderLoading.value = true
-//     try {
-//       await createOrder()
-//       ElMessage.success('下单成功')
-//       cartVisible.value = false
-//       loadCart()
-//       router.push('/order/list')      -- 跳订单页
-//     } finally { orderLoading.value = false }
-//   }
-//
-//   onMounted(() => { loadData(); loadCart() })
-//
 // 关键概念：
 //   - computed：自动重算的"派生值"，购物车件数和总价随 cart 变化自动更新；
 //   - quantities[g.id]：用对象当 Map，key 是动态的商品 id；
 //   - Vue 里金额展示用 .toFixed(2) 保留两位小数。
-//
-// TODO: 写 script setup 部分
 import {computed, onMounted, reactive, ref} from "vue";
 import {useRouter} from "vue-router";
 import {addToCart, createOrder, listCart, listGoods} from "../../api/trade.js";
 import {ElMessage} from "element-plus";
-
-
 const goods = ref([]),total = ref(0);
 const query = reactive({name:'', pageNum:1, pageSize:10});
 const quantities = reactive({})

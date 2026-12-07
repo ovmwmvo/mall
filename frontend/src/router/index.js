@@ -2,30 +2,12 @@ import { createRouter, createWebHistory } from 'vue-router'
 import Layout from '../layout/index.vue'
 
 // 【第 3 步 · 路由表 + 守卫】
-//
-// 提示：
-//   1. routes 数组两条路由：
-//      a) { path: '/login', component: () => import('../views/Login.vue'), meta: { public: true } }
-//         meta.public 标记"免登录"
-//      b) { path: '/', component: Layout, redirect: '/dashboard', children: [...] }
-//         子路由：dashboard、system/user、system/role、goods/list、order/list、seckill/config
-//         每项写 meta: { title: '标题' }，需要权限的加 permission: 'xxx:list'
-//         （权限码和后端 sys_menu 表、layout 菜单要一致）
-//      component: () => import(...) 是路由懒加载，访问到才下载
-//
-//   2. const router = createRouter({ history: createWebHistory(), routes })
-//
-//   3. 全局守卫：每次跳转前检查 token
-//      router.beforeEach((to, from, next) => {
-//        const token = localStorage.getItem('mall_token')
-//        if (to.meta.public || token) next()
-//        else next('/login')
-//      })
-//      next() 放行，next('/login') 改道
-//
-// TODO: 写路由表、createRouter、beforeEach
+// 每项写 meta: { title: '标题' }，需要权限的加 permission: 'xxx:list'
+// //         （权限码和后端 sys_menu 表、layout 菜单要一致）
+// //      component: () => import(...) 是路由懒加载，访问到才下载
+
 const routes = [
-{path: '/login', component:() => import('../views/Login.vue'), meta:{public:true}},
+{path: '/login', component:() => import('../views/Login.vue'), meta:{public:true}},//meta.public 标记"免登录"
 // 【第8期 · 买家前台】一套响应式页面：手机和 PC 都用这套，走 MallLayout
 {
     path: '/mall',
@@ -63,7 +45,6 @@ const router = createRouter({history:createWebHistory(),routes})
 // 后端 AppController 已用白名单挡住 member token 调后台命令（403），
 // 但前端路由守卫此前只认 mall_token 不认身份：业主手输 /system/user 能渲染后台页面
 // （接口会 403，但页面骨架已露）。这里补上前端这一层，后端才是真正的边界。
-//
 // mall_user_type 由 Login.vue 写入：'member'=业主端，未写/删除=管理后台。
 // 规则：
 //   1. /login 公开放行
@@ -73,7 +54,7 @@ const router = createRouter({history:createWebHistory(),routes})
 function currentUserType() {
     return localStorage.getItem('mall_user_type') || 'admin'
 }
-
+//全局守卫：每次跳转前检查 token
 router.beforeEach((to, from, next) => {
     if (to.meta.public) { next(); return }
     const token = localStorage.getItem('mall_token')
@@ -86,5 +67,5 @@ router.beforeEach((to, from, next) => {
         return
     }
     next()
-})
+})//next() 放行，next('/login') 改道
 export default router

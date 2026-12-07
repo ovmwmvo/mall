@@ -1,6 +1,5 @@
 <template>
   <!-- 【第 3 步 · 根组件】任务：只放一个路由出口，让路由决定渲染什么页面 -->
-  <!-- TODO: 写一个 <router-view /> -->
   <router-view />
 </template>
 

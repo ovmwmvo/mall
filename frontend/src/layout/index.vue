@@ -62,15 +62,6 @@
 </template>
 
 <script setup>
-// 提示：
-//   import { useRoute, useRouter } from 'vue-router'
-//   import { useUserStore } from '../store/user'
-//   import { onMounted } from 'vue'
-//   const route = useRoute(); const router = useRouter(); const userStore = useUserStore()
-//   onMounted(() => { if (!userStore.info) userStore.restore() })   -- 挂载时恢复登录态
-//   function logout() { userStore.logout(); router.push('/login') }
-//
-// TODO: 写 script setup 部分
 import {useRoute,useRouter}from 'vue-router'
 import {useUserStore} from "../store/user.js";
 import {onMounted}from 'vue'
@@ -78,7 +69,7 @@ import {DataBoard} from "@element-plus/icons-vue";
 const route = useRoute();
 const router = useRouter();
 const userStore = useUserStore();
-onMounted(()=> {if(!userStore.info) userStore.restore()})
+onMounted(()=> {if(!userStore.info) userStore.restore()})//挂载时恢复登录态
 function logout() {
   userStore.logout();
   router.push('/login')

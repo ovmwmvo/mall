@@ -5,7 +5,6 @@
 // 拼错常量名 = 运行时 undefined = 立刻发现，比拼错字符串（静默 404）好排查。
 //
 // 用 Object.freeze 冻结，防止意外改写（Java 类比：static final）。
-
 export const CODES = Object.freeze({
   // ===== auth（2 个，点号）=====
   AUTH_LOGIN: 'auth.login',
