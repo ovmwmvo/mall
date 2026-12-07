@@ -7,11 +7,12 @@ export default defineConfig({
   server: {
     port: 5174,            // 开发服务器端口（避开原项目的 5173）
     proxy: {
-      // 前端所有 /app/xxx 请求 → 转发到后端 8089
+      // 第 11 期：前端只认 Gateway 一个地址（48080），由它按 serviceCode 分流。
+      // 改之前直连主服务 8089；现在任何服务都不直接对前端暴露。
       // 配合 request.js 里的 baseURL: '/app'，写相对路径即可，开发期不跨域
       // 注意：这个代理只在 npm run dev 时存在，上线后由 Nginx 做同样的事
       '/app': {
-        target: 'http://localhost:8089',
+        target: 'http://localhost:48080',
         changeOrigin: true
       }
     }

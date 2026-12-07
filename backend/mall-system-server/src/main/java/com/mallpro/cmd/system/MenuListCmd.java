@@ -6,7 +6,7 @@ import com.mallpro.cmd.BaseCmd;
 import com.mallpro.cmd.MiniCmd;
 import com.mallpro.common.ServiceCodes;
 import com.mallpro.entity.SysMenu;
-import com.mallpro.mapper.SysMenuMapper;
+import com.mallpro.mapper.system.SysMenuMapper;
 import com.mallpro.tenant.TenantContext;
 import org.springframework.stereotype.Component;
 

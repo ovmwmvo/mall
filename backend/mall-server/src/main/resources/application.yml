@@ -10,6 +10,26 @@ server:
 spring:
   application:
     name: mall-pro-learn
+  # 第 11 期：配置中心。optional: 前缀保证 Nacos 挂了服务仍能起（降级到本地占位符）。
+  # 引导配置（server-addr/账号/namespace）必须留在本地—— chicken-and-egg：
+  # 不知道 Nacos 在哪就没法去 Nacos 取配置。
+  config:
+    import: optional:nacos:${spring.application.name}.yaml
+  cloud:
+    nacos:
+      # Nacos 3.x 鉴权已开（第 11 期）：客户端必须带账号密码
+      username: ${NACOS_USER:nacos}
+      # 无默认值：Nacos 已开鉴权，密码必须由环境变量注入（缺变量即启动失败，fail-fast）
+      password: ${NACOS_PASSWORD:}
+      server-addr: ${NACOS_ADDR:127.0.0.1:8848}
+      discovery:
+        # 注册到 dev 命名空间，与配置中心一致
+        namespace: ${NACOS_NAMESPACE:dev}
+        group: DEFAULT_GROUP
+      config:
+        namespace: ${NACOS_NAMESPACE:dev}
+        group: DEFAULT_GROUP
+        file-extension: yaml
   datasource:                    # 数据库连接四要素
     # allowPublicKeyRetrieval=true 是 MySQL 8 账号密码连接必需的，否则报公钥检索被拒
     url: ${MALL_DB_URL:jdbc:mysql://localhost:3306/mall_pro_learn?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true}
@@ -19,6 +39,8 @@ spring:
     #   system  MALL_DB_USER=mall_system
     # 账号授权脚本见 db/migration/service-accounts.sql
     username: ${MALL_DB_USER:root}
+    # 第 11 期：密钥集中在 Nacos（dataId=mall-pro-learn.yaml，与 spring.application.name 一致）管理；
+    # 本地保留开发默认值兜底。⚠️ dataId 写错（如 mall-server.yaml）不会报错，只会静默加载空配置。
     password: ${MALL_DB_PASSWORD:123456}
     driver-class-name: com.mysql.cj.jdbc.Driver
   data:
@@ -48,8 +70,8 @@ mybatis-plus:
 # ============================================================
 mall:
   jwt:
-    # HS256 算法要求密钥至少 32 字符，否则 JwtUtil 构造密钥时会报错
-    secret: mall-pro-learn-secret-key-for-jwt-token-must-be-at-least-32-chars
+    # 第 11 期：明文已迁到 Nacos；HS256 要求至少 32 字符，兜底值也满足长度
+    secret: ${MALL_JWT_SECRET:mall-pro-learn-secret-key-for-jwt-token-must-be-at-least-32-chars}
     expiration-ms: 86400000   # 24 小时（毫秒）
   tenant:
     enabled: true             # 多租户总开关
@@ -57,6 +79,7 @@ mall:
   # 留空则所有带 X-Mall-* 头的请求一律 403（最安全）；拆进程时所有服务配同一个值。
   # 生产环境务必用环境变量 MALL_INTERNAL_TOKEN 覆盖，别把密钥写进配置文件。
   internal:
+    # 第 11 期：明文已迁到 Nacos；本地只留兜底，且故意用无效值（Nacos 挂了则内部调用 403，fail-safe）
     token: ${MALL_INTERNAL_TOKEN:learn-dev-internal-token-change-me}
     tokens: ${MALL_INTERNAL_TOKENS:}   # 平滑轮换：新旧令牌逗号分隔，旧值暂留于此
   seckill:

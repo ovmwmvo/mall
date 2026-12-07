@@ -1,8 +1,7 @@
-package com.mallpro.mapper;
+package com.mallpro.mapper.system;
 
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.mallpro.entity.SysRole;
-import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Select;
 
 import java.util.List;
@@ -25,7 +24,6 @@ import java.util.List;
  * 这边查完整角色对象（要 id 做分配菜单用）。
  */
 // TODO: 定义 SysRoleMapper
-@Mapper
 public interface SysRoleMapper extends BaseMapper<SysRole> {
     @Select("SELECT r.* FROM sys_role r " +
             "JOIN sys_user_role ur ON r.id = ur.role_id AND r.tenant_id = ur.tenant_id " +

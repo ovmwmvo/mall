@@ -55,7 +55,8 @@ import java.util.Map;
 public class AppController {
     private final CmdRegistry registry;
     private final ApplicationEventPublisher publisher;
-    private final SystemGateway systemGateway;   // 第 10 期：system 域命令转发到 8090
+    // 第 11 期：SystemGateway 已下线。Gateway（48080）按 serviceCode 前缀
+    // 直接用 lb:// 路由到 system-server，主服务不再承担二跳转发职责。
 
     /**
      * C 端业主可访问的 serviceCode 白名单。
@@ -72,11 +73,9 @@ public class AppController {
             "address:add", "address:list", "address:detail", "address:update",
             "address:delete", "address:setDefault",
             "seckill:activity", "seckill:do");
-    public AppController(CmdRegistry registry, ApplicationEventPublisher publisher,
-                         SystemGateway systemGateway) {
+    public AppController(CmdRegistry registry, ApplicationEventPublisher publisher) {
         this.registry = registry;
         this.publisher = publisher;
-        this.systemGateway = systemGateway;
     }
 
     @GetMapping("/app/{serviceCode}")
@@ -95,19 +94,10 @@ public class AppController {
                          Map<String,String>params,HttpServletRequest request){
         long start = System.currentTimeMillis();
         try {
-            // 【第 10 期 · 进程边界】system 域命令不在本进程执行，转发到 system-server。
-            // 先记一条 source=proxy 的审计，system-server 执行时会再记一条 source=local，
-            // 两条构成完整调用链（不是重复日志）。
-            if (SystemGateway.shouldForward(serviceCode)) {
-                publisher.publishEvent(new RequestEvent(this, serviceCode,
-                        com.mallpro.common.AuditMaskUtil.mask(params), start,
-                        UserContext.get() == null ? null : UserContext.get().getTenantId(),
-                        UserContext.get() == null ? null : UserContext.get().getUserId(),
-                        UserContext.get() == null ? null : UserContext.get().getUsername())
-                        .asProxy());
-                return systemGateway.forward(serviceCode, params);
-            }
-
+            // 第 11 期：system 域命令不再在这里二跳转发——Gateway（48080）按
+            // serviceCode 前缀直接 lb:// 到 system-server。本进程只处理业务域命令；
+            // 若有人绕过 Gateway 直连 8089 请求 system:*，这里会 404（本进程没这个 Cmd），
+            // 而不是悄悄转发——让"绕路"显式失败，比隐式代理更安全。
             Cmd cmd = registry.find(serviceCode);
             if (cmd == null)throw new BizException(404,"不认识这个命令："+serviceCode);
 

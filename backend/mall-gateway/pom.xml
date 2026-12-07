@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  【第 11 期 · 统一入口】mall-gateway
+
+  职责：前端只认 Gateway 一个地址（48080），由它按 serviceCode 把请求
+  路由到注册在 Nacos 上的 mall-server / mall-system-server。
+
+  注意依赖组合（这是 WebFlux 网关，不是普通 MVC 服务）：
+    - spring-cloud-starter-gateway：Spring Cloud 2023.0.1 对应 Gateway 4.1.2，
+      这个版本只能用老坐标（新版 spring-cloud-starter-gateway-server-webflux
+      是 Gateway 4.3 / Spring Cloud 2025 才引入的，BOM 里没有它）
+    - spring-cloud-starter-loadbalancer：让 lb://mall-system-server 能按服务名解析
+    - nacos-discovery：网关自己也注册进 Nacos（可在控制台看到它）
+  ⚠️ 不要引入 spring-boot-starter-web，WebFlux 与 MVC 的 servlet 栈冲突。
+-->
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>com.mallpro</groupId>
+        <artifactId>mall-pro-learn</artifactId>
+        <version>0.0.1</version>
+        <relativePath>../pom.xml</relativePath>
+    </parent>
+
+    <artifactId>mall-gateway</artifactId>
+    <name>mall-gateway</name>
+    <description>第 11 期：统一入口，按 serviceCode 路由到 Nacos 注册的服务</description>
+
+    <dependencies>
+        <dependency>
+            <groupId>org.springframework.cloud</groupId>
+            <artifactId>spring-cloud-starter-gateway</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.cloud</groupId>
+            <artifactId>spring-cloud-starter-loadbalancer</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.alibaba.cloud</groupId>
+            <artifactId>spring-cloud-starter-alibaba-nacos-discovery</artifactId>
+        </dependency>
+        <!-- 第 11 期：配置中心（密钥从本地 yml 迁到 Nacos） -->
+        <dependency>
+            <groupId>com.alibaba.cloud</groupId>
+            <artifactId>spring-cloud-starter-alibaba-nacos-config</artifactId>
+        </dependency>
+        <!-- 暴露 /actuator/health 与 /actuator/gateway/routes，方便验证路由是否真的加载 -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-actuator</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.projectlombok</groupId>
+            <artifactId>lombok</artifactId>
+            <optional>true</optional>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-maven-plugin</artifactId>
+                <configuration>
+                    <excludes>
+                        <exclude>
+                            <groupId>org.projectlombok</groupId>
+                            <artifactId>lombok</artifactId>
+                        </exclude>
+                    </excludes>
+                </configuration>
+            </plugin>
+        </plugins>
+    </build>
+</project>

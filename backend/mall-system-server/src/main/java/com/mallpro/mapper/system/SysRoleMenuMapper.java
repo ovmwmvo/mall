@@ -1,8 +1,7 @@
-package com.mallpro.mapper;
+package com.mallpro.mapper.system;
 
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.mallpro.entity.SysRoleMenu;
-import org.apache.ibatis.annotations.Mapper;
 
 /**
  * 【C2 · 角色-菜单关联 Mapper】
@@ -14,6 +13,5 @@ import org.apache.ibatis.annotations.Mapper;
  *   都是 BaseMapper 白送的。
  */
 // TODO: 定义 SysRoleMenuMapper
-@Mapper
 public interface SysRoleMenuMapper extends BaseMapper<SysRoleMenu> {
 }

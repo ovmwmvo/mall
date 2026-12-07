@@ -2,7 +2,7 @@ package com.mallpro.cmd.tenant;
 
 import com.mallpro.common.BizException;
 import com.mallpro.entity.SysTenant;
-import com.mallpro.mapper.SysTenantMapper;
+import com.mallpro.mapper.shared.SysTenantMapper;
 import com.mallpro.security.LoginUser;
 import com.mallpro.security.UserContext;
 import com.mallpro.tenant.TenantContext;
@@ -12,6 +12,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.beans.factory.annotation.Qualifier;
 
 import java.util.List;
 import java.util.Map;
@@ -33,7 +34,7 @@ class TenantAdminCmdTest {
     @Autowired private TenantEnableCmd enableCmd;
     @Autowired private TenantDisableCmd disableCmd;
     @Autowired private SysTenantMapper mapper;
-    @Autowired private JdbcTemplate jdbcTemplate;
+    @Autowired @Qualifier("sharedJdbcTemplate") private JdbcTemplate jdbcTemplate;
 
     private Long createdId;
 

@@ -6,7 +6,7 @@ import com.mallpro.cmd.MiniCmd;
 import com.mallpro.common.BizException;
 import com.mallpro.common.ServiceCodes;
 import com.mallpro.entity.SysMenu;
-import com.mallpro.mapper.SysMenuMapper;
+import com.mallpro.mapper.system.SysMenuMapper;
 import org.springframework.stereotype.Component;
 
 import java.util.Date;

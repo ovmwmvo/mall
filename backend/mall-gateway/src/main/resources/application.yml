@@ -1,0 +1,55 @@
+# ============================================================
+# 第 11 期 · 统一入口（WebFlux 网关）
+# 端口 48080：避开 8080(Burp) / 18080(Nacos 控制台) / 8089 / 8090 / 5174
+# ============================================================
+server:
+  port: 48080
+
+spring:
+  application:
+    name: mall-gateway
+  # 第 11 期：配置中心（同另外两个服务）
+  config:
+    import: optional:nacos:${spring.application.name}.yaml
+  cloud:
+    nacos:
+      username: ${NACOS_USER:nacos}
+      # 无默认值：Nacos 已开鉴权，密码必须由环境变量注入（缺变量即启动失败，fail-fast）
+      password: ${NACOS_PASSWORD:}
+      server-addr: ${NACOS_ADDR:127.0.0.1:8848}
+      discovery:
+        namespace: ${NACOS_NAMESPACE:dev}
+        group: DEFAULT_GROUP
+      config:
+        namespace: ${NACOS_NAMESPACE:dev}
+        group: DEFAULT_GROUP
+        file-extension: yaml
+    gateway:
+      actuator:
+        verbose:
+          enabled: true   # Gateway 4.1.x 的 /actuator/gateway/** 默认关闭，需显式打开
+      # 配置层级随版本变：Gateway 4.1.2（本项目的 Spring Cloud 2023.0.1）用 gateway.routes；
+      # Gateway 4.3+（Spring Cloud 2025，yudao 新栈）才改成 gateway.server.webflux.routes。
+      # 抄 yudao 配置时这里最容易踩坑——层级写错不报错，但路由静默失效。
+      routes:
+        # ---- 路由 1：system 域 → mall-system-server ----
+        # 匹配 /app/system:xxx、/app/tenant:xxx、/app/audit:xxx
+        # 以及三个精确码（auth.login / auth.whoami 查 sys_user；echo 是跨进程验证专用）
+        # 注意 serviceCode 里的冒号在 URL 路径中是合法字符，*: 通配单段内剩余部分
+        - id: system-domain
+          uri: lb://mall-system-server
+          predicates:
+            - Path=/app/system:*,/app/tenant:*,/app/audit:*,/app/auth.login,/app/auth.whoami,/app/system.context.echo
+        # ---- 路由 2：其余全部 → 主服务 ----
+        # lb:// 后面的服务名必须和对方 spring.application.name 完全一致：
+        # mall-server 注册的名字是 mall-pro-learn（不是 mall-server！）
+        - id: business-domain
+          uri: lb://mall-pro-learn
+          predicates:
+            - Path=/app/**
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,gateway

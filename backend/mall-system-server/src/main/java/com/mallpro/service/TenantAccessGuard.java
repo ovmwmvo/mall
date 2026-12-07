@@ -2,7 +2,7 @@ package com.mallpro.service;
 
 import com.mallpro.common.BizException;
 import com.mallpro.entity.SysTenant;
-import com.mallpro.mapper.SysTenantMapper;
+import com.mallpro.mapper.shared.SysTenantMapper;
 import org.springframework.stereotype.Component;
 
 import java.util.concurrent.ConcurrentHashMap;

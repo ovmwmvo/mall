@@ -8,7 +8,7 @@ import com.mallpro.common.PageResult;
 import com.mallpro.common.PageResultUtil;
 import com.mallpro.common.ServiceCodes;
 import com.mallpro.entity.SysAuditLog;
-import com.mallpro.mapper.AuditLogMapper;
+import com.mallpro.mapper.shared.AuditLogMapper;
 import org.springframework.stereotype.Component;
 
 import java.time.LocalDate;

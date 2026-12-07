@@ -31,18 +31,41 @@
         <module>mall-api</module>
         <module>mall-server</module>
         <module>mall-system-server</module>
+        <module>mall-gateway</module>
     </modules>
 
     <properties>
         <java.version>21</java.version>
         <mybatis-plus.version>3.5.7</mybatis-plus.version>
         <jjwt.version>0.12.5</jjwt.version>
+        <!-- 第 11 期：Spring Cloud 版本仲裁。
+             Boot 3.2.5 → Spring Cloud 2023.0.1 → Alibaba 2023.0.1.0
+             （官方文档：该版对应 Boot 3.2.4 / Nacos client 2.3.2，3.2.x 内兼容） -->
+        <spring-cloud.version>2023.0.1</spring-cloud.version>
+        <spring-cloud-alibaba.version>2023.0.1.0</spring-cloud-alibaba.version>
     </properties>
 
     <!-- 版本仲裁：只声明版本不引入依赖（子模块引入时才真正拉包）。
          覆盖 MP 传递的旧版 mybatis-spring，否则和 Spring 6.1 不兼容。 -->
     <dependencyManagement>
         <dependencies>
+            <!-- BOM：import 进来后，子模块写 starter 不用带 version。
+                 注意顺序：Cloud BOM 在前，Alibaba BOM 在后（后者依赖前者的仲裁） -->
+            <dependency>
+                <groupId>org.springframework.cloud</groupId>
+                <artifactId>spring-cloud-dependencies</artifactId>
+                <version>${spring-cloud.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+            <dependency>
+                <groupId>com.alibaba.cloud</groupId>
+                <artifactId>spring-cloud-alibaba-dependencies</artifactId>
+                <version>${spring-cloud-alibaba.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+
             <dependency>
                 <groupId>org.mybatis</groupId>
                 <artifactId>mybatis-spring</artifactId>

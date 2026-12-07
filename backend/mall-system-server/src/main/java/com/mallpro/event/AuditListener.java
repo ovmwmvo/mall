@@ -1,7 +1,7 @@
 package com.mallpro.event;
 
 import com.mallpro.entity.SysAuditLog;
-import com.mallpro.mapper.AuditLogMapper;
+import com.mallpro.mapper.shared.AuditLogMapper;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.event.EventListener;
 import org.springframework.scheduling.annotation.Async;

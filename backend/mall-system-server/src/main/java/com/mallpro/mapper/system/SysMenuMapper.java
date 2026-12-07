@@ -1,8 +1,7 @@
-package com.mallpro.mapper;
+package com.mallpro.mapper.system;
 
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.mallpro.entity.SysMenu;
-import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Select;
 
 import java.util.List;
@@ -27,7 +26,6 @@ import java.util.List;
  * 加 @Mapper + extends BaseMapper<SysMenu>。
  */
 // TODO: 定义 SysMenuMapper
-@Mapper
 public interface SysMenuMapper extends BaseMapper<SysMenu>{
     @Select("SELECT m.id FROM sys_menu m " +
             "JOIN sys_role_menu rm ON m.id = rm.menu_id " +

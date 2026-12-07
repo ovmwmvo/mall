@@ -2,7 +2,7 @@ package com.mallpro.cmd.system;
 
 import com.mallpro.common.BizException;
 import com.mallpro.entity.SysMenu;
-import com.mallpro.mapper.SysMenuMapper;
+import com.mallpro.mapper.system.SysMenuMapper;
 import com.mallpro.security.LoginUser;
 import com.mallpro.security.UserContext;
 import com.mallpro.tenant.TenantContext;
@@ -33,7 +33,10 @@ class MenuCrudCmdTest {
 
     private Long parentId;
     private Long childId;
-    private static final String PERM = "test:menu:" + System.currentTimeMillis();
+    // 第 11 期修正：原来是 static 常量，两个测试方法共用同一个权限码，
+    // 后跑的那个会撞"权限码已被使用"（前者的逻辑删除行有时没被 teardown 清掉）。
+    // 改成实例字段，每个测试方法 JVM 创建新实例时各自生成，天然隔离。
+    private final String PERM = "test:menu:" + System.nanoTime();
 
     @BeforeEach
     void setUp() {

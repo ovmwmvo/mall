@@ -1,0 +1,13 @@
+# 第 11 期 · system-server 敏感配置（Nacos dev 命名空间）
+spring:
+  datasource:
+    system:
+      password: 123456
+    shared:
+      password: 123456
+
+mall:
+  jwt:
+    secret: mall-pro-learn-secret-key-for-jwt-token-must-be-at-least-32-chars
+  internal:
+    token: learn-dev-internal-token-change-me

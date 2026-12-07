@@ -12,6 +12,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.beans.factory.annotation.Qualifier;
 
 import java.util.List;
 import java.util.Map;
@@ -34,7 +35,7 @@ class TenantDisableLoginTest {
     @Autowired private TenantEnableCmd enableCmd;
     @Autowired private LoginCmd loginCmd;
     @Autowired private TenantAccessGuard guard;
-    @Autowired private JdbcTemplate jdbc;
+    @Autowired @Qualifier("sharedJdbcTemplate") private JdbcTemplate jdbc;
 
     @BeforeEach
     void setUp() { loginAsPlatformAdmin(); }

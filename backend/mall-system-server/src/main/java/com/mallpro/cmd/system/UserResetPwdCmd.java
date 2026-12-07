@@ -4,7 +4,7 @@ import com.mallpro.cmd.BaseCmd;
 import com.mallpro.cmd.MiniCmd;
 import com.mallpro.common.ServiceCodes;
 import com.mallpro.entity.SysUser;
-import com.mallpro.mapper.SysUserMapper;
+import com.mallpro.mapper.system.SysUserMapper;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Component;
 

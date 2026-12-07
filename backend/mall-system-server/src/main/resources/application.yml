@@ -1,6 +1,7 @@
 # ============================================================
-# system-server 独立进程配置（第 10 期）
-# 端口 8090，数据库账号 mall_system（sys_* 全权限，业务表零权限）
+# system-server 独立进程配置（第 10 期 / 第 11 期真分库）
+# 端口 8090，数据库账号 mall_system
+# 第 11 期：两个物理库——独占表在 mall_system_learn，共享表在 mall_pro_learn
 # ============================================================
 server:
   port: 8090
@@ -8,11 +9,36 @@ server:
 spring:
   application:
     name: mall-system-server
+  # 第 11 期：配置中心（同主服务，optional: 保证 Nacos 挂了也能起）
+  config:
+    import: optional:nacos:${spring.application.name}.yaml
+  # 第 11 期：注册中心。8848 是 HTTP 端口，gRPC 9848 自动 +1000
+  cloud:
+    nacos:
+      username: ${NACOS_USER:nacos}
+      # 无默认值：Nacos 已开鉴权，密码必须由环境变量注入（缺变量即启动失败，fail-fast）
+      password: ${NACOS_PASSWORD:}
+      server-addr: ${NACOS_ADDR:127.0.0.1:8848}
+      discovery:
+        namespace: ${NACOS_NAMESPACE:dev}
+        group: DEFAULT_GROUP
+      config:
+        namespace: ${NACOS_NAMESPACE:dev}
+        group: DEFAULT_GROUP
+        file-extension: yaml
+  # 真分库：两个数据源，装配见 config/DataSourceConfig.java
+  # 注意这里不再有 spring.datasource.url——单数据源的自动装配会让双工厂失效
   datasource:
-    url: ${MALL_DB_URL:jdbc:mysql://localhost:3306/mall_pro_learn?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true}
-    username: ${MALL_DB_USER:root}          # 启动时注入 mall_system
-    password: ${MALL_DB_PASSWORD:123456}
-    driver-class-name: com.mysql.cj.jdbc.Driver
+    system:
+      url: ${MALL_SYSTEM_DB_URL:jdbc:mysql://localhost:3306/mall_system_learn?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true}
+      username: ${MALL_DB_USER:root}
+      password: ${MALL_DB_PASSWORD:123456}
+      driver-class-name: com.mysql.cj.jdbc.Driver
+    shared:
+      url: ${MALL_SHARED_DB_URL:jdbc:mysql://localhost:3306/mall_pro_learn?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true}
+      username: ${MALL_DB_USER:root}
+      password: ${MALL_DB_PASSWORD:123456}
+      driver-class-name: com.mysql.cj.jdbc.Driver
   data:
     redis:
       host: localhost

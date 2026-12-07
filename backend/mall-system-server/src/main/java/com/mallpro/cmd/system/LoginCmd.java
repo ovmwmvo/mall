@@ -5,7 +5,7 @@ import com.mallpro.cmd.MiniCmd;
 import com.mallpro.common.ServiceCodes;
 import com.mallpro.common.BizException;
 import com.mallpro.entity.SysUser;
-import com.mallpro.mapper.SysUserMapper;
+import com.mallpro.mapper.system.SysUserMapper;
 import com.mallpro.security.JwtUtil;
 import com.mallpro.service.TenantAccessGuard;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;

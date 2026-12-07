@@ -8,7 +8,7 @@ import com.mallpro.common.PageResult;
 import com.mallpro.common.PageResultUtil;
 import com.mallpro.common.ServiceCodes;
 import com.mallpro.entity.SysTenant;
-import com.mallpro.mapper.SysTenantMapper;
+import com.mallpro.mapper.shared.SysTenantMapper;
 import org.springframework.stereotype.Component;
 
 import java.util.Map;

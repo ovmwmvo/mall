@@ -33,6 +33,17 @@
             <artifactId>mall-api</artifactId>
         </dependency>
 
+        <!-- 第 11 期：服务注册到 Nacos。版本由父 pom 的 Alibaba BOM 仲裁，不写 version -->
+        <dependency>
+            <groupId>com.alibaba.cloud</groupId>
+            <artifactId>spring-cloud-starter-alibaba-nacos-discovery</artifactId>
+        </dependency>
+        <!-- 第 11 期：配置中心（密钥从本地 yml 迁到 Nacos） -->
+        <dependency>
+            <groupId>com.alibaba.cloud</groupId>
+            <artifactId>spring-cloud-starter-alibaba-nacos-config</artifactId>
+        </dependency>
+
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-web</artifactId>

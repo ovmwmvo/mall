@@ -7,8 +7,8 @@ import com.mallpro.common.BizException;
 import com.mallpro.common.ServiceCodes;
 import com.mallpro.entity.SysMenu;
 import com.mallpro.entity.SysRoleMenu;
-import com.mallpro.mapper.SysMenuMapper;
-import com.mallpro.mapper.SysRoleMenuMapper;
+import com.mallpro.mapper.system.SysMenuMapper;
+import com.mallpro.mapper.system.SysRoleMenuMapper;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 

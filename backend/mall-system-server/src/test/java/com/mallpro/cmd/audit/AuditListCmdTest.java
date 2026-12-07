@@ -5,13 +5,14 @@ import com.mallpro.security.LoginUser;
 import com.mallpro.security.UserContext;
 import com.mallpro.tenant.TenantContext;
 import com.mallpro.entity.SysAuditLog;
-import com.mallpro.mapper.AuditLogMapper;
+import com.mallpro.mapper.shared.AuditLogMapper;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.beans.factory.annotation.Qualifier;
 
 import java.util.List;
 import java.util.Map;
@@ -26,7 +27,7 @@ class AuditListCmdTest {
 
     @Autowired private AuditListCmd cmd;
     @Autowired private AuditLogMapper mapper;
-    @Autowired private JdbcTemplate jdbcTemplate;
+    @Autowired @Qualifier("sharedJdbcTemplate") private JdbcTemplate jdbcTemplate;
 
     private Long testLogId;
 

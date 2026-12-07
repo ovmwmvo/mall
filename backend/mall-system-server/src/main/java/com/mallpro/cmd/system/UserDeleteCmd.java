@@ -4,7 +4,7 @@ import com.mallpro.cmd.BaseCmd;
 import com.mallpro.cmd.MiniCmd;
 import com.mallpro.common.ServiceCodes;
 import com.mallpro.common.BizException;
-import com.mallpro.mapper.SysUserMapper;
+import com.mallpro.mapper.system.SysUserMapper;
 import com.mallpro.security.UserContext;
 import org.springframework.stereotype.Component;
 

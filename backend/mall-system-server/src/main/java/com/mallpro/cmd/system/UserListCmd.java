@@ -8,7 +8,7 @@ import com.mallpro.common.ServiceCodes;
 import com.mallpro.common.PageResult;
 import com.mallpro.common.PageResultUtil;
 import com.mallpro.entity.SysUser;
-import com.mallpro.mapper.SysUserMapper;
+import com.mallpro.mapper.system.SysUserMapper;
 import com.mallpro.tenant.TenantContext;
 import org.springframework.stereotype.Component;
 

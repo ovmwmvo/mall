@@ -1,10 +1,9 @@
-package com.mallpro.mapper;
+package com.mallpro.mapper.system;
 
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.mallpro.entity.SysUser;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.ibatis.annotations.Insert;
-import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Select;
 
 import java.util.List;
@@ -39,7 +38,6 @@ import java.util.List;
  * SQL 可以先照着写，重点是理解"用户-角色-菜单"的 RBAC 三表关系。
  */
 // TODO: 定义 SysUserMapper
-@Mapper
 public interface SysUserMapper extends BaseMapper<SysUser>{
 
     @Select("SELECT u.* FROM sys_user u "+

@@ -4,7 +4,7 @@ import com.mallpro.cmd.BaseCmd;
 import com.mallpro.cmd.MiniCmd;
 import com.mallpro.common.ServiceCodes;
 import com.mallpro.entity.SysRole;
-import com.mallpro.mapper.SysRoleMapper;
+import com.mallpro.mapper.system.SysRoleMapper;
 import com.mallpro.tenant.TenantContext;
 import org.springframework.stereotype.Component;
 
