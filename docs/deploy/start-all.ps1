@@ -30,6 +30,15 @@ Set-Location $root
 # 用 .NET API 而不是 Remove-Item Env:，避免某些桌面环境的安全钩子在变量不存在时报错
 [Environment]::SetEnvironmentVariable('SERVER__PORT', $null, 'Process')
 
+# 某些终端注入了 HTTPS_PROXY 与 https_proxy 两份同名变量（Windows 大小写不敏感），
+# Start-Process 复制环境块时会因重复键抛 "Item has already been added"。
+# 保留大写那份，清掉小写副本；不清代理本身。
+foreach ($v in 'http_proxy','https_proxy','all_proxy','no_proxy') {
+    if ([Environment]::GetEnvironmentVariable($v, 'Process')) {
+        [Environment]::SetEnvironmentVariable($v, $null, 'Process')
+    }
+}
+
 # 从 .env.local 读取 KEY=VALUE，不覆盖已有环境变量
 $envFile = Join-Path $root '.env.local'
 if (Test-Path $envFile) {
