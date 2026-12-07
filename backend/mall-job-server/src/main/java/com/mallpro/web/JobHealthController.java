@@ -1,6 +1,7 @@
 package com.mallpro.web;
 
 import com.mallpro.mq.SeckillOrderConsumer;
+import com.mallpro.mq.SeckillStreamRegistry;
 import com.mallpro.service.SeckillCompensateService;
 import com.mallpro.service.SeckillReconcileService;
 import lombok.extern.slf4j.Slf4j;
@@ -54,6 +55,7 @@ public class JobHealthController {
     private final StringRedisTemplate redisTemplate;
     private final DataSource dataSource;
     private final SeckillOrderConsumer consumer;
+    private final SeckillStreamRegistry streamRegistry;
     private final SeckillReconcileService reconcileService;
     private final SeckillCompensateService compensateService;
     private final String appName;
@@ -62,12 +64,14 @@ public class JobHealthController {
     public JobHealthController(StringRedisTemplate redisTemplate,
                                DataSource dataSource,
                                SeckillOrderConsumer consumer,
+                               SeckillStreamRegistry streamRegistry,
                                SeckillReconcileService reconcileService,
                                SeckillCompensateService compensateService,
                                @Value("${spring.application.name:mall-job-server}") String appName) {
         this.redisTemplate = redisTemplate;
         this.dataSource = dataSource;
         this.consumer = consumer;
+        this.streamRegistry = streamRegistry;
         this.reconcileService = reconcileService;
         this.compensateService = compensateService;
         this.appName = appName;
@@ -95,7 +99,11 @@ public class JobHealthController {
         Map<String, Object> consumerInfo = new LinkedHashMap<>();
         consumerInfo.put("name", consumer.getConsumerName());
         consumerInfo.put("acked", consumer.getAckedCount());
-        consumerInfo.put("leftInPending", consumer.getFailedCount());
+        // 两个数必须分开看，混用会误判：
+        //   gaveUp   本进程累计"重试 3 次仍失败、主动留在 Pending"的条数（单调递增）
+        //   pendingNow 此刻消费组 Pending 列表的真实长度（会随补偿认领/重放下降）
+        consumerInfo.put("gaveUp", consumer.getFailedCount());
+        consumerInfo.put("pendingNow", pendingCount());
         consumerInfo.put("lastMessageAt", formatTs(consumer.getLastMessageAt()));
         body.put("consumer", consumerInfo);
 
@@ -145,6 +153,24 @@ public class JobHealthController {
             result.put("error", e.getClass().getSimpleName() + ": " + e.getMessage());
         }
         return result;
+    }
+
+    /**
+     * 直接问 Redis 要消费组的 Pending 总数（XPENDING 汇总），而不是读进程内计数器。
+     *
+     * 为什么不能只靠计数器：计数器只知道自己"放弃过几条"，
+     * 不知道别处（补偿的 XCLAIM、别的副本）把消息处理掉没有。
+     * Pending 是不是真的在下降，只有 Redis 知道。
+     */
+    private Object pendingCount() {
+        try {
+            var summary = redisTemplate.opsForStream()
+                    .pending(streamRegistry.getStreamKey(), streamRegistry.getConsumerGroup());
+            return summary == null ? 0L : summary.getTotalPendingMessages();
+        } catch (Exception e) {
+            log.warn("健康检查：读取 Pending 失败：{}", e.getMessage());
+            return null;
+        }
     }
 
     private String formatTs(long epochMillis) {

@@ -166,8 +166,12 @@ Invoke-RestMethod http://localhost:8091/job/health | ConvertTo-Json -Depth 5
 | 字段 | 期望 | 说明 |
 |---|---|---|
 | `dependencies.redis/mysql.ok` | `true` | 现连一次，不是读缓存；任一为 false 返回 **503 DEGRADED** |
-| `consumer.acked` | 随抢购增长 | 真消费过消息；`leftInPending` 非 0 说明有消息连续失败留在 Pending |
+| `consumer.acked` | 随抢购增长 | 真消费过消息 |
+| `consumer.gaveUp` | 一般为 `0` | 本进程累计"重试 3 次仍失败、主动留在 Pending"的条数（单调递增，重启归零） |
+| `consumer.pendingNow` | 一般为 `0` | 此刻消费组 Pending 的真实长度（`XPENDING` 汇总）；非 0 且不下降说明积压在补偿里也没被消化 |
 | `reconcile.rounds` / `compensate.rounds` | 启动 60s/120s 后 ≥1 | 定时任务真在跑，不是"进程活着但什么都没干" |
+
+`gaveUp` 和 `pendingNow` 别混用：前者是进程内计数器，后者是问 Redis 要的实时值。
 
 刚启动没跑过第一轮时 `status=WARMING`（HTTP 仍 200），这是正常状态，不是故障。
 
