@@ -28,5 +28,8 @@ dump.rdb
 .DS_Store
 Thumbs.db
 
+# 本地凭据（启动脚本读取，绝不进仓库）
+.env.local
+
 # WorkBuddy 会话数据（本地协作缓存，不上传）
 .workbuddy/
