@@ -75,6 +75,20 @@ mall:
     expiration-ms: 86400000   # 24 小时（毫秒）
   tenant:
     enabled: true             # 多租户总开关
+  # ============================================================
+  # 第 12 期：后台负载（MQ 消费 + 对账 + 补偿）已搬到 mall-job-server（8091）。
+  # 下面两个开关默认 true，是为了让"单进程跑法"和既有集成测试保持原样；
+  # 四进程部署时 docs/deploy/start-all.ps1 会显式传：
+  #   --mall.mq.consumer.enabled=false --mall.job.local-scheduling=false
+  # 手动起 jar 时别忘了加这两行，否则会有两个进程同时消费、同时跑批。
+  # （同时消费本身不会重复建单——同组竞争消费；但定时任务没有这种协调机制，
+  #   两边都开会把对账/补偿各跑一遍，日志也会翻倍。）
+  # ============================================================
+  mq:
+    consumer:
+      enabled: true
+  job:
+    local-scheduling: true
   # 三架马车第一驾前置件：内部服务调用的共享密钥（ContextPropagationFilter 校验）
   # 留空则所有带 X-Mall-* 头的请求一律 403（最安全）；拆进程时所有服务配同一个值。
   # 生产环境务必用环境变量 MALL_INTERNAL_TOKEN 覆盖，别把密钥写进配置文件。

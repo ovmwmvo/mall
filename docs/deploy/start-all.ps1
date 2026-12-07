@@ -1,8 +1,13 @@
 # ============================================================
-# 三个服务一键启动（Windows PowerShell）
+# 四个服务一键启动（Windows PowerShell）
 #   mall-system-server  8090  system 域（sys_* 独占表）
+#   mall-job-server     8091  后台任务（MQ 消费 + 对账 + 补偿）
 #   mall-pro-learn      8089  业务域（商品/订单/秒杀/购物车等）
 #   mall-gateway        48080 统一入口，前端 Vite 代理指向它
+#
+# 第 12 期起，MQ 消费与定时任务归 job-server。业务进程启动时会被显式关掉这两个
+# 本地开关（--mall.mq.consumer.enabled=false --mall.job.local-scheduling=false），
+# 否则同一批消息会被两个进程各消费一半、定时任务也会各跑一遍。
 #
 # 凭据来源优先级：进程环境变量 > 项目根 .env.local > 报错退出
 # .env.local 已在 .gitignore 里，密码不会进仓库。
@@ -13,7 +18,7 @@
 #   2) 在项目根执行：powershell -File docs/deploy/start-all.ps1
 #   3) Nacos(8848/9848)、MySQL、Redis 需提前启动
 #
-# 回滚：健康启动后自动把三个 jar 存为 backups/jars/last-known-good。
+# 回滚：健康启动后自动把四个 jar 存为 backups/jars/last-known-good。
 #   新版本挂了就跑 rollback.ps1 一键回退；带 -AutoRollback 可让本脚本自动回退。
 # ============================================================
 param(
@@ -68,11 +73,14 @@ NACOS_PASSWORD 未设置。三个服务的 yml 已去掉默认值（fail-fast）
 $logDir = Join-Path $root 'logs'
 New-Item -ItemType Directory -Path $logDir -Force | Out-Null
 
-# 按顺序启动：system-server -> 业务服务 -> Gateway
+# 按顺序启动：system-server -> job-server -> 业务服务 -> Gateway
+# ExtraArgs 里的两项是第 12 期的关键：业务进程不再消费、不再跑批。
 $services = @(
-    @{ Name = 'mall-system-server'; Jar = 'backend/mall-system-server/target/mall-system-server-0.0.1.jar'; Port = 8090 },
-    @{ Name = 'mall-pro-learn';     Jar = 'backend/mall-server/target/mall-server-0.0.1.jar';             Port = 8089 },
-    @{ Name = 'mall-gateway';       Jar = 'backend/mall-gateway/target/mall-gateway-0.0.1.jar';           Port = 48080 }
+    @{ Name = 'mall-system-server'; Jar = 'backend/mall-system-server/target/mall-system-server-0.0.1.jar'; Port = 8090; ExtraArgs = @() },
+    @{ Name = 'mall-job-server';    Jar = 'backend/mall-job-server/target/mall-job-server-0.0.1.jar';       Port = 8091; ExtraArgs = @() },
+    @{ Name = 'mall-pro-learn';     Jar = 'backend/mall-server/target/mall-server-0.0.1.jar';               Port = 8089;
+       ExtraArgs = @('--mall.mq.consumer.enabled=false', '--mall.job.local-scheduling=false') },
+    @{ Name = 'mall-gateway';       Jar = 'backend/mall-gateway/target/mall-gateway-0.0.1.jar';             Port = 48080; ExtraArgs = @() }
 )
 
 $startedAny = $false
@@ -87,8 +95,9 @@ foreach ($svc in $services) {
         Write-Host "$($svc.Name) 端口 $($svc.Port) 已被占用，跳过"
         continue
     }
+    $argList = @("-Dserver.port=$($svc.Port)", '-jar', "`"$jarPath`"") + $svc.ExtraArgs
     $p = Start-Process -FilePath 'java' `
-        -ArgumentList @("-Dserver.port=$($svc.Port)", '-jar', "`"$jarPath`"") `
+        -ArgumentList $argList `
         -WorkingDirectory $root -PassThru -WindowStyle Hidden `
         -RedirectStandardOutput (Join-Path $logDir "$($svc.Name).out.log") `
         -RedirectStandardError (Join-Path $logDir "$($svc.Name).err.log")
@@ -101,6 +110,14 @@ function Test-Healthy {
     foreach ($svc in $services) {
         $listen = Get-NetTCPConnection -LocalPort $svc.Port -State Listen -ErrorAction SilentlyContinue
         if (-not $listen) { return $false }
+    }
+    # 第 12 期：任务进程要单独探一次。端口听着不代表它在干活——
+    # /job/health 在 Redis 或 MySQL 不通时返回 503，那种情况算不健康。
+    try {
+        $jobResp = Invoke-WebRequest 'http://localhost:8091/job/health' -UseBasicParsing -TimeoutSec 5 -ErrorAction Stop
+        if ($jobResp.StatusCode -ne 200) { return $false }
+    } catch {
+        return $false
     }
     # Gateway 的 /app/auth.whoami 未登录时返回 401，说明路由链活着；
     # 503 表示 Gateway 活着但后端没注册到 Nacos —— 不算健康。
@@ -144,9 +161,9 @@ if ($startedAny) {
     }
     if ($healthy) {
         if (-not $NoSnapshot) { Save-LastKnownGood }
-        Write-Host "健康检测通过：8090 / 8089 / 48080 均 LISTEN 且 Gateway 路由可用。"
+        Write-Host "健康检测通过：8089 / 8090 / 8091 / 48080 均 LISTEN，job 依赖正常，Gateway 路由可用。"
     } else {
-        Write-Warning "健康检测失败（60 秒内 Gateway 未就绪）。查看 logs/*.err.log 排查。"
+        Write-Warning "健康检测失败（60 秒内未就绪）。查看 logs/*.err.log 排查。"
         $snap = Join-Path $root 'backups/jars/last-known-good/manifest.json'
         if (Test-Path $snap) {
             Write-Warning "可一键回退：powershell -File docs/deploy/rollback.ps1"
@@ -161,7 +178,8 @@ if ($startedAny) {
         exit 1
     }
 } else {
-    Write-Host "三个端口都已监听，本次未启动新进程；跳过健康检测与快照。"
+    Write-Host "四个端口都已监听，本次未启动新进程；跳过健康检测与快照。"
 }
 
 Write-Host "前端 npm run dev 后由 Vite 代理到 48080。"
+Write-Host "任务进程自检：curl http://localhost:8091/job/health （看消费者 acked 与两处 lastRunAt）"

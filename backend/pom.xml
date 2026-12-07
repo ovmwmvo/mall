@@ -31,6 +31,7 @@
         <module>mall-api</module>
         <module>mall-server</module>
         <module>mall-system-server</module>
+        <module>mall-job-server</module>
         <module>mall-gateway</module>
     </modules>
 

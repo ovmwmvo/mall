@@ -1,0 +1,110 @@
+# ============================================================
+# mall-job-server · 后台任务进程（第 12 期）
+#
+# 三件事：Redis Stream 消费 → 60s 对账 → 120s 补偿。
+# 端口 8091 只为 /job/health 与 Nacos 注册，不承载任何业务请求。
+#
+# 与 mall-server 的关系：连同一个业务库、同一个 Redis Stream，
+# 但**不共享进程**。凡是 mall.seckill.* 下的数值，两边必须一致——
+# 不一致时最先坏掉的是对账口径（比如一边按 60s 扫、一边按 300s 扫，
+# 中间那 4 分钟里的差异会被互相判成"不平"）。
+# ============================================================
+server:
+  port: 8091
+
+spring:
+  application:
+    name: mall-job-server
+  # 第 11 期：配置中心沿用同一套机制。optional: 保证 Nacos 没建这个 dataId 也能起。
+  # 想让本进程也从 Nacos 取配置，就在 dev 命名空间建一个 mall-job-server.yaml，
+  # 里面的 key 与 mall-pro-learn.yaml 对齐（尤其 MALL_DB_PASSWORD / MALL_JWT_SECRET 无关，
+  # 但 mall.seckill.* 必须一致）。
+  config:
+    import: optional:nacos:${spring.application.name}.yaml
+  cloud:
+    nacos:
+      username: ${NACOS_USER:nacos}
+      # 无默认值：Nacos 已开鉴权，密码必须由环境变量注入（fail-fast）
+      password: ${NACOS_PASSWORD:}
+      server-addr: ${NACOS_ADDR:127.0.0.1:8848}
+      discovery:
+        namespace: ${NACOS_NAMESPACE:dev}
+        group: DEFAULT_GROUP
+      config:
+        namespace: ${NACOS_NAMESPACE:dev}
+        group: DEFAULT_GROUP
+        file-extension: yaml
+  datasource:
+    # 连业务库（与 mall-server 同一个库）。第 10 期给 mall_server / mall_system 分了账号，
+    # 任务进程复用业务账号即可——它写的表（trade_order）本来就归业务域。
+    # 若要做更细的隔离，可以再建一个只有 trade_order / seckill_activity 读写权的 mall_job 账号。
+    url: ${MALL_DB_URL:jdbc:mysql://localhost:3306/mall_pro_learn?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true}
+    username: ${MALL_DB_USER:root}
+    password: ${MALL_DB_PASSWORD:123456}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    # 跑批的连接池要小、要短：批处理抢的是在线请求的连接。
+    # 池子开大反而会在数据库层把业务请求挤掉，这是"隔离"最容易做错的一步。
+    hikari:
+      maximum-pool-size: 5
+      minimum-idle: 1
+      connection-timeout: 3000
+      idle-timeout: 60000
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      timeout: 3000ms
+  jackson:
+    time-zone: Asia/Shanghai
+    date-format: yyyy-MM-dd HH:mm:ss
+
+mybatis-plus:
+  configuration:
+    # 跑批的 SQL 量大且重复，生产环境务必换成 slf4j + 独立级别，
+    # 这里保留 stdout 是为了练习时能直接看到对账扫了哪几条语句。
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+    map-underscore-to-camel-case: true
+  global-config:
+    db-config:
+      id-type: auto
+      logic-delete-field: deleted
+      logic-delete-value: 1
+      logic-not-delete-value: 0
+
+mall:
+  # 消费者实例名。留空则自动用"主机名-PID"，同一台机器上起两个副本也不会撞名。
+  # Pending 是按消费者名记账的，撞名会导致重启后 Pending 归属错乱。
+  mq:
+    consumer-name: ${MALL_MQ_CONSUMER_NAME:}
+  seckill:
+    mq:
+      # ⚠️ 与 mall-server 的 application.yml 必须逐字一致：
+      # 这是跨进程契约，改了这边不改那边 = 两个进程看两个不同的流。
+      stream-key: seckill:order:stream
+      consumer-group: seckill-order-group
+    reconcile:
+      interval-ms: 60000
+      # 启动先等 60s：给消费者先吃掉积压，否则第一轮必然把"还没消费到的消息"误判成少卖
+      initial-delay-ms: 60000
+    compensate:
+      interval-ms: 120000
+      initial-delay-ms: 120000
+      claim-min-idle-ms: 60000
+      max-deliveries: 5
+      max-duration-ms: 30000
+      per-order-timeout-ms: 5000
+      max-retry: 2
+      retry-backoff-ms: 200
+      pool:
+        core-size: 4
+        max-size: 8
+        queue-capacity: 100
+      circuit:
+        failure-threshold: 3
+        cooldown-ms: 10000
+        half-open-probes: 1
+
+logging:
+  level:
+    root: INFO
+    com.mallpro: INFO

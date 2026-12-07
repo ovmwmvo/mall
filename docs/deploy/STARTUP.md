@@ -9,25 +9,33 @@
 ```
 浏览器 -> Vite(5174) --/app--> Gateway(48080) --lb://--> mall-system-server(8090)  system 域
                                               \--lb://--> mall-pro-learn(8089)       业务域
-                                                              |
-Nacos(8848 HTTP / 9848 gRPC)  <-- 三个服务注册 + 配置中心     |
+
+                     mall-job-server(8091)  后台任务域（不接业务请求）
+                       |-- Redis Stream 消费（抢购消息 -> trade_order）
+                       |-- 60s 对账  /  120s 补偿 + Pending 认领
+
+Nacos(8848 HTTP / 9848 gRPC)  <-- 四个服务注册 + 配置中心     |
 MySQL(3306)  mall_pro_learn(业务+共享表) / mall_system_learn(sys_* 独占表)
-Redis(6379)  登录锁定 / 限流 / JWT 黑名单 / 秒杀守卫
+Redis(6379)  登录锁定 / 限流 / JWT 黑名单 / 秒杀守卫 / 抢购消息 Stream
 ```
 
 | 服务 | 端口 | 说明 |
 |---|---|---|
 | MySQL | 3306 | 两个库，分账号（`mall_server` / `mall_system`） |
-| Redis | 6379 | 登录锁定、限流、令牌黑名单 |
+| Redis | 6379 | 登录锁定、限流、令牌黑名单、秒杀 Stream |
 | Nacos | 8848 / 9848 | 注册中心 + 配置中心（已开鉴权） |
 | mall-system-server | 8090 | system/tenant/audit/auth.login 等 |
-| mall-pro-learn | 8089 | 商品/订单/购物车/秒杀等 |
+| mall-job-server | 8091 | **第 12 期**：MQ 消费 + 对账 + 补偿，只有 `/job/health` |
+| mall-pro-learn | 8089 | 商品/订单/购物车/秒杀等（**已关闭本地消费与定时任务**） |
 | mall-gateway | 48080 | 统一入口，按 serviceCode 前缀分流 |
 | Vite | 5174 | 前端 dev server，代理 `/app` 到 48080 |
 
+> 为什么任务进程要单独一个端口：Nacos 注册需要一个端口，运维也需要一个地方问
+> "你还活着吗、消费了多少条"。它不接任何 `/app` 业务命令。
+
 ## 2. 凭据：NACOS_PASSWORD
 
-三个服务的 yml 里都是 `${NACOS_PASSWORD:}` **无默认值**，缺变量即 fail-fast（第 11 期有意去掉弱默认）。三种注入方式，任选其一：
+四个服务的 yml 里都是 `${NACOS_PASSWORD:}` **无默认值**，缺变量即 fail-fast（第 11 期有意去掉弱默认）。三种注入方式，任选其一：
 
 | 方式 | 命令 | 生效范围 |
 |---|---|---|
@@ -73,7 +81,7 @@ cd D:\file_java\mall-pro-learn\backend
 mvn -q -DskipTests package
 ```
 
-### 3.3 三个服务一键启动
+### 3.3 四个服务一键启动
 
 **重开终端后**（否则方式 A 的 `NACOS_PASSWORD` 不可见）：
 
@@ -84,11 +92,16 @@ powershell -File docs/deploy/start-all.ps1
 
 脚本行为：
 
-- 按顺序起 `mall-system-server(8090)` → `mall-pro-learn(8089)` → `mall-gateway(48080)`
+- 按顺序起 `mall-system-server(8090)` → `mall-job-server(8091)` → `mall-pro-learn(8089)` → `mall-gateway(48080)`
+- **业务进程带两个关闭开关**：`--mall.mq.consumer.enabled=false --mall.job.local-scheduling=false`。
+  不加这两项，两个进程会同时消费、同时跑批（消费不会重复建单，但定时任务会各跑一遍）
 - 端口已被占用就跳过，不会重复起
 - 清掉 `SERVER__PORT` 这种会覆盖 `server.port` 的注入变量
 - 日志写到项目根 `logs/<服务名>.out.log` / `.err.log`（`*.log` 已 gitignore）
 - 缺 `NACOS_PASSWORD` 时明确报错退出，不静默用弱口令
+
+> 只想单进程调试（不开 job-server）时，把 8089 的启动参数去掉即可回到第 11 期的行为——
+> 两个开关默认都是 `true`，业务进程会自己消费、自己跑批。
 
 ### 3.4 前端
 
@@ -101,7 +114,7 @@ npm run dev          # 5174，Vite 代理 /app -> 48080
 
 ## 4. 验证
 
-### 4.1 Nacos 注册（三个实例 healthy）
+### 4.1 Nacos 注册（四个实例 healthy）
 
 Nacos 3.2.4 的登录接口要带 `serverIdentity` 头（值在 `D:\nacos-server\nacos324\conf\application.properties` 的 `nacos.core.auth.server.identity.value`），或从控制台登录：
 
@@ -112,7 +125,7 @@ Start-Process "http://127.0.0.1:8848/nacos"   # 账号 nacos / 本地管理员�
 # 方式二：v3 client API（用 v1 登录接口，无需 serverIdentity 头）
 $tok = (Invoke-RestMethod -Method Post "http://127.0.0.1:8848/nacos/v1/auth/users/login" `
   -Body @{ username='nacos'; password=$env:NACOS_PASSWORD }).accessToken
-foreach ($svc in 'mall-system-server','mall-pro-learn','mall-gateway') {
+foreach ($svc in 'mall-system-server','mall-job-server','mall-pro-learn','mall-gateway') {
   $r = Invoke-RestMethod "http://127.0.0.1:8848/nacos/v3/client/ns/instance/list?serviceName=$svc&groupName=DEFAULT_GROUP&namespaceId=dev&accessToken=$tok"
   "$svc : instances=$($r.hosts.Count) healthy=$(($r.hosts | Where-Object healthy).Count)"
 }
@@ -136,21 +149,49 @@ foreach ($code in 'auth.whoami','goods.list','system:user:list','tenant:list',
 }
 ```
 
-全 200 即三进程 + Gateway 分流 + 分库都通。
+全 200 即四进程 + Gateway 分流 + 分库都通。
 
 ### 4.3 故障隔离（可选）
 
 停掉 8090 的进程后：`goods.list` 仍 200、`system:user:list` 变 500，Nacos 会摘除实例；重启后自动恢复注册。
 
+### 4.4 任务进程自检（第 12 期）
+
+```powershell
+Invoke-RestMethod http://localhost:8091/job/health | ConvertTo-Json -Depth 5
+```
+
+三个字段是"活着的证据"，缺一不可：
+
+| 字段 | 期望 | 说明 |
+|---|---|---|
+| `dependencies.redis/mysql.ok` | `true` | 现连一次，不是读缓存；任一为 false 返回 **503 DEGRADED** |
+| `consumer.acked` | 随抢购增长 | 真消费过消息；`leftInPending` 非 0 说明有消息连续失败留在 Pending |
+| `reconcile.rounds` / `compensate.rounds` | 启动 60s/120s 后 ≥1 | 定时任务真在跑，不是"进程活着但什么都没干" |
+
+刚启动没跑过第一轮时 `status=WARMING`（HTTP 仍 200），这是正常状态，不是故障。
+
+业务进程侧的反向验证——启动日志里应有一行：
+
+```
+WARN ... SeckillOrderConsumer : 本进程不启动 Stream 消费（mall.mq.consumer.enabled=false），消费由 mall-job-server 承担
+```
+
+**隔离实测**（本次验收做法）：停掉 8091 → 经 Gateway 抢购一次（返回 QUEUED，消息堆在 Stream）→ 重启 8091 →
+约 1 秒内 `acked` +1 且订单落库。说明消费能力与业务进程彻底解耦，业务发版不再影响落单。
+
 ## 5. 一键回滚（服务版本）
 
-> 范围：**只回退三个服务的 jar**，不动数据库、不动 Nacos 配置。数据库恢复走 `restore.sh`，配置恢复靠 git。
+> 范围：**只回退四个服务的 jar**，不动数据库、不动 Nacos 配置。数据库恢复走 `restore.sh`，配置恢复靠 git。
 
 ### 5.1 机制
 
-`start-all.ps1` 健康检测通过后，自动把当前三个 jar 复制到
-`backups/jars/last-known-good/`，并写 `manifest.json`（时间、git commit、三个 jar 的 SHA256）。
+`start-all.ps1` 健康检测通过后，自动把当前四个 jar 复制到
+`backups/jars/last-known-good/`，并写 `manifest.json`（时间、git commit、四个 jar 的 SHA256）。
 所以"上一个能跑的版本"总是有快照的——前提是成功启动过至少一次。
+
+> 第 12 期之前的旧快照只有三个 jar，回滚脚本会明确报 `mall-job-server.jar 缺失` 并中止。
+> 那种快照不能用于四进程拓扑，先完整启动一次刷新快照即可。
 
 ### 5.2 手动回滚
 
@@ -160,7 +201,7 @@ cd D:\file_java\mall-pro-learn
 # 先看快照信息（只读，不改任何东西）
 powershell -File docs/deploy/rollback.ps1 -List
 
-# 一键回滚：停三服务 -> 留当前 jar 现场 -> 恢复快照 -> 校验 SHA256 -> 重启
+# 一键回滚：停四服务（倒序）-> 留当前 jar 现场 -> 恢复快照 -> 校验 SHA256 -> 重启
 powershell -File docs/deploy/rollback.ps1            # 交互确认，输入 yes
 powershell -File docs/deploy/rollback.ps1 -Force     # 跳过确认（自动化场景）
 ```

@@ -3,6 +3,7 @@ package com.mallpro.mq;
 import com.mallpro.service.SeckillOrderCreationService;
 import jakarta.annotation.PostConstruct;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.data.redis.connection.stream.Consumer;
 import org.springframework.data.redis.connection.stream.MapRecord;
@@ -41,6 +42,10 @@ public class SeckillOrderConsumer {
     private final StreamMessageListenerContainer<String, MapRecord<String, String, String>> container;
     private final SeckillMqProducer producer;
 
+    /** 第 12 期开关：默认 true（单进程跑法不变），四进程部署时由启动脚本置 false。 */
+    @Value("${mall.mq.consumer.enabled:true}")
+    private boolean consumerEnabled = true;
+
     public SeckillOrderConsumer(StringRedisTemplate redisTemplate,
                                 SeckillOrderCreationService creationService,
                                 StreamMessageListenerContainer<String, MapRecord<String, String, String>> container,
@@ -53,6 +58,17 @@ public class SeckillOrderConsumer {
 
     @PostConstruct
     public void register() {
+        // 【第 12 期】消费已搬到 mall-job-server（8091）。四进程部署时由启动脚本传
+        // --mall.mq.consumer.enabled=false 关掉本地消费；默认 true 是为了保持
+        // "单进程跑法"和既有集成测试（SeckillOrderConsumerTest）仍然可用。
+        //
+        // 注意：即使两边同时开着也不会重复建单——同一个消费组下多实例是竞争消费，
+        // 一条消息只会投给其中一个。真正的风险是"重启时 Pending 记在别人名下"。
+        if (!consumerEnabled) {
+            log.warn("本进程不启动 Stream 消费（mall.mq.consumer.enabled=false），消费由 mall-job-server 承担");
+            return;
+        }
+
         // lastConsumed() = 从消费组上次交付的位置之后开始读（">"）
         // 练习版单实例运行，consumer 名字写死即可；多实例要用实例标识区分。
         container.receive(

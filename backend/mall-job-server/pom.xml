@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  【第 12 期 · job-server 独立进程】第三个 Spring Boot 启动类
+
+  职责：只干"后台跑批"这件事——
+    · Redis Stream 消费者（把抢购消息变成订单）
+    · 60s 对账（发现少卖/多卖/库存不平）
+    · 120s 补偿（补建少卖订单 + XCLAIM 认领 Pending 重放）
+
+  它为什么不是"再加一个 controller 服务"：
+    定时任务和消息消费者是"没有请求驱动"的负载——没有用户点按钮，
+    它们按自己的节奏打数据库。放在业务进程里跑，业务一重启（发版、扩容、
+    OOM）消费者就跟着断，Pending 消息堆着没人认领；反过来，跑批把连接池
+    占满又会拖慢在线请求。把这类负载单独放一个进程，两类负载互不干扰。
+
+  它为什么必须有对外端口：
+    ① Nacos 注册需要一个端口；
+    ② 运维要能问"你到底还活着吗、消费了多少条"——/job/health 就是这个用。
+
+  依赖最小化：不需要 mall-api（不注册任何 Cmd），也不需要 security
+  （没有任何对外业务接口）。
+-->
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>com.mallpro</groupId>
+        <artifactId>mall-pro-learn</artifactId>
+        <version>0.0.1</version>
+        <relativePath>../pom.xml</relativePath>
+    </parent>
+
+    <artifactId>mall-job-server</artifactId>
+    <name>mall-job-server</name>
+    <description>后台任务进程：MQ 消费 + 对账 + 补偿，不承载在线请求</description>
+
+    <dependencies>
+        <!-- 端口 + 内嵌 Tomcat：只为了 /job/health 和 Nacos 注册 -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-web</artifactId>
+        </dependency>
+
+        <!-- 第 11 期基础设施：注册中心 + 配置中心（版本由父 pom 的 BOM 仲裁） -->
+        <dependency>
+            <groupId>com.alibaba.cloud</groupId>
+            <artifactId>spring-cloud-starter-alibaba-nacos-discovery</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.alibaba.cloud</groupId>
+            <artifactId>spring-cloud-starter-alibaba-nacos-config</artifactId>
+        </dependency>
+
+        <!-- 直接读写业务库：消费者要插 trade_order，对账要读 seckill_activity -->
+        <dependency>
+            <groupId>com.baomidou</groupId>
+            <artifactId>mybatis-plus-boot-starter</artifactId>
+            <version>${mybatis-plus.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>com.mysql</groupId>
+            <artifactId>mysql-connector-j</artifactId>
+            <scope>runtime</scope>
+        </dependency>
+
+        <!-- Redis Stream：消息队列本体 -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-data-redis</artifactId>
+        </dependency>
+
+        <dependency>
+            <groupId>org.projectlombok</groupId>
+            <artifactId>lombok</artifactId>
+            <optional>true</optional>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-maven-plugin</artifactId>
+                <configuration>
+                    <excludes>
+                        <exclude>
+                            <groupId>org.projectlombok</groupId>
+                            <artifactId>lombok</artifactId>
+                        </exclude>
+                    </excludes>
+                </configuration>
+            </plugin>
+        </plugins>
+    </build>
+</project>

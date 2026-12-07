@@ -64,6 +64,10 @@ public class SeckillCompensateService {
     @Value("${mall.seckill.compensate.max-duration-ms:30000}")
     private long maxDurationMs = 30000;
 
+    /** 第 12 期开关：默认 true（单进程跑法不变），四进程部署时由启动脚本置 false。 */
+    @Value("${mall.job.local-scheduling:true}")
+    private boolean localSchedulingEnabled = true;
+
     /** 单笔补单超时后在本地重试几次（不含首次）。耗尽才留给下一轮，避免一超时就丢差异。 */
     @Value("${mall.seckill.compensate.max-retry:2}")
     private int maxRetry = 2;
@@ -88,10 +92,18 @@ public class SeckillCompensateService {
         this.circuitBreaker = circuitBreaker;
     }
 
-    /** 默认对账后 2 分钟再补偿，给正常消费留足时间。 */
+    /** 默认对账后 2 分钟再补偿，给正常消费留足时间。
+     *
+     * 【第 12 期】与对账同理：定时触发已归 mall-job-server，
+     * 这里保留 compensate() 供手动命令 seckill.compensate 使用，
+     * 自动执行由 mall.job.local-scheduling 控制（四进程部署时置 false）。
+     */
     @Scheduled(fixedDelayString = "${mall.seckill.compensate.interval-ms:120000}",
             initialDelayString = "${mall.seckill.compensate.initial-delay-ms:120000}")
     public void scheduledCompensate() {
+        if (!localSchedulingEnabled) {
+            return;
+        }
         int fixed = compensate();
         if (fixed > 0) {
             log.warn("秒杀补偿任务修复了 {} 处不一致", fixed);

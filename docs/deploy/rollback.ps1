@@ -1,8 +1,8 @@
 # ============================================================
-# 一键回滚三个服务的 jar 到 last-known-good（Windows PowerShell）
+# 一键回滚四个服务的 jar 到 last-known-good（Windows PowerShell）
 #
 # ⚠️ 此操作非常危险，可能导致不可逆的数据丢失！
-#    它会停止三个 Java 服务，并用快照覆盖 target/ 下的三个 jar。
+#    它会停止四个 Java 服务，并用快照覆盖 target/ 下的四个 jar。
 #    数据库不改（数据库恢复请用 docs/deploy/restore.sh，另走备份）。
 #
 # 快照来源：backups/jars/last-known-good/（由 start-all.ps1 健康启动后自动保存）
@@ -11,6 +11,10 @@
 #   powershell -File docs/deploy/rollback.ps1                 # 交互确认
 #   powershell -File docs/deploy/rollback.ps1 -Force           # 跳过确认（自动回滚用）
 #   powershell -File docs/deploy/rollback.ps1 -List            # 只看快照信息，不改任何东西
+#
+# 注意：第 12 期之前的快照里只有三个 jar（没有 mall-job-server），
+#       那种快照不能用于四进程回滚——脚本会直接报缺失并中止，
+#       先完整启动一次生成新快照即可。
 # ============================================================
 param(
     [switch]$Force,
@@ -34,8 +38,9 @@ if (-not (Test-Path $manifestPath)) {
 $manifest = Get-Content $manifestPath -Raw | ConvertFrom-Json
 $services = @(
     @{ Name = 'mall-system-server'; Jar = 'backend/mall-system-server/target/mall-system-server-0.0.1.jar'; Port = 8090 },
-    @{ Name = 'mall-pro-learn';     Jar = 'backend/mall-server/target/mall-server-0.0.1.jar';             Port = 8089 },
-    @{ Name = 'mall-gateway';       Jar = 'backend/mall-gateway/target/mall-gateway-0.0.1.jar';           Port = 48080 }
+    @{ Name = 'mall-job-server';    Jar = 'backend/mall-job-server/target/mall-job-server-0.0.1.jar';       Port = 8091 },
+    @{ Name = 'mall-pro-learn';     Jar = 'backend/mall-server/target/mall-server-0.0.1.jar';               Port = 8089 },
+    @{ Name = 'mall-gateway';       Jar = 'backend/mall-gateway/target/mall-gateway-0.0.1.jar';             Port = 48080 }
 )
 
 Write-Host "=== 健康快照信息 ==="
@@ -51,10 +56,10 @@ foreach ($svc in $services) {
 
 if ($List) { exit 0 }
 
-# 校验三个快照 jar 都在
+# 校验四个快照 jar 都在
 foreach ($svc in $services) {
     if (-not (Test-Path (Join-Path $snapDir "$($svc.Name).jar"))) {
-        Write-Error "快照缺失：$($svc.Name).jar，无法回滚"
+        Write-Error "快照缺失：$($svc.Name).jar，无法回滚。`n若快照是第 12 期之前生成的（只有三个 jar），请先完整启动一次刷新快照。"
         exit 1
     }
 }
@@ -74,8 +79,11 @@ if (-not $Force) {
     if ($ans -ne 'yes') { Write-Host "已取消"; exit 0 }
 }
 
-# ---- 1. 停服务（先 Gateway 再业务再 system，避免前端打到半个系统）----
-foreach ($svc in @($services[2], $services[1], $services[0])) {
+# ---- 1. 停服务（倒序：先 Gateway，最后 system-server，避免前端打到半个系统）----
+# 顺序由数组倒推，不再写死下标——第 12 期加 job-server 时就是因为写死下标才要改这里。
+$stopOrder = @($services)
+[array]::Reverse($stopOrder)
+foreach ($svc in $stopOrder) {
     $conns = Get-NetTCPConnection -LocalPort $svc.Port -State Listen -ErrorAction SilentlyContinue
     if (-not $conns) { continue }
     $pids = $conns | Select-Object -ExpandProperty OwningProcess -Unique

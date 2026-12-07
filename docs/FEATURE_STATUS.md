@@ -119,7 +119,7 @@
 
 三架马车 = 微服务 / 消息队列 / 定时任务：
 
-- 第二、三驾在 `mall-pro-learn` 是成品（Redis Stream ACK/Pending/XCLAIM、60s 对账 + 120s 补偿）
+- 第二、三驾在 `mall-pro-learn` 是成品（Redis Stream ACK/Pending/XCLAIM、60s 对账 + 120s 补偿），**第 12 期已挪进 `mall-job-server`（8091）独立进程**
 - 第一驾前置件（上下文透传 + 防伪造）2026-12-05 已从本体移植到 learn：
   `tenant/ContextPropagation.java`、`ContextPropagationFilter.java`、`cmd/system/ContextEchoCmd.java`，
   `JwtAuthFilter` 加内部调用跳过、yml 加 `mall.internal.token`。告警落点用 Slf4j（本体是 M2 的 SecurityEventService）。
@@ -128,7 +128,8 @@
 - ✅ 第 9 期 `api/server` 分包已完成（2026-12-05）：`backend/` 改父 pom + `mall-api`（6 个契约类，仅依赖 JDK+Lombok）+ `mall-server`（全部实现，单向依赖 api）；包路径不变故 import 零改动；`PageResult.of(IPage)` 的 ORM 耦合拆到 server 侧 `PageResultUtil`。验证：`mvn clean test` 58/58、fat jar 启动冒烟通过、api 零反向依赖。详见《第9期-api-server分包说明.md》
 - ✅ 第 10 期 `system-server` 独立进程已完成（2026-12-05）：新增 `mall-system-server`（8090，持 `sys_*` 表），主服务（8089）按 serviceCode 前缀经 `SystemGateway` 用内部令牌 HTTP 转发；JWT 与 `userType` 经内部头跨 JVM 透传（前置件生效，echo 实测回显 tenantId/userId/权限）；审计双写（网关 `proxy` + 执行方 `local`，18 条 proxy 实测）；数据库分账号隔离（`mall_server` 无 `sys_*` 写权、`mall_system` 无业务表读权）；故障隔离实测（停 8090 后商品/订单 200、system 域 502）。测试 41+19=60 全绿。详见《第10期-system-server独立进程.md》
 - 🔨 第 11 期进行中（2026-12-07）：① 依赖仲裁（Cloud 2023.0.1 + Alibaba 2023.0.1.0 BOM）+ ③ 服务注册已完成：`nacos-client-2.3.2` 实测能连 Nacos 3.2.4（gRPC 9848），实例 healthy=true。② **Gateway 统一入口已完成**：新增 `mall-gateway`（48080，WebFlux）按 serviceCode 前缀 `lb://` 路由到两个服务；frontend Vite 代理 8089→48080；三实例注册在案。故障隔离实测（停 8090 → system 域 500、业务域 200）。④ **SystemGateway 已下线**：删除转发器与 AppController 转发分支；proxy 审计改由 Gateway 的 `GatewayAuditFilter` 记结构化日志（WebFlux 不写业务库），local 审计继续落库；`SysUser.password` 加 `@JsonIgnore` 修掉历史 password 泄露。绕过 Gateway 直连 8089 请求 system 域现在显式 404。全量测试 60/60。详见《第11期-Gateway统一入口.md》。⑤ **真分库已完成**：新建 `mall_system_learn` 库迁 5 张独占表（sys_user/role/menu/role_menu/user_role）；`sys_tenant`+`sys_audit_log` 作为跨域共享表留业务库；system-server 配双数据源（两个 MapperScan 分包绑定），主服务清掉 8 个失效的 Sys* 文件并 REVOKE 已迁表读权。越权实测被拒、端到端全 200、测试 59/59。详见《第11期-真分库.md》。⑥ **配置中心已完成**：Nacos 3.2.4 开鉴权（改 server identity / token secret / 管理员密码）；dev 命名空间三个 dataId（按 spring.application.name 命名）集中管理 DB 密码/JWT secret/内部 token；三个服务加 nacos-config + `spring.config.import: optional:nacos:...`。实测鉴权 403/200、启动日志 `Load config success`、端到端全 200、59/59。详见《第11期-配置中心.md》。**第 11 期六项全部完成**。
-- 后续顺序：第 11 期六项已全部收口（Gateway/Nacos/SystemGateway 下线/真分库/配置中心，详见上方与《第11期-*》三篇文档）→ MQ/Job 挪进独立进程（第 12 期）。真分库已完成，两进程各持独占库、共享表留业务库。
+- ✅ 第 12 期 MQ / 定时任务独立进程已完成（2026-12-07）：新增 `mall-job-server`（8091）承载 Redis Stream 消费 + 60s 对账 + 120s 补偿 + Pending 认领；业务进程用 `mall.mq.consumer.enabled=false`、`mall.job.local-scheduling=false` 两个开关显式关掉本地消费与调度（默认 true 保持单进程跑法与既有测试不变）；新增 `/job/health` 自检（依赖现连 + 消费计数 + 两处 lastRunAt，依赖不通返 503）；消费者名改为"主机名-PID"避免多实例 Pending 归属错乱。实测：四服务启动健康、抢购消息只由 8091 消费（acked 0→1）、**停机窗口投递 → 重启 1 秒内落库**、**XCLAIM 认领旧消费者名下的 Pending 并重放**、对账如实报出人为制造的少卖、补偿补建成功。测试 61/61（+2）。启动脚本与回滚脚本适配第四个 jar（停服顺序改为数组倒序）。详见《第12期-MQ与定时任务独立进程.md》。**三架马车至此全部独立。**
+- 后续顺序：第 9–12 期已完成 api/server 分包 → system-server 独立 → Gateway/Nacos/真分库/配置中心 → MQ/Job 独立进程。真拆对象 `mall-pro-learn` 的三驾马车已全部撑开，剩下的是上线前 4 项人工确认。
 - 真拆对象是 `mall-pro-learn`（前置件 + api/server 分包 + system-server 独立进程 + MQ/Job 成品）；`mall-pro` 本体定位「参考实现 + M2/M3 安全链」
 
 上线还剩 4 项需人工确认：真实 CA 证书、改掉所有默认口令、Docker 镜像构建（daemon 未启动）、密钥进管理系统。
@@ -169,7 +170,8 @@
 4. **补测试（已开张，继续）**：`SystemAdminCmdTest` / `CategoryCmdTest` / `OrderRefundAndTimeoutTest` /
    `AuditMaskingTest` 共 13 用例，其余域的临时脚本仍待沉淀；2026-12-05 新增 `MenuCrudCmdTest`（4 用例）
 5. ✅ **交易域闭环（2026-12-05）**：`order.refund` + 超时未支付自动关单，均按明细回填库存且 CAS 幂等
-6. **再拆进程**：在 `mall-pro-learn` 上按第 9–12 期推进三架马车
-7. **最后上线**：4 项人工确认
+6. ✅ **再拆进程（2026-12-07 完成）**：`mall-pro-learn` 上第 9–12 期全部收口——api/server 分包 →
+   system-server 独立 → Gateway/Nacos/真分库/配置中心 → MQ/Job 独立进程。三架马车全部独立。
+7. **最后上线**：4 项人工确认（真实 CA 证书 / 改掉所有默认口令 / Docker 镜像构建 / 密钥进管理系统）
 
 > 原则不变：新写每个 Cmd 都照 M1 七条检查表带（validate 全覆盖、对象级归属、服务端定价、幂等、状态机、权限声明、响应脱敏）。

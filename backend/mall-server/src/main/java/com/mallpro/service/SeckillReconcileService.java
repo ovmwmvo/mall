@@ -6,6 +6,7 @@ import com.mallpro.entity.TradeOrder;
 import com.mallpro.mapper.SeckillActivityMapper;
 import com.mallpro.mapper.TradeOrderMapper;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
@@ -43,6 +44,10 @@ public class SeckillReconcileService {
     private final SeckillActivityMapper activityMapper;
     private final TradeOrderMapper orderMapper;
 
+    /** 第 12 期开关：默认 true（单进程跑法不变），四进程部署时由启动脚本置 false。 */
+    @Value("${mall.job.local-scheduling:true}")
+    private boolean localSchedulingEnabled = true;
+
     public SeckillReconcileService(StringRedisTemplate redisTemplate,
                                    SeckillActivityMapper activityMapper,
                                    TradeOrderMapper orderMapper) {
@@ -51,10 +56,23 @@ public class SeckillReconcileService {
         this.orderMapper = orderMapper;
     }
 
-    /** 定时对账：默认每 60 秒一次，启动后先等 60 秒，避免和预热抢跑。 */
+    /**
+     * 定时对账：默认每 60 秒一次，启动后先等 60 秒，避免和预热抢跑。
+     *
+     * 【第 12 期】定时触发已归 mall-job-server。这里保留方法（手动命令
+     * seckill.reconcile 还要用它），但默认只在单进程跑法下自动执行；
+     * 四进程部署时启动脚本传 --mall.job.local-scheduling=false 把它关掉。
+     *
+     * 为什么不整块删掉：定时任务是"触发器"，对账逻辑是"能力"。
+     * 触发器可以搬家，能力要留在原服务里响应手动命令——否则运维想看一次
+     * 对账结果就得跑去任务进程，而任务进程没有命令入口。
+     */
     @Scheduled(fixedDelayString = "${mall.seckill.reconcile.interval-ms:60000}",
             initialDelayString = "${mall.seckill.reconcile.initial-delay-ms:60000}")
     public void scheduledReconcile() {
+        if (!localSchedulingEnabled) {
+            return;
+        }
         for (ReconcileResult result : reconcileAll()) {
             if (result.hasIssue()) {
                 log.warn("秒杀对账发现不一致：{}", result);
