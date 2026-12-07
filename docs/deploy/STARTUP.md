@@ -1,0 +1,165 @@
+# 本地启动手册（Windows）
+
+> 整理日期：2026-12-07 · 适用：第 11 期收口后的三进程架构（Gateway + Nacos + 真分库）
+>
+> 目标：从空环境到「前端能登录、六类请求全通」的最短路径。所有密码/令牌都不写进仓库。
+
+## 1. 拓扑与端口
+
+```
+浏览器 -> Vite(5174) --/app--> Gateway(48080) --lb://--> mall-system-server(8090)  system 域
+                                              \--lb://--> mall-pro-learn(8089)       业务域
+                                                              |
+Nacos(8848 HTTP / 9848 gRPC)  <-- 三个服务注册 + 配置中心     |
+MySQL(3306)  mall_pro_learn(业务+共享表) / mall_system_learn(sys_* 独占表)
+Redis(6379)  登录锁定 / 限流 / JWT 黑名单 / 秒杀守卫
+```
+
+| 服务 | 端口 | 说明 |
+|---|---|---|
+| MySQL | 3306 | 两个库，分账号（`mall_server` / `mall_system`） |
+| Redis | 6379 | 登录锁定、限流、令牌黑名单 |
+| Nacos | 8848 / 9848 | 注册中心 + 配置中心（已开鉴权） |
+| mall-system-server | 8090 | system/tenant/audit/auth.login 等 |
+| mall-pro-learn | 8089 | 商品/订单/购物车/秒杀等 |
+| mall-gateway | 48080 | 统一入口，按 serviceCode 前缀分流 |
+| Vite | 5174 | 前端 dev server，代理 `/app` 到 48080 |
+
+## 2. 凭据：NACOS_PASSWORD
+
+三个服务的 yml 里都是 `${NACOS_PASSWORD:}` **无默认值**，缺变量即 fail-fast（第 11 期有意去掉弱默认）。三种注入方式，任选其一：
+
+| 方式 | 命令 | 生效范围 |
+|---|---|---|
+| **A. 用户级环境变量（推荐）** | `setx NACOS_PASSWORD "密码"` | 一次设置，之后所有新开的终端/进程自动继承；**当前已开的终端看不到，必须重开** |
+| B. 本地 `.env.local` | 复制 `docs/deploy/.env.local.example` 到项目根，填入 `NACOS_PASSWORD=密码` | 启动脚本自动读取；已在 `.gitignore`，不进仓库 |
+| C. 临时（当前会话） | `$env:NACOS_PASSWORD="密码"` | 只对当前 PowerShell 会话有效 |
+
+其他变量都有默认值，按需覆盖：`NACOS_USER`(`nacos`)、`NACOS_ADDR`(`127.0.0.1:8848`)、`NACOS_NAMESPACE`(`dev`)。
+
+临时连别的 Nacos：
+
+```powershell
+$env:NACOS_ADDR="192.168.1.10:8848"; $env:NACOS_NAMESPACE="test"
+powershell -File docs/deploy/start-all.ps1
+```
+
+## 3. 启动
+
+### 3.1 依赖服务（MySQL 若已在跑可跳过）
+
+```powershell
+# Redis
+Start-Process "D:\radis\Redis-8.10.0-Windows-x64-cygwin-with-Service\redis-server.exe" `
+  -ArgumentList "--daemonize","no","--port","6379" -WindowStyle Hidden
+
+# Nacos standalone（8848 HTTP + 9848 gRPC 自动开）
+Start-Process "D:\nacos-server\nacos324\bin\startup.cmd" -ArgumentList "-m","standalone" `
+  -WorkingDirectory "D:\nacos-server\nacos324\bin" -WindowStyle Hidden
+```
+
+等 10~20 秒，确认端口：
+
+```powershell
+Get-NetTCPConnection -State Listen | Where-Object {
+  $_.LocalPort -in 3306,6379,8848,9848
+} | Select-Object -ExpandProperty LocalPort -Unique | Sort-Object
+```
+
+### 3.2 打 jar（改过代码才需要）
+
+```powershell
+cd D:\file_java\mall-pro-learn\backend
+mvn -q -DskipTests package
+```
+
+### 3.3 三个服务一键启动
+
+**重开终端后**（否则方式 A 的 `NACOS_PASSWORD` 不可见）：
+
+```powershell
+cd D:\file_java\mall-pro-learn
+powershell -File docs/deploy/start-all.ps1
+```
+
+脚本行为：
+
+- 按顺序起 `mall-system-server(8090)` → `mall-pro-learn(8089)` → `mall-gateway(48080)`
+- 端口已被占用就跳过，不会重复起
+- 清掉 `SERVER__PORT` 这种会覆盖 `server.port` 的注入变量
+- 日志写到项目根 `logs/<服务名>.out.log` / `.err.log`（`*.log` 已 gitignore）
+- 缺 `NACOS_PASSWORD` 时明确报错退出，不静默用弱口令
+
+### 3.4 前端
+
+```powershell
+cd D:\file_java\mall-pro-learn\frontend
+npm run dev          # 5174，Vite 代理 /app -> 48080
+```
+
+浏览器打开 `http://localhost:5174`。
+
+## 4. 验证
+
+### 4.1 Nacos 注册（三个实例 healthy）
+
+Nacos 3.2.4 的登录接口要带 `serverIdentity` 头（值在 `D:\nacos-server\nacos324\conf\application.properties` 的 `nacos.core.auth.server.identity.value`），或从控制台登录：
+
+```powershell
+# 方式一：控制台登录看服务列表（最直观）
+Start-Process "http://127.0.0.1:8848/nacos"   # 账号 nacos / 本地管理员密码
+
+# 方式二：v3 client API（用 v1 登录接口，无需 serverIdentity 头）
+$tok = (Invoke-RestMethod -Method Post "http://127.0.0.1:8848/nacos/v1/auth/users/login" `
+  -Body @{ username='nacos'; password=$env:NACOS_PASSWORD }).accessToken
+foreach ($svc in 'mall-system-server','mall-pro-learn','mall-gateway') {
+  $r = Invoke-RestMethod "http://127.0.0.1:8848/nacos/v3/client/ns/instance/list?serviceName=$svc&groupName=DEFAULT_GROUP&namespaceId=dev&accessToken=$tok"
+  "$svc : instances=$($r.hosts.Count) healthy=$(($r.hosts | Where-Object healthy).Count)"
+}
+```
+
+注意：v2 老接口 `/nacos/v2/ns/instance/list` 在 3.2.4 上返回 404（服务端已移除 v1/v2 Admin API），client 侧用 v3。
+
+### 4.2 端到端六类请求
+
+```powershell
+# 登录（走 Gateway → system-server）
+$body = @{ username='admin'; password='123456' }
+$login = Invoke-RestMethod -Method Post "http://localhost:48080/app/auth.login" -Body $body
+$token = $login.data.token
+
+$h = @{ Authorization = "Bearer $token" }
+foreach ($code in 'auth.whoami','goods.list','system:user:list','tenant:list',
+                 'system.context.echo','order.list') {
+  $r = Invoke-RestMethod "http://localhost:48080/app/$code" -Headers $h
+  "$code -> $($r.code)"
+}
+```
+
+全 200 即三进程 + Gateway 分流 + 分库都通。
+
+### 4.3 故障隔离（可选）
+
+停掉 8090 的进程后：`goods.list` 仍 200、`system:user:list` 变 500，Nacos 会摘除实例；重启后自动恢复注册。
+
+## 5. 常见坑
+
+| 现象 | 原因 / 处理 |
+|---|---|
+| 服务秒退，日志里 Nacos 401 | `NACOS_PASSWORD` 没设或错了；设完要**重开终端** |
+| `config is empty` 警告 | dataId 必须等于 `spring.application.name`（`mall-pro-learn.yaml` / `mall-system-server.yaml` / `mall-gateway.yaml`），写错只 WARN 不报错 |
+| 端口起不来但没报错 | `SERVER__PORT` 环境变量注入覆盖了 `server.port`；启动脚本已清掉，手动启动时自己 `Remove-Item Env:SERVER__PORT` |
+| 登录返回 500，日志 `RedisConnectionFailureException` | Redis 没起（6379）；登录锁定/限流都依赖它 |
+| `system:user:list` 看到 password 哈希 | 已修：`SysUser.password` 加 `@JsonIgnore` |
+| 直连 8089 请求 `system:*` 返回 404 | 第 11 期有意设计：SystemGateway 已下线，必须走 Gateway 48080 |
+| Gateway 路由静默失效 | Gateway 4.1.x 用 `spring.cloud.gateway.routes`；4.3+ 才改成 `gateway.server.webflux.routes`。本项目是 2023.0.1，用前者 |
+| Nacos 控制台登录失败 | 3.2.4 登录要带 `serverIdentity` 头（v3 接口）或走 v1；浏览器控制台不受影响 |
+| 打包 repackage 失败、jar 被占用 | 先停 8089/8090/48080 三个进程再 `mvn package` |
+
+## 6. 相关文档
+
+- `第10期-system-server独立进程.md` — 最初的双进程 + SystemGateway 转发
+- `第11期-Gateway统一入口.md` — Gateway 路由、审计双写、密码泄露修复
+- `第11期-真分库.md` — 分库方案与六个踩坑
+- `第11期-配置中心.md` — Nacos 鉴权、dataId 命名、配置导入优先级
+- `M3_CHECKLIST.md` — 生产上线预检（证书、备份、非 root 镜像等）

@@ -47,6 +47,10 @@ NACOS_PASSWORD 未设置。三个服务的 yml 已去掉默认值（fail-fast）
     exit 1
 }
 
+# 日志目录（*.log 已被 .gitignore 忽略）
+$logDir = Join-Path $root 'logs'
+New-Item -ItemType Directory -Path $logDir -Force | Out-Null
+
 # 按顺序启动：system-server -> 业务服务 -> Gateway
 $services = @(
     @{ Name = 'mall-system-server'; Jar = 'backend/mall-system-server/target/mall-system-server-0.0.1.jar'; Port = 8090 },
@@ -67,8 +71,10 @@ foreach ($svc in $services) {
     }
     $p = Start-Process -FilePath 'java' `
         -ArgumentList @("-Dserver.port=$($svc.Port)", '-jar', "`"$jarPath`"") `
-        -WorkingDirectory $root -PassThru -WindowStyle Hidden
-    Write-Host "$($svc.Name) 启动中 PID=$($p.Id) 端口=$($svc.Port)"
+        -WorkingDirectory $root -PassThru -WindowStyle Hidden `
+        -RedirectStandardOutput (Join-Path $logDir "$($svc.Name).out.log") `
+        -RedirectStandardError (Join-Path $logDir "$($svc.Name).err.log")
+    Write-Host "$($svc.Name) 启动中 PID=$($p.Id) 端口=$($svc.Port) 日志=logs/$($svc.Name).*.log"
 }
 
 Write-Host "Nacos 注册略等几秒；前端 npm run dev 后由 Vite 代理到 48080。"
