@@ -142,7 +142,50 @@ foreach ($code in 'auth.whoami','goods.list','system:user:list','tenant:list',
 
 停掉 8090 的进程后：`goods.list` 仍 200、`system:user:list` 变 500，Nacos 会摘除实例；重启后自动恢复注册。
 
-## 5. 常见坑
+## 5. 一键回滚（服务版本）
+
+> 范围：**只回退三个服务的 jar**，不动数据库、不动 Nacos 配置。数据库恢复走 `restore.sh`，配置恢复靠 git。
+
+### 5.1 机制
+
+`start-all.ps1` 健康检测通过后，自动把当前三个 jar 复制到
+`backups/jars/last-known-good/`，并写 `manifest.json`（时间、git commit、三个 jar 的 SHA256）。
+所以"上一个能跑的版本"总是有快照的——前提是成功启动过至少一次。
+
+### 5.2 手动回滚
+
+```powershell
+cd D:\file_java\mall-pro-learn
+
+# 先看快照信息（只读，不改任何东西）
+powershell -File docs/deploy/rollback.ps1 -List
+
+# 一键回滚：停三服务 -> 留当前 jar 现场 -> 恢复快照 -> 校验 SHA256 -> 重启
+powershell -File docs/deploy/rollback.ps1            # 交互确认，输入 yes
+powershell -File docs/deploy/rollback.ps1 -Force     # 跳过确认（自动化场景）
+```
+
+⚠️ 此操作会停止服务并用快照覆盖 `target/*.jar`，执行前会列出每个受影响文件和当前 PID。
+回滚前的 jar 会留档到 `backups/jars/before-rollback_<时间戳>/`，防误操作丢现场。
+恢复后逐个校验 SHA256，与快照不符就中止重启。
+
+### 5.3 启动失败自动回滚
+
+```powershell
+powershell -File docs/deploy/start-all.ps1 -AutoRollback
+```
+
+启动后 60 秒内轮询健康状态（三个端口 LISTEN + Gateway 路由返回 200/401/403）。
+失败时若存在健康快照，自动调用 `rollback.ps1 -Force` 回退并重启；没有快照则只报错提示。
+
+### 5.4 前提与边界
+
+- 第一次必须**成功启动一次**才有快照；没快照时 `rollback.ps1` 会明确拒绝。
+- 快照 jar 约 160 MB（三个各 50 MB 左右），放在 `backups/jars/`，已 gitignore。
+- Gateway 返回 503（后端未注册到 Nacos）**不算健康**，会触发回滚——这是有意的，避免"进程活着但服务不可用"。
+- 端口被占用而"跳过启动"时不做健康检测和快照，避免把未知状态的 jar 记成健康。
+
+## 6. 常见坑
 
 | 现象 | 原因 / 处理 |
 |---|---|
@@ -156,7 +199,7 @@ foreach ($code in 'auth.whoami','goods.list','system:user:list','tenant:list',
 | Nacos 控制台登录失败 | 3.2.4 登录要带 `serverIdentity` 头（v3 接口）或走 v1；浏览器控制台不受影响 |
 | 打包 repackage 失败、jar 被占用 | 先停 8089/8090/48080 三个进程再 `mvn package` |
 
-## 6. 相关文档
+## 7. 相关文档
 
 - `第10期-system-server独立进程.md` — 最初的双进程 + SystemGateway 转发
 - `第11期-Gateway统一入口.md` — Gateway 路由、审计双写、密码泄露修复

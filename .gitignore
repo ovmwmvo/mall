@@ -31,5 +31,9 @@ Thumbs.db
 # 本地凭据（启动脚本读取，绝不进仓库）
 .env.local
 
+# 服务回滚快照 / 运行日志（本地产物，不进仓库）
+backups/jars/
+logs/
+
 # WorkBuddy 会话数据（本地协作缓存，不上传）
 .workbuddy/

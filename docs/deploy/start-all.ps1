@@ -12,7 +12,15 @@
 #      （或者一次性 setx NACOS_PASSWORD "xxx" 设成用户级环境变量）
 #   2) 在项目根执行：powershell -File docs/deploy/start-all.ps1
 #   3) Nacos(8848/9848)、MySQL、Redis 需提前启动
+#
+# 回滚：健康启动后自动把三个 jar 存为 backups/jars/last-known-good。
+#   新版本挂了就跑 rollback.ps1 一键回退；带 -AutoRollback 可让本脚本自动回退。
 # ============================================================
+param(
+    [switch]$AutoRollback,   # 启动健康检查失败时，自动调用 rollback.ps1
+    [switch]$NoSnapshot      # 本次不刷新 last-known-good（回滚脚本内部调用时用）
+)
+
 $ErrorActionPreference = 'Stop'
 
 $root = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)   # docs/deploy -> 项目根
@@ -58,6 +66,7 @@ $services = @(
     @{ Name = 'mall-gateway';       Jar = 'backend/mall-gateway/target/mall-gateway-0.0.1.jar';           Port = 48080 }
 )
 
+$startedAny = $false
 foreach ($svc in $services) {
     $jarPath = Join-Path $root $svc.Jar
     if (-not (Test-Path $jarPath)) {
@@ -75,6 +84,75 @@ foreach ($svc in $services) {
         -RedirectStandardOutput (Join-Path $logDir "$($svc.Name).out.log") `
         -RedirectStandardError (Join-Path $logDir "$($svc.Name).err.log")
     Write-Host "$($svc.Name) 启动中 PID=$($p.Id) 端口=$($svc.Port) 日志=logs/$($svc.Name).*.log"
+    $startedAny = $true
 }
 
-Write-Host "Nacos 注册略等几秒；前端 npm run dev 后由 Vite 代理到 48080。"
+# ---------- 健康检测 + 成功后快照 ----------
+function Test-Healthy {
+    foreach ($svc in $services) {
+        $listen = Get-NetTCPConnection -LocalPort $svc.Port -State Listen -ErrorAction SilentlyContinue
+        if (-not $listen) { return $false }
+    }
+    # Gateway 的 /app/auth.whoami 未登录时返回 401，说明路由链活着；
+    # 503 表示 Gateway 活着但后端没注册到 Nacos —— 不算健康。
+    try {
+        $resp = Invoke-WebRequest 'http://localhost:48080/app/auth.whoami' -UseBasicParsing -TimeoutSec 3 -ErrorAction SilentlyContinue
+        return ($resp.StatusCode -in 200, 401, 403)
+    } catch {
+        $code = $null
+        if ($_.Exception.Response) { $code = [int]$_.Exception.Response.StatusCode }
+        return ($code -in 200, 401, 403)
+    }
+}
+
+function Save-LastKnownGood {
+    $snapDir = Join-Path $root 'backups/jars/last-known-good'
+    New-Item -ItemType Directory -Path $snapDir -Force | Out-Null
+    $jars = @{}
+    foreach ($svc in $services) {
+        $src = Join-Path $root $svc.Jar
+        Copy-Item $src (Join-Path $snapDir "$($svc.Name).jar") -Force
+        $jars[$svc.Name] = (Get-FileHash $src -Algorithm SHA256).Hash
+    }
+    $commit = ''
+    try { $commit = (& git -C $root rev-parse --short HEAD 2>$null) } catch {}
+    $manifest = [ordered]@{
+        savedAt   = (Get-Date).ToString('o')
+        gitCommit = $commit
+        note      = '自动快照：健康启动时保存，供 rollback.ps1 回退'
+        jars      = $jars
+    }
+    $manifest | ConvertTo-Json -Depth 5 | Set-Content (Join-Path $snapDir 'manifest.json') -Encoding UTF8
+    Write-Host "已保存健康快照 backups/jars/last-known-good (git=$commit)"
+}
+
+# 只有本次真的起了服务才做健康检测/快照，避免"端口被占用跳过"时把未知状态的 jar 记为健康
+if ($startedAny) {
+    $healthy = $false
+    for ($i = 0; $i -lt 20; $i++) {
+        Start-Sleep -Seconds 3
+        if (Test-Healthy) { $healthy = $true; break }
+    }
+    if ($healthy) {
+        if (-not $NoSnapshot) { Save-LastKnownGood }
+        Write-Host "健康检测通过：8090 / 8089 / 48080 均 LISTEN 且 Gateway 路由可用。"
+    } else {
+        Write-Warning "健康检测失败（60 秒内 Gateway 未就绪）。查看 logs/*.err.log 排查。"
+        $snap = Join-Path $root 'backups/jars/last-known-good/manifest.json'
+        if (Test-Path $snap) {
+            Write-Warning "可一键回退：powershell -File docs/deploy/rollback.ps1"
+            if ($AutoRollback) {
+                Write-Warning "-AutoRollback 已开启，自动回退中……"
+                & (Join-Path $PSScriptRoot 'rollback.ps1') -Force -Reason 'health check failed'
+                exit $LASTEXITCODE
+            }
+        } else {
+            Write-Warning "尚无健康快照，无法自动回退。请先修复启动问题。"
+        }
+        exit 1
+    }
+} else {
+    Write-Host "三个端口都已监听，本次未启动新进程；跳过健康检测与快照。"
+}
+
+Write-Host "前端 npm run dev 后由 Vite 代理到 48080。"
