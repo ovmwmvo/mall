@@ -6,6 +6,40 @@
 
 ---
 
+## 〇、三端体系全景（2026-12-09 修订版）
+
+> 这一节替代早期流传的一张截图。那张图里有两处过时断言：
+> 「sys_tenant 无 CRUD 命令」「member_user 表不存在 / C 端完全缺失」——
+> 两者都已在 2026-12-05 落地。图改成本文里的 Mermaid 源码，以后改图就是改文字。
+
+```mermaid
+flowchart TB
+    A["平台 admin 端 · tenant_id = 0 · 超管<br/>管理所有租户：启停/配额/全局用户<br/>命令：tenant:list/create/update/enable/disable"]
+    L["一个租户 = 一个小区<br/>（小区内含商家账号，不是两套 tenant）"]
+    B["商家端 · tenant_id = 1..N<br/>sys_user 后台账号 · 现有 shopadmin<br/>权限：商品/订单/秒杀/发货"]
+    C["C 端 · member_user（业主）<br/>属于某个 tenant，同租户隔离<br/>权限：浏览商品/下单/秒杀/收货地址<br/>✅ 已实现（2026-12-05）"]
+
+    A --> L
+    L --> B
+    L --> C
+    C -->|"业主下单 → user_id 指向业主"| D["trade_order<br/>user_id = member_user.id<br/>user_type = member（防 ID 撞车）"]
+
+    E["✅ 当前代码状态（2026-12-09 核实）"]
+    F["• sys_tenant + 5 个 CRUD 命令 + Tenant.vue 已落地<br/>• member_user 表 + member.login/register + 地址六命令已落地<br/>• C 端和商家端共用 tenant_id，用 user_type 区分身份"]
+    E --- F
+```
+
+**三处关键结论**（对应图里的连线与框）：
+
+1. **一个租户 = 一个小区，小区内含商家账号**——不是"小区或商家二选一各建一个 tenant"。
+   `member_user.tenant_id` 与 `sys_user.tenant_id` 指向同一条 `sys_tenant` 记录。
+2. **C 端与商家端共用 `tenant_id`，靠 `user_type` 区分身份**。`BaseCmd.userType()`
+   判 `"member".equals(...)`，后台登录不设该 claim → 视为 `admin`，零改动兼容。
+3. **订单 `user_id` 指向业主，不是商户账号**。又因为 `sys_user.id` 和 `member_user.id`
+   都从 1 自增，`trade_order` 额外带 `user_type` 防 ID 撞车（详见 §2.2）。
+
+---
+
 ## 一、做了什么
 
 新建独立 `member_user` 表（业主），与后台 `sys_user` 彻底分开；

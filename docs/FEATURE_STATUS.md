@@ -146,7 +146,7 @@
 
 - 新建 `member_user` 表（不是给 `sys_user` 加 `user_type`），与后台账号彻底分开
 - 独立的 `member.login` / `member.register`，JWT claims 带 `user_type=member`
-- 业主属于某个 `tenant_id`（一个租户 = 一个小区 / 一家商家），沿用 MC 的 `communityId → tenant_id` 隔离思想
+- 业主属于某个 `tenant_id`（**一个租户 = 一个小区，小区内含商家账号**，不是小区和商家各自建一个 tenant），沿用 MC 的 `communityId → tenant_id` 隔离思想
 - 订单 `user_id` 指向业主，不指向商户后台账号；`order.receive` 这类 C 端命令强制校验归属
 - 权限模型分离：C 端只能浏览商品 / 下单 / 秒杀 / 管理自己的地址；后台端才能发货 / 管商品
 
