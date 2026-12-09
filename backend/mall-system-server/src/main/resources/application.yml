@@ -31,19 +31,23 @@ spring:
   datasource:
     system:
       url: ${MALL_SYSTEM_DB_URL:jdbc:mysql://localhost:3306/mall_system_learn?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true}
-      username: ${MALL_DB_USER:root}
-      password: ${MALL_DB_PASSWORD:123456}
+      # 第 11 期上线前 #2：写死 mall_system（本服务唯一合法账号），不用共享的
+      # MALL_DB_USER——测试环境里那个变量常被别的模块串成 mall_server，导致双数据源账号错配。
+      username: mall_system
+      password: ${MALL_SYSTEM_DB_PASSWORD:}
       driver-class-name: com.mysql.cj.jdbc.Driver
     shared:
       url: ${MALL_SHARED_DB_URL:jdbc:mysql://localhost:3306/mall_pro_learn?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true}
-      username: ${MALL_DB_USER:root}
-      password: ${MALL_DB_PASSWORD:123456}
+      username: mall_system
+      password: ${MALL_SYSTEM_DB_PASSWORD:}
       driver-class-name: com.mysql.cj.jdbc.Driver
   data:
     redis:
-      host: localhost
+      host: ${REDIS_HOST:localhost}
       port: 6379
       timeout: 3000ms
+      # 第 11 期上线前 #2：Redis 加了 requirepass，密码走环境变量（无默认值，fail-fast）
+      password: ${REDIS_PASSWORD:}
   jackson:
     time-zone: Asia/Shanghai
     date-format: yyyy-MM-dd HH:mm:ss

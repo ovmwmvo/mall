@@ -1,13 +1,13 @@
-# 第 11 期 · system-server 敏感配置（Nacos dev 命名空间）
+# 第 11 期上线前 #2：强口令版（2026-12-08）
 spring:
   datasource:
     system:
-      password: 123456
+      password: <FROM_ENV_LOCAL>
     shared:
-      password: 123456
+      password: <FROM_ENV_LOCAL>
 
 mall:
   jwt:
-    secret: mall-pro-learn-secret-key-for-jwt-token-must-be-at-least-32-chars
+    secret: <FROM_ENV_LOCAL>
   internal:
-    token: learn-dev-internal-token-change-me
+    token: <FROM_ENV_LOCAL>

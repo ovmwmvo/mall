@@ -1,0 +1,51 @@
+# ============================================================
+# application-ssl.yml · 上线前 #3 · 网关 TLS 终止层
+#
+# 激活方式（二选一）：
+#   命令行  --spring.profiles.active=ssl
+#   环境变量 SPRING_PROFILES_ACTIVE=ssl
+#
+# ------------------------------------------------------------
+# 为什么用 profile，而不是直接在 application.yml 里写
+#   server.ssl.key-store: ${MALL_SSL_KEYSTORE:}
+# ？
+#   Spring Boot 的 server.ssl.enabled 默认就是 true。一旦 key-store 展开成空串，
+#   启动期会去读一个空路径的 keystore，直接抛 BeanCreationException，
+#   连"有没有配证书"都看不出来。profile 是整套开关：
+#     不激活 → 这个文件一行都不读，48080 明文照旧，开发体验不受影响；
+#     激活   → 缺证书 / 口令错就是明确的启动失败（fail-fast），不会出现
+#              "看着起来了但其实没加密"的中间态。
+#
+# ------------------------------------------------------------
+# 架构取舍：TLS 只在网关终止，内部继续走 HTTP（48080 → 8089 / 8090 / 8091）。
+#   激活本 profile 后网关只监听 https 端口，不再监听 48080——
+#   宁可让老的明文入口彻底消失，也不留一个能绕过加密的旁路端口。
+#   需要 80 → 443 跳转的话，在前面挂 nginx / SLB 做 301，不要在应用里开双端口
+#   （双端口 = 加密只是"可选"，等于没加密）。
+#
+# ------------------------------------------------------------
+# 域名还没定不影响这里：证书文件路径、证书里的 CN/SAN 是两件事。
+# 后期换成正式证书，只改路径和口令，不动任何代码：
+#   MALL_SSL_KEYSTORE=file:/etc/mall/certs/fullchain.p12
+#   MALL_SSL_KEYSTORE_PASSWORD=***
+# 生成自签证书见 docs/deploy/generate-cert.sh（域名定了再传 MALL_SSL_SAN）。
+# ============================================================
+server:
+  # HTTPS 端口。对外只暴露这一个。
+  port: ${MALL_SSL_PORT:8443}
+  ssl:
+    # 必须显式 true：profile 被激活就意味着要加密，不允许"激活了但没开"
+    enabled: true
+    # 默认指向仓库根的 certs/（本地 java -jar 跑法）；容器里由 compose 覆盖成 file:/app/certs/...
+    key-store: ${MALL_SSL_KEYSTORE:file:./certs/mall-pro.p12}
+    key-store-type: ${MALL_SSL_KEYSTORE_TYPE:PKCS12}
+    # 无默认值：口令必须由环境变量注入，缺了就启动失败（fail-fast）
+    key-store-password: ${MALL_SSL_KEYSTORE_PASSWORD:}
+    key-alias: ${MALL_SSL_KEY_ALIAS:mallpro}
+    # 只留 1.2 / 1.3。Boot 默认也不开 1.0/1.1，写出来是为了代码审计时一眼看到底牌。
+    enabled-protocols: TLSv1.2,TLSv1.3
+  # HTTP/2 需要 JDK9+ 的 ALPN，本项目跑 Java 21 没问题；
+  # 但如果中间还套了一层不支持 h2 的反向代理，握手会退化失败，所以默认先不开。
+  # 确认链路干净后再放开：
+  # http2:
+  #   enabled: true

@@ -1,0 +1,132 @@
+# =====================================================================
+# 上线前 #3 · 四进程编排（本地/单机演练用）
+#
+# 定位：把「四进程 + TLS 入口」这套拓扑一次跑起来，验证容器化改动是通的。
+#       生产建议上 k8s / 云托管，本文件只当本地演练环境。
+#
+# 用法（在仓库根目录执行，让 --env-file 指向真实的 .env.local）：
+#   docker compose -f docs/deploy/docker-compose.yml --env-file .env.local up -d --build
+#   docker compose -f docs/deploy/docker-compose.yml down
+#
+# 三个前置条件（都是"容器不是应用本身的问题"，出问题先看这里）：
+#   1. MySQL / Redis / Nacos 跑在宿主机上，没有进这个 compose。
+#      容器里的 localhost 是容器自己，所以下面统一用 host.docker.internal。
+#      Linux 上 host.docker.internal 不会自动出现，靠 extra_hosts 那个 host-gateway 映射。
+#   2. 证书放在仓库根的 certs/ 下（generate-cert.sh 生成，或换成 CA 证书），
+#      以只读 volume 挂到 /app/certs。
+#   3. 镜像里的 mall-api 是编译期打进去的，不需要单独跑。
+# =====================================================================
+name: mall-pro-learn
+
+# ---- 公共片段 ----
+# Nacos 三项 + 这两个口令是四个进程都 fail-fast 必需的
+x-common-env: &common-env
+  # ⚠️ 不要用 ${NACOS_ADDR}：.env.local 里是 127.0.0.1:8848，那是宿主机视角，
+  #    进容器就变成"容器自己"了。这里写死 Docker 的宿主别名。
+  NACOS_ADDR: host.docker.internal:8848
+  NACOS_NAMESPACE: ${NACOS_NAMESPACE:-dev}
+  NACOS_USER: ${NACOS_USER:-nacos}
+  NACOS_PASSWORD: ${NACOS_PASSWORD:?需要在 .env.local 里给 NACOS_PASSWORD 赋值}
+  REDIS_HOST: host.docker.internal
+  REDIS_PASSWORD: ${REDIS_PASSWORD:?需要在 .env.local 里给 REDIS_PASSWORD 赋值}
+
+x-db-url-business: &db-url-business "jdbc:mysql://host.docker.internal:3306/mall_pro_learn?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true"
+x-db-url-system: &db-url-system "jdbc:mysql://host.docker.internal:3306/mall_system_learn?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true"
+
+services:
+
+  # ---------------------------------------------------------------
+  # 网关：唯一对外入口。开 ssl profile 后只监听 8443，48080 不再存在。
+  # ---------------------------------------------------------------
+  mall-gateway:
+    build:
+      context: ../..                     # 上下文 = 仓库根（Dockerfile 要 COPY backend/）
+      dockerfile: docs/deploy/Dockerfile
+      target: gateway
+    image: mall-pro-learn/gateway:0.0.1
+    restart: unless-stopped
+    ports:
+      - "8443:8443"                       # HTTPS 唯一入口
+      # - "48080:48080"                   # 仅在不启用 TLS 联调时打开；和 8443 互斥
+    environment:
+      <<: *common-env
+      SPRING_PROFILES_ACTIVE: ssl
+      MALL_SSL_KEYSTORE: file:/app/certs/mall-pro.p12
+      MALL_SSL_KEYSTORE_PASSWORD: ${MALL_SSL_KEYSTORE_PASSWORD:?证书口令，generate-cert.sh 里的 MALL_SSL_KEYSTORE_PASSWORD}
+    volumes:
+      # 只读挂载：容器不需要写证书，ro 能挡住"被改证书"这种攻击面
+      - ../../certs:/app/certs:ro
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+  # ---------------------------------------------------------------
+  # 业务主进程：不发布端口。外面只能通过网关进来，这一条是架构约束，别为了方便改回去。
+  # ---------------------------------------------------------------
+  mall-server:
+    build:
+      context: ../..
+      dockerfile: docs/deploy/Dockerfile
+      target: server
+    image: mall-pro-learn/server:0.0.1
+    restart: unless-stopped
+    environment:
+      <<: *common-env
+      MALL_DB_URL: *db-url-business
+      MALL_DB_USER: mall_server
+      MALL_DB_PASSWORD: ${MALL_DB_PASSWORD_SERVER:?mall_server 的库口令}
+      # 消费与定时任务已搬到 mall-job-server（第 12 期）。
+      # 容器里没有 start-all.ps1 帮忙追加那两行启动参数，
+      # 所以改用环境变量走宽松绑定：MALL_MQ_CONSUMER_ENABLED → mall.mq.consumer.enabled。
+      # 忘了这一条 = 两个进程同时消费、同时跑对账，日志翻倍、口径打架。
+      MALL_MQ_CONSUMER_ENABLED: "false"
+      MALL_JOB_LOCAL_SCHEDULING: "false"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+  # ---------------------------------------------------------------
+  # system 域进程：双数据源（独占表 + 共享表），账号写死 mall_system
+  # ---------------------------------------------------------------
+  mall-system-server:
+    build:
+      context: ../..
+      dockerfile: docs/deploy/Dockerfile
+      target: system-server
+    image: mall-pro-learn/system-server:0.0.1
+    restart: unless-stopped
+    environment:
+      <<: *common-env
+      MALL_SYSTEM_DB_URL: *db-url-system
+      MALL_SHARED_DB_URL: *db-url-business
+      # 只有这一个变量，两个数据源都用它。当年共用 MALL_DB_USER 被串成 mall_server，
+      # 结果 System 域直接 Access denied——别再合并回去。
+      MALL_SYSTEM_DB_PASSWORD: ${MALL_DB_PASSWORD_SYSTEM:?mall_system 的库口令}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+  # ---------------------------------------------------------------
+  # 后台任务进程：消费 Redis Stream + 60s 对账 + 120s 补偿
+  # ---------------------------------------------------------------
+  mall-job-server:
+    build:
+      context: ../..
+      dockerfile: docs/deploy/Dockerfile
+      target: job-server
+    image: mall-pro-learn/job-server:0.0.1
+    restart: unless-stopped
+    environment:
+      <<: *common-env
+      MALL_DB_URL: *db-url-business
+      MALL_DB_USER: mall_server
+      MALL_DB_PASSWORD: ${MALL_DB_PASSWORD_SERVER:?mall_server 的库口令}
+      # 消费者名留空 = 自动用"主机名-PID"。容器里 PID 恒为 1、主机名是容器 ID，
+      # 唯一性够用；手动指定反而会在 scale 出来多副本时撞名（Pending 记账会错乱）。
+      MALL_MQ_CONSUMER_NAME: ""
+    # 不需要对宿主机发布端口：只有 /job/health 和 Nacos 心跳用它。
+    # 想在宿主机看健康状态就临时加：ports: ["8091:8091"]
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+# 没写 healthcheck / depends_on 的原因：
+#   jre-jammy 镜像里没有 curl / wget，写 healthcheck 得先装工具，为一个演练环境不值；
+#   depends_on 只保证"启动顺序"，不保证"对方真的能用了"，起了反而给人虚假的安全感。
+#   真要编排健康检查，上 k8s 的 readinessProbe 打 /actuator/health 更合适。

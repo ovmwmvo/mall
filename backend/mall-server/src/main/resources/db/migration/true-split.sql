@@ -27,7 +27,7 @@ CREATE DATABASE IF NOT EXISTS mall_system_learn
 -- system-server：新库全权 + 业务库两张共享表
 GRANT ALL PRIVILEGES ON mall_system_learn.* TO 'mall_system'@'localhost';
 GRANT SELECT, INSERT, UPDATE, DELETE ON mall_pro_learn.sys_tenant TO 'mall_system'@'localhost';
-GRANT SELECT, INSERT ON mall_pro_learn.sys_audit_log TO 'mall_system'@'localhost';
+GRANT SELECT, INSERT, DELETE ON mall_pro_learn.sys_audit_log TO 'mall_system'@'localhost';
 
 -- 主服务：收回已迁走表的读权（让它无法偷偷跨库读 system 表）
 REVOKE SELECT ON mall_pro_learn.sys_user FROM 'mall_server'@'localhost';

@@ -60,12 +60,17 @@ if (Test-Path $envFile) {
     Write-Host "已加载 $envFile"
 }
 
-if (-not $env:NACOS_PASSWORD) {
-    Write-Error @'
-NACOS_PASSWORD 未设置。三个服务的 yml 已去掉默认值（fail-fast），必须提供凭据：
-  方式 A：复制 docs/deploy/.env.local.example 为项目根 .env.local，填入密码
-  方式 B：一次性设置用户级环境变量  setx NACOS_PASSWORD "你的密码"
-'@
+# 第 11 期上线前 #2：强口令化后，Nacos 与 Redis 都是 fail-fast（无默认值）
+$missing = @()
+if (-not $env:NACOS_PASSWORD) { $missing += 'NACOS_PASSWORD' }
+if (-not $env:REDIS_PASSWORD) { $missing += 'REDIS_PASSWORD' }
+if ($missing.Count -gt 0) {
+    Write-Error @"
+以下凭据未设置：$($missing -join ', ')
+这些服务的 yml 已去掉默认值（fail-fast），必须提供：
+  方式 A：复制 docs/deploy/.env.local.example 为项目根 .env.local，填入真实口令
+  方式 B：一次性 setx <变量名> "<口令>" 设成用户级环境变量
+"@
     exit 1
 }
 
@@ -75,12 +80,17 @@ New-Item -ItemType Directory -Path $logDir -Force | Out-Null
 
 # 按顺序启动：system-server -> job-server -> 业务服务 -> Gateway
 # ExtraArgs 里的两项是第 12 期的关键：业务进程不再消费、不再跑批。
+# 第 11 期上线前 #2：DB 口令分账号注入。
+#   mall-system-server → mall_system 账号（新库全权 + 业务库共享表）
+#   mall-job-server / mall-server → mall_server 账号（业务库）
+#   mall-gateway → 不连 DB
+# 每个 Start-Process 继承的是"启动那一刻"的环境快照，所以逐个设置是安全的。
 $services = @(
-    @{ Name = 'mall-system-server'; Jar = 'backend/mall-system-server/target/mall-system-server-0.0.1.jar'; Port = 8090; ExtraArgs = @() },
-    @{ Name = 'mall-job-server';    Jar = 'backend/mall-job-server/target/mall-job-server-0.0.1.jar';       Port = 8091; ExtraArgs = @() },
+    @{ Name = 'mall-system-server'; Jar = 'backend/mall-system-server/target/mall-system-server-0.0.1.jar'; Port = 8090; ExtraArgs = @(); DbUser = 'mall_system'; DbPassEnv = 'MALL_DB_PASSWORD_SYSTEM' },
+    @{ Name = 'mall-job-server';    Jar = 'backend/mall-job-server/target/mall-job-server-0.0.1.jar';       Port = 8091; ExtraArgs = @(); DbUser = 'mall_server'; DbPassEnv = 'MALL_DB_PASSWORD_SERVER' },
     @{ Name = 'mall-pro-learn';     Jar = 'backend/mall-server/target/mall-server-0.0.1.jar';               Port = 8089;
-       ExtraArgs = @('--mall.mq.consumer.enabled=false', '--mall.job.local-scheduling=false') },
-    @{ Name = 'mall-gateway';       Jar = 'backend/mall-gateway/target/mall-gateway-0.0.1.jar';             Port = 48080; ExtraArgs = @() }
+       ExtraArgs = @('--mall.mq.consumer.enabled=false', '--mall.job.local-scheduling=false'); DbUser = 'mall_server'; DbPassEnv = 'MALL_DB_PASSWORD_SERVER' },
+    @{ Name = 'mall-gateway';       Jar = 'backend/mall-gateway/target/mall-gateway-0.0.1.jar';             Port = 48080; ExtraArgs = @(); DbUser = $null; DbPassEnv = $null }
 )
 
 $startedAny = $false
@@ -94,6 +104,13 @@ foreach ($svc in $services) {
     if ($existing) {
         Write-Host "$($svc.Name) 端口 $($svc.Port) 已被占用，跳过"
         continue
+    }
+    # 启动前注入该服务专属的 DB 账号/口令（进程启动时快照，互不影响）
+    if ($svc.DbUser) {
+        [Environment]::SetEnvironmentVariable('MALL_DB_USER', $svc.DbUser, 'Process')
+        [Environment]::SetEnvironmentVariable('MALL_DB_PASSWORD', [Environment]::GetEnvironmentVariable($svc.DbPassEnv, 'Process'), 'Process')
+        # system-server 的 yml 用 MALL_SYSTEM_DB_PASSWORD 独立变量（避免被共享变量串号）
+        [Environment]::SetEnvironmentVariable('MALL_SYSTEM_DB_PASSWORD', [Environment]::GetEnvironmentVariable('MALL_DB_PASSWORD_SYSTEM', 'Process'), 'Process')
     }
     $argList = @("-Dserver.port=$($svc.Port)", '-jar', "`"$jarPath`"") + $svc.ExtraArgs
     $p = Start-Process -FilePath 'java' `

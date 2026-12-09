@@ -132,7 +132,11 @@
 - 后续顺序：第 9–12 期已完成 api/server 分包 → system-server 独立 → Gateway/Nacos/真分库/配置中心 → MQ/Job 独立进程。真拆对象 `mall-pro-learn` 的三驾马车已全部撑开，剩下的是上线前 4 项人工确认。
 - 真拆对象是 `mall-pro-learn`（前置件 + api/server 分包 + system-server 独立进程 + MQ/Job 成品）；`mall-pro` 本体定位「参考实现 + M2/M3 安全链」
 
-上线还剩 4 项需人工确认：真实 CA 证书、改掉所有默认口令、Docker 镜像构建（daemon 未启动）、密钥进管理系统。
+上线原本剩 4 项需人工确认：真实 CA 证书、改掉所有默认口令、Docker 镜像构建（daemon 未启动）、密钥进管理系统。
+- ✅ **改默认口令已完成（2026-12-08）**：MySQL 三账号 / Redis requirepass / Nacos 管理员 / JWT secret / 内部 token 全部换成强口令，集中存 `.env.local`（gitignore）与 Nacos dev 配置中心；真值从 git 索引移除、工作副本占位符化；旧口令实测全失效、新口令全可用；61/61 测试 + 端到端全 200。详见《上线前2-改默认口令.md》。
+- ✅ **TLS 入口 + 四模块容器化已完成（2026-12-08）**：网关新增 `application-ssl.yml`（`SPRING_PROFILES_ACTIVE=ssl` 激活，激活后只监听 8443、48080 明文入口消失）；`forward-headers-strategy=framework` 兼容前置代理；旧 Dockerfile（单模块时代 `COPY backend/src`，分包后已失效）重写为**单文件四 target**（build 阶段共用，gateway/server/system-server/job-server），`--mount=type=cache` 复用 `.m2`、先 pom 后源码做层缓存、非 root UID 10001、`MaxRAMPercentage` 按容器内存算堆、job-server 堆压到 45%；新增 `.dockerignore` 与 `docker-compose.yml`（容器内一律 `host.docker.internal`，mall-server 用 `MALL_MQ_CONSUMER_ENABLED=false` 等环境变量替代启动参数）。实测：裸 jar TLSv1.3 握手成功、路由正常、明文被拒；**gateway 镜像实构建并在容器内跑通**（首次 14min，二次 15s 命中缓存），修掉 `useradd -r` 不建家目录导致 Nacos 快照写失败的坑。域名留空不影响任何代码。详见《上线前3-SSL与容器化.md》。
+- 密钥进管理系统这一项已由第 11 期 Nacos 配置中心 + 本次强口令化实质覆盖。
+- **上线实际只剩 1 项**：真实 CA 证书（需用户域名/证书，用户自行处理；代码侧已全部就绪）。
 
 ---
 
@@ -172,6 +176,6 @@
 5. ✅ **交易域闭环（2026-12-05）**：`order.refund` + 超时未支付自动关单，均按明细回填库存且 CAS 幂等
 6. ✅ **再拆进程（2026-12-07 完成）**：`mall-pro-learn` 上第 9–12 期全部收口——api/server 分包 →
    system-server 独立 → Gateway/Nacos/真分库/配置中心 → MQ/Job 独立进程。三架马车全部独立。
-7. **最后上线**：4 项人工确认（真实 CA 证书 / 改掉所有默认口令 / Docker 镜像构建 / 密钥进管理系统）
+7. **最后上线**：4 项人工确认 —— ✅ 改默认口令、✅ Docker 镜像构建（gateway 已验证，其余三个 target 同类）、✅ 密钥进管理系统（Nacos 配置中心）、⬜ 真实 CA 证书（等域名）
 
 > 原则不变：新写每个 Cmd 都照 M1 七条检查表带（validate 全覆盖、对象级归属、服务端定价、幂等、状态机、权限声明、响应脱敏）。

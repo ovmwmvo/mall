@@ -38,16 +38,18 @@ spring:
     #   主服务   MALL_DB_USER=mall_server
     #   system  MALL_DB_USER=mall_system
     # 账号授权脚本见 db/migration/service-accounts.sql
-    username: ${MALL_DB_USER:root}
+    username: ${MALL_DB_USER:mall_server}
     # 第 11 期：密钥集中在 Nacos（dataId=mall-pro-learn.yaml，与 spring.application.name 一致）管理；
     # 本地保留开发默认值兜底。⚠️ dataId 写错（如 mall-server.yaml）不会报错，只会静默加载空配置。
     password: ${MALL_DB_PASSWORD:123456}
     driver-class-name: com.mysql.cj.jdbc.Driver
   data:
     redis:                       # 注意路径是 spring.data.redis（Spring Boot 3 的写法，2.x 是 spring.redis）
-      host: localhost
+      host: ${REDIS_HOST:localhost}
       port: 6379
       timeout: 3000ms
+      # 第 11 期上线前 #2：Redis 加了 requirepass，密码走环境变量（无默认值，fail-fast）
+      password: ${REDIS_PASSWORD:}
   jackson:                       # 全局 JSON 序列化：影响接口返回的时间格式
     time-zone: Asia/Shanghai
     date-format: yyyy-MM-dd HH:mm:ss

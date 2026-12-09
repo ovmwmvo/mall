@@ -37,3 +37,20 @@ logs/
 
 # WorkBuddy 会话数据（本地协作缓存，不上传）
 .workbuddy/
+
+# 第 11 期上线前 #2：本地强口令副本（真值只在 Nacos + .env.local）
+.secrets-local/
+docs/deploy/nacos-config/*.yaml
+
+# 上线前 #3：TLS 证书与私钥。私钥入库等同把域名交出去，一律不跟踪。
+# 只提交生成脚本（docs/deploy/generate-cert.sh），证书产物留给部署机自行生成/申请。
+certs/
+*.p12
+*.jks
+*.pfx
+*.pem
+*.key
+
+# 容器构建产物
+docker-compose.override.yml
+

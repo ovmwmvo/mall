@@ -4,6 +4,14 @@
 # ============================================================
 server:
   port: 48080
+  # 上线前 #3：TLS 配置不写在这里，而是 application-ssl.yml（SPRING_PROFILES_ACTIVE=ssl 激活）。
+  # 不激活 = 保持现在的明文开发模式；激活 = 只有 https，没有明文旁路。
+  #
+  # forward-headers-strategy 只对"网关前面还有一层 nginx / SLB 做 TLS 终止"的场景有用：
+  # 不打开的话，X-Forwarded-Proto / X-Forwarded-For 会被直接忽略，
+  # 下游拿到的 scheme 永远是 http、审计日志里的 IP 永远写成代理地址。
+  # 用 framework 而不是 native：native 只对 Tomcat 生效，网关是 Reactor Netty（WebFlux）。
+  forward-headers-strategy: framework
 
 spring:
   application:

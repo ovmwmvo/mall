@@ -1,0 +1,43 @@
+# 构建上下文瘦身：docker daemon 会把整个上下文打包发给后台，多余文件既慢又危险
+# （证书、.env.local、.git 一旦进了层，删都删不掉——层是只读的）。
+#
+# 这个文件只影响 docker build，不影响 git。
+
+# 编译产物：镜像里重新 mvn package，本地 target 全不要
+**/target/
+
+# 前端依赖与产物：后端镜像用不上
+**/node_modules/
+frontend/dist/
+
+# 证书与私钥：绝不进层。运行时用 volume 挂进 /app/certs
+certs/
+*.p12
+*.jks
+*.pem
+*.key
+
+# 凭据
+.env.local
+.secrets-local/
+docs/deploy/nacos-config/
+
+# 容器自己会重新生成 / 用不到
+logs/
+backups/
+dump.rdb
+derby.log
+work/
+
+# 版本控制与 IDE
+.git/
+.gitignore
+.idea/
+.vscode/
+.workbuddy/
+
+# 文档：镜像里不需要 Markdown / 截图
+docs/**/*.md
+docs/**/*.html
+docs/**/*.png
+README.md

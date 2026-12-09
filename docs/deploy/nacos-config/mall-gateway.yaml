@@ -1,5 +1,4 @@
-# 第 11 期 · Gateway 敏感配置（Nacos dev 命名空间）
-# Gateway 本身没有 DB/JWT 密钥，但按统一模式占位，将来加鉴权/限流配置有落点
+# 第 11 期上线前 #2：强口令版（2026-12-08）
 mall:
   internal:
-    token: learn-dev-internal-token-change-me
+    token: <FROM_ENV_LOCAL>

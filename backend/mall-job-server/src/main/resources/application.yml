@@ -39,7 +39,7 @@ spring:
     # 任务进程复用业务账号即可——它写的表（trade_order）本来就归业务域。
     # 若要做更细的隔离，可以再建一个只有 trade_order / seckill_activity 读写权的 mall_job 账号。
     url: ${MALL_DB_URL:jdbc:mysql://localhost:3306/mall_pro_learn?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true}
-    username: ${MALL_DB_USER:root}
+    username: ${MALL_DB_USER:mall_server}
     password: ${MALL_DB_PASSWORD:123456}
     driver-class-name: com.mysql.cj.jdbc.Driver
     # 跑批的连接池要小、要短：批处理抢的是在线请求的连接。
@@ -54,6 +54,8 @@ spring:
       host: ${REDIS_HOST:localhost}
       port: ${REDIS_PORT:6379}
       timeout: 3000ms
+      # 第 11 期上线前 #2：Redis 加了 requirepass，密码走环境变量（无默认值，fail-fast）
+      password: ${REDIS_PASSWORD:}
   jackson:
     time-zone: Asia/Shanghai
     date-format: yyyy-MM-dd HH:mm:ss

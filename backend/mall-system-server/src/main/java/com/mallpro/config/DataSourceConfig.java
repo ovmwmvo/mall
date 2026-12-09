@@ -65,11 +65,17 @@ public class DataSourceConfig {
         return props.initializeDataSourceBuilder().build();
     }
 
-    /** 共享表库的 JdbcTemplate：测试清理共享表数据时用 @Qualifier("sharedJdbcTemplate") 注入 */
+    /**
+     * 共享表库的 JdbcTemplate：测试清理 sys_tenant / sys_audit_log 时用
+     * @Qualifier("sharedJdbcTemplate") 注入。
+     *
+     * 必须绑定 sharedDataSource（业务库 mall_pro_learn），不能绑 @Primary 的 systemDs——
+     * 否则测试 tearDown 会去 mall_system_learn 里删 sys_audit_log，报 "table doesn't exist"。
+     */
     @Bean(name = "sharedJdbcTemplate")
     public org.springframework.jdbc.core.JdbcTemplate sharedJdbcTemplate(
-            @Qualifier("sharedDataSource") DataSource ds) {
-        return new org.springframework.jdbc.core.JdbcTemplate(ds);
+            @Qualifier("sharedDataSource") DataSource sharedDataSource) {
+        return new org.springframework.jdbc.core.JdbcTemplate(sharedDataSource);
     }
 
     /** 独占表工厂：挂 system 库 + 分页插件 */

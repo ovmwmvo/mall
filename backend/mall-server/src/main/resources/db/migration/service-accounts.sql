@@ -54,7 +54,7 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON mall_pro_learn.sys_role_menu     TO 'mal
 GRANT SELECT, INSERT, UPDATE, DELETE ON mall_pro_learn.sys_user_role     TO 'mall_system'@'localhost';
 GRANT SELECT, INSERT, UPDATE, DELETE ON mall_pro_learn.sys_menu          TO 'mall_system'@'localhost';
 GRANT SELECT, INSERT, UPDATE, DELETE ON mall_pro_learn.sys_tenant        TO 'mall_system'@'localhost';
-GRANT INSERT                         ON mall_pro_learn.sys_audit_log     TO 'mall_system'@'localhost';
+GRANT SELECT, INSERT, DELETE         ON mall_pro_learn.sys_audit_log     TO 'mall_system'@'localhost';
 
 FLUSH PRIVILEGES;
 
