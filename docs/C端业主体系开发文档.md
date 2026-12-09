@@ -14,7 +14,7 @@
 
 ```mermaid
 flowchart TB
-    A["平台 admin 端 · tenant_id = 0 · 超管<br/>管理所有租户：启停/配额/全局用户<br/>命令：tenant:list/create/update/enable/disable"]
+    A["平台 admin 端 · tenant_id = 0 · 超管<br/>管理所有租户：启停 / 配额（12-09 已实现）/ 全局用户<br/>命令：tenant:list/create/update/enable/disable"]
     L["一个租户 = 一个小区<br/>（小区内含商家账号，不是两套 tenant）"]
     B["商家端 · tenant_id = 1..N<br/>sys_user 后台账号 · 现有 shopadmin<br/>权限：商品/订单/秒杀/发货"]
     C["C 端 · member_user（业主）<br/>属于某个 tenant，同租户隔离<br/>权限：浏览商品/下单/秒杀/收货地址<br/>✅ 已实现（2026-12-05）"]
@@ -28,6 +28,25 @@ flowchart TB
     F["• sys_tenant + 5 个 CRUD 命令 + Tenant.vue 已落地<br/>• member_user 表 + member.login/register + 地址六命令已落地<br/>• C 端和商家端共用 tenant_id，用 user_type 区分身份"]
     E --- F
 ```
+
+### 配额硬拦（2026-12-09 补齐，图中"配额"不再是设计意图）
+
+`sys_tenant` 新增两列，tenant:create/update 可读写，Tenant.vue 可编辑：
+
+| 字段 | 含义 | 新租户默认 | 老租户迁移默认 |
+|---|---|---|---|
+| `max_users` | 后台账号（sys_user）上限 | 50 | 9999（不锁死） |
+| `max_members` | 业主（member_user）上限 | 500 | 9999（不锁死） |
+
+- **硬拦点**：`UserSaveCmd`（新增后台账号）和 `MemberRegisterCmd`（业主注册）创建前 COUNT 当前数量，`>=` 配额则 403。
+- **平台豁免**：`tenant_id = 0` 是超管，完全不受配额限制。
+- **配额为 NULL/0 不拦**：老数据兼容，`quota != null && quota > 0` 才检查。
+- **调低不追溯**：允许把配额调到低于当前用量，只拦新增、不删已有账号——运维可以先调配额再清理超编。
+- 迁移脚本：`backend/mall-server/src/main/resources/db/migration/tenant-quota.sql`
+- 测试：`mall-system-server/.../TenantQuotaTest`（3 例，含平台豁免与 NULL 兼容）
+
+> ⚠️ 测试放 system-server 是因为真分库后 `mall_server` 对 `sys_tenant` 只有 SELECT 权限，
+> 构造"配额=1"的租户必须用有 CRUD 权限的 `mall_system` 账号。这也是分库隔离的正确表现。
 
 **三处关键结论**（对应图里的连线与框）：
 

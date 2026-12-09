@@ -61,6 +61,18 @@ public class MemberRegisterCmd extends BaseCmd {
         if (mapper.findByUsername(tenantId, username) != null) {
             throw new BizException("该账号已注册");
         }
+        // 【三端体系 · 配额硬拦】平台 tenant 0 是超管，不受配额限制。
+        // 老租户迁移后 maxMembers=9999，不会被误锁；新租户默认 500。
+        if (tenantId != 0L) {
+            Integer quota = tenant.getMaxMembers();
+            if (quota != null && quota > 0) {
+                long used = mapper.selectCount(new com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper<MemberUser>()
+                        .eq(MemberUser::getTenantId, tenantId).eq(MemberUser::getDeleted, 0));
+                if (used >= quota) {
+                    throw new BizException("业主配额已满（上限 " + quota + "），请联系平台管理员");
+                }
+            }
+        }
 
         MemberUser user = new MemberUser();
         user.setTenantId(tenantId);

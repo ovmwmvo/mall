@@ -30,6 +30,15 @@ public class TenantUpdateCmd extends BaseCmd {
         if (name.length() < 2 || name.length() > 50) {
             throw new BizException("租户名称长度需 2~50");
         }
+        // 配额可选：不传就保持原值（与 Create 不同，Update 不能默默重置）
+        for (String key : new String[]{"maxUsers", "maxMembers"}) {
+            String raw = params.get(key);
+            if (raw == null || raw.isBlank()) continue;
+            int v;
+            try { v = Integer.parseInt(raw.trim()); }
+            catch (NumberFormatException e) { throw new BizException(key + " 必须是整数"); }
+            if (v < 1 || v > 99999) throw new BizException(key + " 需在 1~99999 之间");
+        }
     }
 
     @Override
@@ -40,6 +49,14 @@ public class TenantUpdateCmd extends BaseCmd {
             throw new BizException("租户不存在");
         }
         tenant.setTenantName(params.get("tenantName").trim());
+        // 不传则保持原值；允许调低到低于当前用量——只拦新增，不追溯删除已有账号。
+        // 这样运维可以先调配额再清理超编账号，不用反过来。
+        if (params.get("maxUsers") != null && !params.get("maxUsers").isBlank()) {
+            tenant.setMaxUsers(Integer.parseInt(params.get("maxUsers").trim()));
+        }
+        if (params.get("maxMembers") != null && !params.get("maxMembers").isBlank()) {
+            tenant.setMaxMembers(Integer.parseInt(params.get("maxMembers").trim()));
+        }
         mapper.updateById(tenant);
         return mapper.selectById(id);
     }

@@ -2,8 +2,11 @@ package com.mallpro.cmd.system;
 
 import com.mallpro.cmd.BaseCmd;
 import com.mallpro.cmd.MiniCmd;
+import com.mallpro.common.BizException;
 import com.mallpro.common.ServiceCodes;
+import com.mallpro.entity.SysTenant;
 import com.mallpro.entity.SysUser;
+import com.mallpro.mapper.shared.SysTenantMapper;
 import com.mallpro.mapper.system.SysUserMapper;
 import com.mallpro.tenant.TenantContext;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
@@ -24,8 +27,12 @@ import java.util.Map;
 @MiniCmd(serviceCode = ServiceCodes.SYSTEM_USER_SAVE,permission = "system:user:list")
 public class UserSaveCmd extends BaseCmd {
     private SysUserMapper userMapper;
+    private SysTenantMapper tenantMapper;   // 共享表 sys_tenant 在业务库，走 shared 数据源
     private BCryptPasswordEncoder encoder =  new BCryptPasswordEncoder();
-    public UserSaveCmd(SysUserMapper userMapper){this.userMapper = userMapper;}
+    public UserSaveCmd(SysUserMapper userMapper, SysTenantMapper tenantMapper){
+        this.userMapper = userMapper;
+        this.tenantMapper = tenantMapper;
+    }
     @Override
     public void validate(Map<String, String> params) {
         require(params,"username");
@@ -38,7 +45,22 @@ public class UserSaveCmd extends BaseCmd {
         user.setEmail(params.get("email"));user.setStatus(Integer.valueOf(params.getOrDefault("status","1")));
 
         if (id==null||id.isBlank()){                // 新增
-            user.setTenantId(TenantContext.get()); // 归属当前租户
+            Long tenantId = TenantContext.get();
+            // 【三端体系 · 配额硬拦】平台 tenant 0 是超管，不受配额限制。
+            // sys_tenant 是共享表（在业务库），查询走 shared 数据源的 tenantMapper。
+            if (tenantId != null && tenantId != 0L) {
+                SysTenant tenant = tenantMapper.selectById(tenantId);
+                Integer quota = tenant == null ? null : tenant.getMaxUsers();
+                if (quota != null && quota > 0) {
+                    long used = userMapper.selectCount(
+                            new com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper<SysUser>()
+                                    .eq(SysUser::getTenantId, tenantId));
+                    if (used >= quota) {
+                        throw new BizException("后台账号配额已满（上限 " + quota + "），请联系平台管理员");
+                    }
+                }
+            }
+            user.setTenantId(tenantId); // 归属当前租户
             user.setPassword(encoder.encode(params.get("password")));// BCrypt 加密！
             userMapper.insert(user);
             Long roleId = userMapper.queryRoleIdBykey(TenantContext.get(),"normal_user");

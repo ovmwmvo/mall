@@ -131,6 +131,14 @@ GET /app/system:user:list    → {"code":401,"msg":"请先登录"}            �
 #### §2 防护全景的两处订正
 
 - **A01「对象级归属未做」结论过时**：`AddressListCmd`、`CartAddCmd`、`OrderDetailCmd` 等已用 `UserContext.getUserId()` 做归属过滤。但覆盖是否完整仍需逐个过一遍——审计方法是「列出所有接收 `id` 参数的 Cmd → 检查其 SQL 是否带 `user_id` 条件」。
+
+  **2026-12-09 逐个核实完成（覆盖完整，无需补代码）**：17 个接收 `id` 的 Cmd 全部有归属约束，分三种写法——
+  ① 地址域 4 个（`AddressDelete/Detail/SetDefault/Update`）经父类 `BaseAddressCmd.findOwned()` 统一校验 `user_id`；
+  ② 订单域 6 个（`OrderDetail/Cancel/Pay/Finish/UpdateAddress/CartRemove/CartUpdate`）用 `user_id + user_type` 双条件，
+     `OrderDeliverCmd` 是例外——商家发的是**买家**订单，按 `deliverByTenant(id, tenantId)` 隔离，语义正确；
+  ③ system 域 5 个（`TenantDisable/Enable/Update`、`UserDelete/ResetPwd`、`MenuDelete`）是平台级操作，
+     用 `requirePlatformAdmin()` 而非 user_id，符合权限模型。
+  审计时 grep 单文件看到 `AddressDeleteCmd` 归属计数为 0 是假警报——校验在父类，子类只调 `findOwned(id)`。
 - **A06「依赖漏洞扫描未做」确认属实**：三个 pom 均无相关插件。
 
 ---
@@ -235,7 +243,7 @@ GET /app/system:user:list    → {"code":401,"msg":"请先登录"}            �
 
 | 编号 | 风险 | 本项目现状 | 主要防线 |
 |---|---|---|---|
-| A01 | 失效的访问控制 | ⚠️ 租户已隔离，**对象级归属未做** | C 层全部，M0 + M1 |
+| A01 | 失效的访问控制 | ✅ 租户隔离 + 对象级归属均已完成（12-09 逐个核实 17 个 Cmd，见 §1.3） | C 层全部，M0 + M1 |
 | A02 | 加密机制失效 | ⚠️ 口令已 BCrypt，但密钥明文、DB 连接不加密 | B / F，M2 |
 | A03 | 注入 | ✅ 参数绑定为主，但 `${}` 需持续自查 | D，M0 + M1 |
 | A04 | 不安全设计 | ⚠️ 默认允许、无威胁建模 | C / E，M0 |

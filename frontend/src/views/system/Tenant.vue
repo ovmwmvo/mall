@@ -29,6 +29,13 @@
           </el-tag>
         </template>
       </el-table-column>
+      <!-- 三端体系配额（2026-12-09）：平台 tenant 0 不受这两项限制 -->
+      <el-table-column label="账号配额" width="110">
+        <template #default="{ row }">后台 {{ row.maxUsers ?? '不限' }}</template>
+      </el-table-column>
+      <el-table-column label="业主配额" width="110">
+        <template #default="{ row }">业主 {{ row.maxMembers ?? '不限' }}</template>
+      </el-table-column>
       <el-table-column prop="createdAt" label="创建时间" width="170" />
       <el-table-column label="操作" width="220">
         <template #default="{ row }">
@@ -55,6 +62,14 @@
         <el-form-item label="租户编码">
           <el-input v-model="form.tenantCode" :disabled="!!form.id"
                     placeholder="小写字母开头，2~32 位字母/数字/短横线" />
+        </el-form-item>
+        <el-form-item label="后台账号上限">
+          <el-input-number v-model="form.maxUsers" :min="1" :max="99999" controls-position="right" />
+          <span class="hint">sys_user，超出后不能再建后台账号</span>
+        </el-form-item>
+        <el-form-item label="业主上限">
+          <el-input-number v-model="form.maxMembers" :min="1" :max="99999" controls-position="right" />
+          <span class="hint">member_user，超出后业主不能注册</span>
         </el-form-item>
       </el-form>
       <template #footer>
@@ -84,7 +99,10 @@ const tip = ref('')
 const query = reactive({ tenantName: '', status: null, pageNum: 1, pageSize: 10 })
 const dialogVisible = ref(false)
 const dialogTitle = ref('')
-const form = reactive({ id: null, tenantName: '', tenantCode: '' })
+const form = reactive({
+  id: null, tenantName: '', tenantCode: '',
+  maxUsers: 50, maxMembers: 500        // 与后端 TenantCreateCmd 默认值一致
+})
 
 async function loadData() {
   loading.value = true
@@ -106,6 +124,8 @@ function openAdd() {
   form.id = null
   form.tenantName = ''
   form.tenantCode = ''
+  form.maxUsers = 50
+  form.maxMembers = 500
   dialogTitle.value = '新建租户'
   dialogVisible.value = true
 }
@@ -114,7 +134,10 @@ function openEdit(row) {
   form.id = row.id
   form.tenantName = row.tenantName
   form.tenantCode = row.tenantCode
-  dialogTitle.value = '修改租户名称'
+  // 老租户迁移后是 9999，照实回显，不强制改成新默认值
+  form.maxUsers = row.maxUsers ?? 9999
+  form.maxMembers = row.maxMembers ?? 9999
+  dialogTitle.value = '修改租户与配额'
   dialogVisible.value = true
 }
 
@@ -122,10 +145,13 @@ async function handleSave() {
   saving.value = true
   try {
     if (form.id) {
-      await updateTenant(form.id, form.tenantName)
-      ElMessage.success('已改名')
+      await updateTenant(form.id, form.tenantName, form.maxUsers, form.maxMembers)
+      ElMessage.success('已保存（配额仅拦新增，不追溯清理已有账号）')
     } else {
-      await createTenant({ tenantName: form.tenantName, tenantCode: form.tenantCode })
+      await createTenant({
+        tenantName: form.tenantName, tenantCode: form.tenantCode,
+        maxUsers: form.maxUsers, maxMembers: form.maxMembers
+      })
       ElMessage.success('租户已创建')
     }
     dialogVisible.value = false
@@ -160,4 +186,5 @@ onMounted(loadData)
 
 <style scoped>
 .mb { margin-bottom: 12px; }
+.hint { margin-left: 8px; color: #909399; font-size: 12px; }
 </style>

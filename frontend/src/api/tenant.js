@@ -19,8 +19,12 @@ export function createTenant(data) {
   return call(CODES.TENANT_CREATE, data, 'post')
 }
 
-export function updateTenant(id, tenantName) {
-  return call(CODES.TENANT_UPDATE, { id, tenantName }, 'post')
+// 配额可选：不传则后端保持原值（不会默默重置）
+export function updateTenant(id, tenantName, maxUsers, maxMembers) {
+  const data = { id, tenantName }
+  if (maxUsers != null) data.maxUsers = maxUsers
+  if (maxMembers != null) data.maxMembers = maxMembers
+  return call(CODES.TENANT_UPDATE, data, 'post')
 }
 
 export function enableTenant(id) {

@@ -40,6 +40,22 @@ public class TenantCreateCmd extends BaseCmd {
         if (!CODE_PATTERN.matcher(code).matches()) {
             throw new BizException("租户编码需以小写字母开头，2~32 位小写字母/数字/短横线");
         }
+        // 配额可选：不传用 50/500；传了必须在 1~99999
+        validateQuota(params, "maxUsers");
+        validateQuota(params, "maxMembers");
+    }
+
+    private void validateQuota(Map<String, String> params, String key) {
+        String raw = params.get(key);
+        if (raw == null || raw.isBlank()) return;
+        int v;
+        try { v = Integer.parseInt(raw.trim()); }
+        catch (NumberFormatException e) { throw new BizException(key + " 必须是整数"); }
+        if (v < 1 || v > 99999) throw new BizException(key + " 需在 1~99999 之间");
+    }
+
+    private int parseOrDefault(String raw, int def) {
+        return (raw == null || raw.isBlank()) ? def : Integer.parseInt(raw.trim());
     }
 
     @Override
@@ -53,6 +69,9 @@ public class TenantCreateCmd extends BaseCmd {
         tenant.setTenantName(params.get("tenantName").trim());
         tenant.setTenantCode(code);
         tenant.setStatus(1);
+        // 新租户默认 50 个后台账号 / 500 个业主；老租户迁移时是 9999（不锁死）
+        tenant.setMaxUsers(parseOrDefault(params.get("maxUsers"), 50));
+        tenant.setMaxMembers(parseOrDefault(params.get("maxMembers"), 500));
         mapper.insert(tenant);
         return tenant;
     }

@@ -17,6 +17,9 @@ public class SysTenant {
     private String tenantName;
     private String tenantCode;
     private Integer status;          // 1 正常 / 0 停用
+    // 三端体系配额（2026-12-09）：平台 tenant 0 不受这两个上限约束
+    private Integer maxUsers;        // 后台账号上限（sys_user）
+    private Integer maxMembers;      // 业主上限（member_user）
     private Date createdAt;
     private Date updatedAt;
     private Integer deleted;

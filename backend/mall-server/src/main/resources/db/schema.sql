@@ -13,6 +13,10 @@ CREATE TABLE IF NOT EXISTS sys_tenant (
   tenant_name VARCHAR(100) NOT NULL COMMENT '租户/商户名称',
   tenant_code VARCHAR(50) NOT NULL UNIQUE COMMENT '租户编码',
   status TINYINT DEFAULT 1 COMMENT '1正常 0停用',
+  -- 三端体系配额（2026-12-09）：新租户由 TenantCreateCmd 传 50/500；
+  -- 这里建表默认给大数，避免手工建库的老租户被误锁。平台 tenant 0 不受限。
+  max_users INT NOT NULL DEFAULT 9999 COMMENT '后台账号数上限（sys_user）',
+  max_members INT NOT NULL DEFAULT 9999 COMMENT '业主数上限（member_user）',
   created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
   updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   deleted TINYINT DEFAULT 0

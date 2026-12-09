@@ -159,7 +159,8 @@
   `TenantAccessGuard` 停用联动禁登录）已实现，见 §2.1 / §2.3
 - ⬜ 本体 `mall-pro` 尚未移植 C 端代码——本体定位「参考实现 + 文档」，真拆对象仍是 learn，非必做
 - ✅ 三端**路由隔离**已补（2026-12-05）：路由守卫按 `mall_user_type` 拦截，业主 token 手输后台 URL 弹回 `/mall/home`；退出与 401 同步清身份标记，业主端隐藏"后台"按钮
-- ⬜ 剩余：**三端 UI 彻底分离**（业主独立域名 / 独立 Vue 应用）未做，当前是同一应用 + 两套 Layout（后端白名单 + 前端路由守卫双层隔离已够用）
+- ✅ **租户配额已补齐（2026-12-09）**：三端体系图里承诺的"配额"从设计意图变成实现——`sys_tenant.max_users/max_members`，`UserSaveCmd`/`MemberRegisterCmd` 硬拦、平台 tenant 0 豁免、老租户 9999 不锁死，Tenant.vue 可编辑。迁移见 `db/migration/tenant-quota.sql`，测试 3 例。图中"全局用户"由 `UserListCmd` 的 tenant 0 豁免天然实现，非缺口。
+- ⬜ 剩余：**三端 UI 彻底分离**（业主独立域名 / 独立 Vue 应用）未做，用户已确认 UI 复用，当前同一应用 + 两套 Layout（后端白名单 + 前端路由守卫双层隔离已够用）
 
 ---
 
