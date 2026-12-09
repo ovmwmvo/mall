@@ -143,8 +143,11 @@ public class AppController {
         }catch (BizException e){
             return R.fail(e.getCode(),e.getMessage());
         }catch (Exception e){
-            log.error("命令执行异常{}：{}",serviceCode,e.getMessage(),e);
-            return R.fail(500,"系统异常："+e.getMessage());
+            // 【2026-12-09 P1】这道 catch 比 GlobalExceptionHandler 更靠前，
+            // 异常到不了那个 Handler——所以脱敏必须在这里做，别只改 Handler。
+            String traceId = java.util.UUID.randomUUID().toString().substring(0, 8);
+            log.error("命令执行异常 {} traceId={}：{}", serviceCode, traceId, e.getMessage(), e);
+            return R.fail(500, "系统异常，请联系管理员（traceId: " + traceId + "）");
         }
     }
 

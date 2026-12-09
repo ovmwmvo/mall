@@ -103,18 +103,30 @@ GET /app/system:user:list    → {"code":401,"msg":"请先登录"}            �
 
 | # | 原结论 | 12-09 实测 | 处置 |
 |---|---|---|---|
-| 1 | CORS 通配 + 凭证 | 确认：`SecurityConfig.java:71` `setAllowedOriginPatterns(List.of("*"))` + `setAllowCredentials(true)`，**mall-server 与 mall-system-server 两份都有** | 未修 P1 |
+| 1 | CORS 通配 + 凭证 | 确认过；**已修 12-09**：两个 SecurityConfig 改 `setAllowedOrigins` + `@Value("${mall.cors.allowed-origins:...}")`，默认只放本地 Vite 端口，生产用 `MALL_CORS_ORIGINS` 覆盖。实测合法源 200 带 allow-origin、evil.example 直接 403 | ✅ 已修 P1 |
 | 2 | 默认允许 | 确认，且比原文描述更严重（见上 P0） | 未修 **P0** |
-| 3 | 异常回显 | 确认：`GlobalExceptionHandler.java:30` `R.fail(500,"系统异常: "+e.getMessage())` | 未修 P1 |
+| 3 | 异常回显 | 确认过；**已修 12-09**：真正的收口点是两个 `AppController.dispatch()` 的兜底 catch（比 GlobalExceptionHandler 更靠前，异常到不了它）—— `GlobalExceptionHandler` 也同步改了。日志记全文 + traceId，前端只回固定文案。实测超长 pageSize 返回 `系统异常，请联系管理员（traceId: xxxx）`，不再泄露 `For input string: "..."` | ✅ 已修 P1 |
 | 4 | 明文硬编码口令 | **已修**（12-08 改强口令 + Nacos 配置中心 + `.env.local`） | 文档过时，关闭 |
 | 5 | 登录可爆破 | 未见失败计数 / 验证码 / 限流 | 未修 P2 |
 | 6 | JWT 24h 无 refresh | 确认 `expiration-ms: 86400000` | 未修 P2 |
 | 7 | 参数校验弱 | `BaseCmd` 仅非空 + 能转 long；validation starter 引入未用 | 未修 P2 |
-| 8 | StdOutImpl | 确认三个服务全开（mall-server:59 / system:57 / job:67） | 未修 P1 |
+| 8 | StdOutImpl | 确认过；**已修 12-09**：三个服务的 yml 都改成 `Slf4jImpl`，需要看 SQL 时用 `--logging.level.com.mallpro.mapper=debug` 临时打开 | ✅ 已修 P1 |
 | 9 | `useSSL=false` | 确认，本地内网链路 | 未修 P3（生产改） |
 | 10 | data.sql 共用 hash + 默认口令 | 业务测试口令 `123456` **有意保留**（不是连接口令）；`DefaultPasswordGuard` 已强制首登改密 | 文档过时，关闭 |
 | 11 | `csrf.disable()` | 确认合理（无状态 JWT） | 维持 |
 | 12 | traceId / 依赖扫描 | 确认无；三个 pom 均无 `dependency-check` / `spotbugs` / `snyk` | 未修 P2 |
+
+#### P1 修复时的补充发现（2026-12-09 当天）
+
+改异常回显时踩到的坑：只改 `GlobalExceptionHandler` **不生效**——两个 `AppController.dispatch()`
+的兜底 `catch (Exception e)` 位于更外层，异常在那儿就被 `R.fail(500,"系统异常："+e.getMessage())`
+收口了，根本到不了 `@RestControllerAdvice`。
+
+**审计教训**：看到"全局异常处理器"不要假定所有异常都经过它。要沿着调用栈找一遍所有 catch 块，
+确认真正的最外层收口点在哪。实测验证也证明必要——改完 Handler 后打超长 pageSize，
+响应仍是旧文案；改了两个 AppController 的 catch 才变成脱敏文案。
+
+修复统一为：`log.error(... traceId, e)` 记全文 + `R.fail(500, "系统异常，请联系管理员（traceId: xxxx）")`。
 
 #### §2 防护全景的两处订正
 

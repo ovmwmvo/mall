@@ -26,7 +26,11 @@ public class GlobalExceptionHandler {
     }
     @ExceptionHandler(Exception.class)
     public R<?> handleException(Exception e){
-        log.error("系统异常",e);
-        return R.fail(500,"系统异常: "+e.getMessage());
+        // 【2026-12-09 P1】异常脱敏：堆栈/表名/SQL 只进服务端日志，不回前端。
+        // 的风险是 e.getMessage() 可能带出 SQL、包路径、表名，给攻击者省掉探测成本。
+        // 生成一个短 traceId 同时写日志和响应：用户报障时报这个 id，运维能精确捞到日志。
+        String traceId = java.util.UUID.randomUUID().toString().substring(0, 8);
+        log.error("系统异常 traceId={}", traceId, e);
+        return R.fail(500, "系统异常，请联系管理员（traceId: " + traceId + "）");
     }
 }

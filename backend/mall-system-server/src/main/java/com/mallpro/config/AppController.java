@@ -90,8 +90,11 @@ public class AppController {
         } catch (BizException e) {
             return R.fail(e.getCode(), e.getMessage());
         } catch (Exception e) {
-            log.error("system-server 命令执行异常 {}：{}", serviceCode, e.getMessage(), e);
-            return R.fail(500, "系统异常：" + e.getMessage());
+            // 【2026-12-09 P1】同主服务：异常在此收口，不会进 GlobalExceptionHandler，
+            // 脱敏必须在这层做（traceId 写日志 + 固定文案回前端）。
+            String traceId = java.util.UUID.randomUUID().toString().substring(0, 8);
+            log.error("system-server 命令执行异常 {} traceId={}：{}", serviceCode, traceId, e.getMessage(), e);
+            return R.fail(500, "系统异常，请联系管理员（traceId: " + traceId + "）");
         }
     }
 }

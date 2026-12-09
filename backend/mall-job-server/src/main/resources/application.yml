@@ -62,9 +62,9 @@ spring:
 
 mybatis-plus:
   configuration:
-    # 跑批的 SQL 量大且重复，生产环境务必换成 slf4j + 独立级别，
-    # 这里保留 stdout 是为了练习时能直接看到对账扫了哪几条语句。
-    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+    # 【2026-12-09 P1】跑批 SQL 量大且重复，stdout 既泄露参数又刷屏，改 Slf4j。
+    # 想看对账扫了哪几条：--logging.level.com.mallpro.mapper=debug
+    log-impl: org.apache.ibatis.logging.slf4j.Slf4jImpl
     map-underscore-to-camel-case: true
   global-config:
     db-config:
