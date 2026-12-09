@@ -8,9 +8,9 @@ package com.mallpro.security;
  * 提示：
  *   1. private static final ThreadLocal<LoginUser> CURRENT = new ThreadLocal<>();
  *   2. 六个静态方法：
- *        set(LoginUser user)              -> CURRENT.set(user)
- *        get()                            -> CURRENT.get()
- *        getUserId()                      -> get() 不为 null 才取 getId()，否则返回 null
+ *        set(LoginUser user)              ->
+ *        get()                            ->
+ *        getUserId()                      ->
  *        isLogin()                        -> CURRENT.get() != null
  *        hasPermission(String permission) -> 用户不为 null 且 permissions 列表 contains 该权限
  *        clear()                          -> CURRENT.remove()
@@ -25,10 +25,11 @@ public class UserContext {
 
     public static void set(LoginUser user){
         CURRENT.set(user);
-    }
+    }//CURRENT.set(user)
     public static LoginUser get(){
         return CURRENT.get();
-    }
+    }//CURRENT.get()
+    //get() 不为 null 才取 getId()，否则返回 null
     public static Long getUserId(){
         LoginUser u = CURRENT.get();
         return u == null?null:u.getUserId();
