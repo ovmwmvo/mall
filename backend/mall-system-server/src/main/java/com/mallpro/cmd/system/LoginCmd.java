@@ -17,14 +17,8 @@ import java.util.Map;
 
 /**
  * 【第 2 步 · 登录命令】★ 核心
- *
  * 任务：验证密码 → 查权限角色 → 签发 JWT → 返回结果。
- *
- * 提示：
- *   1. @Component + @MiniCmd(serviceCode = ServiceCodes.AUTH_LOGIN)，extends BaseCmd。
- *   2. 构造器注入 SysUserMapper 和 JwtUtil；BCryptPasswordEncoder 直接 new 一个字段。
- *   3. validate(params)：require(params, "username"); require(params, "password");
- *   4. doCmd(params) 步骤：
+ *   doCmd(params) 步骤：
  *        a) 取用户名密码，userMapper.findByUsername(username)
  *        b) 空 → throw new BizException("用户名或密码错误")
  *        c) !encoder.matches(password, user.getPassword()) → 同样抛错（BCrypt 不可逆，只能 matches 比对）
@@ -32,20 +26,20 @@ import java.util.Map;
  *        e) userMapper.queryPermissions(user.getId()) / queryRoles(user.getId()) 查 RBAC
  *        f) jwtUtil.generate(user.getId(), user.getTenantId(), username) 签 token
  *        g) 造 Map 返回：token / userId / tenantId / nickname / permissions / roles
- *
  * 安全要点：密码绝不能明文存库（schema.sql 里是 BCrypt 哈希），
  * 比对必须用 encoder.matches(明文, 密文)，不能用 equals。
  * 用户名错和密码错都返回同一个提示——防止暴力破解时枚举用户名。
  */
-// TODO: 定义 LoginCmd
 @Component
-@MiniCmd(serviceCode = ServiceCodes.AUTH_LOGIN)
+// 登录时本来就没有身份，显式开匿名；其余命令一律默认要求登录（2026-12-09 审计订正）
+@MiniCmd(serviceCode = ServiceCodes.AUTH_LOGIN, allowAnonymous = true)
 public class LoginCmd extends BaseCmd {
+    //JwtUtil；BCryptPasswordEncoder 直接 new 一个字段
     private final SysUserMapper userMapper;
     private final JwtUtil jwtUtil;
     private final TenantAccessGuard tenantGuard;
     private final BCryptPasswordEncoder encoder = new BCryptPasswordEncoder();
-
+//构造器注入 SysUserMapper
     public LoginCmd(SysUserMapper userMapper, JwtUtil jwtUtil, TenantAccessGuard tenantGuard){
         this.userMapper = userMapper;
         this.jwtUtil = jwtUtil;

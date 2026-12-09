@@ -20,7 +20,6 @@ import java.util.Map;
 
 /**
  * 【第 10 期 · system-server 精简入口】
- *
  * 与主服务 AppController 的区别：
  *   1. 没有网关转发逻辑——本进程就是终点，只处理本地注册的命令
  *   2. 没有 member 白名单——外部 member token 到不了这里（主服务已挡），
@@ -64,6 +63,11 @@ public class AppController {
             if (cmd == null) throw new BizException(404, "不认识这个命令：" + serviceCode);
 
             MiniCmd meta = registry.meta(serviceCode);
+            // 【2026-12-09 代码审计 P0】默认拒绝：permission 为空 ≠ 可以匿名。
+            // 只有显式 allowAnonymous=true 的命令（auth.login）才跳过登录闸门。
+            if (meta == null || !meta.allowAnonymous()) {
+                if (!UserContext.isLogin()) throw new BizException(401, "请先登录");
+            }
             if (meta != null && !meta.permission().isEmpty()) {
                 if (!UserContext.isLogin()) throw new BizException(401, "请先登录");
                 var roles = UserContext.get().getRoles();

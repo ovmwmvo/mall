@@ -14,7 +14,7 @@
 |---|---|---|---|
 | ① | 证书 | `docs/deploy/generate-cert.sh`（keytool 生成 PKCS12，仅演练用自签）；生产用 CA 证书走 `MALL_SSL_*` 注入 | 脚本已验 |
 | ② | 最小权限 DB 账号 | `docs/deploy/create-db-users.sh`：`mall_app` 仅 DML、`mall_migrate` 才允许 DDL，均限本库 | 已验收 |
-| ③ | 非 root 容器 | `docs/deploy/Dockerfile`：多阶段构建 + UID 10001 非 root 用户 | 静态检查（daemon 未启动） |
+| ③ | 非 root 容器 | `docs/deploy/Dockerfile`：多阶段构建 + UID 10001 非 root 用户 | 已实跑：镜像构建成功，`docker inspect` 显示 `User=10001:10001`，容器内 `id` 为 mallpro |
 | ④ | 备份与恢复演练 | `docs/deploy/backup.sh` / `restore.sh`，导入临时库对比一致性 | 已验收 |
 | ⑤ | 默认口令强制修改 / 内部令牌轮换 | `config/ProductionPreflight.java`（`@ConditionalOnProperty`，prod 强制）+ `ContextPropagationFilter` 多令牌并存 | 已验收 |
 | ⑥ | 渗透自查 + 应急预案 | `docs/PENTEST_CHECKLIST.md` / `docs/INCIDENT_RESPONSE.md` | 已验收 |
@@ -82,9 +82,12 @@ SHOW GRANTS FOR mall_app     → USAGE on *.* + SELECT/INSERT/UPDATE/DELETE on m
 
 ## 4. 未实跑（诚实标注）
 
-- **Docker 镜像构建**：本机 Docker daemon 未启动
-  （`failed to connect to the docker API at npipe:////./pipe/dockerDesktopLinuxEngine`），
-  Dockerfile 只做了静态检查。启动 Docker Desktop 后按 §1 命令构建即可。
+- **Docker 镜像构建**：✅ 2026-12-08 已实跑通过（本条旧的「daemon 未启动、只做静态检查」结论过时）。
+  `docs/deploy/Dockerfile` 已重写为单文件四 target；gateway 镜像实构建成功并在容器内跑通：
+  `User=10001:10001`、容器内 https `/actuator/health` 200、经网关路由正常。
+  首次构建 14min（`dependency:go-offline` 680s），二次 15s（pom 层缓存 + `.m2` cache mount）。
+  另三个 target（server / system-server / job-server）与 gateway 共用同一个 build 阶段，未逐个实跑。
+  详见《上线前3-SSL与容器化.md》。
 - **真实 CA 证书**：`generate-cert.sh` 只生成自签证书用于本地/演练，
   生产需申请 CA 证书并通过 `MALL_SSL_KEYSTORE` / `MALL_SSL_KEYSTORE_PASSWORD` 注入。
 - **完整 `prod` profile 激活**：需全套无默认值环境变量 + 正式证书；

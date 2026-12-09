@@ -20,11 +20,8 @@ import java.util.Map;
 
 /**
  * 【第 2 步 · 统一入口】★ 整个后端的中枢
- *
+
  * 任务：全后端只有 /app/{serviceCode} 这一个 URL，GET/POST 都进这里分发。
- *
- * 提示：
- *   1. @Slf4j + @RestController，构造器注入 CmdRegistry。
  *   2. 两个入口方法（几乎一样，都调 dispatch）：
  *        @GetMapping("/app/{serviceCode}")  -> get(...)
  *        @PostMapping("/app/{serviceCode}") -> post(...)
@@ -101,6 +98,15 @@ public class AppController {
             Cmd cmd = registry.find(serviceCode);
             if (cmd == null)throw new BizException(404,"不认识这个命令："+serviceCode);
 
+            // 【2026-12-09 代码审计 P0】默认拒绝：permission 管"登录后能不能做"，
+            // allowAnonymous 管"要不要登录"。以前 permission 为空就啥也不查，
+            // 导致 seckill:compensate 这类命令匿名可调（写库补单）。
+            // 注意：内部调用由 ContextPropagationFilter 还原过 UserContext，isLogin() 为 true，不会误挡。
+            MiniCmd meta = registry.meta(serviceCode);
+            if (meta == null || !meta.allowAnonymous()) {
+                if (!UserContext.isLogin()) throw new BizException(401,"请先登录");
+            }
+
             // 三端隔离：C 端 member token 只能调白名单命令。
             // 后台命令大多没声明 permission（靠登录即可），不能只靠权限注解挡 member。
             if (UserContext.get() != null
@@ -111,7 +117,7 @@ public class AppController {
 
             boolean memberCall = UserContext.get() != null
                     && "member".equals(UserContext.get().getUserType());
-            MiniCmd meta = registry.meta(serviceCode);
+            // 复用上面已取到的 meta：这里只做"登录之后还能不能做"的权限校验。
             if(meta != null && !meta.permission().isEmpty() && !memberCall){
                 // C 端业主没有后台权限标识，授权完全靠上面的 MEMBER_ALLOWED 白名单；
                 // 白名单里的命令跳过 permission 校验，否则 goods:list 这类命令会误挡业主

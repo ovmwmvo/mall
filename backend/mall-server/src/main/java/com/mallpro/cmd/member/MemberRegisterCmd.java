@@ -20,7 +20,8 @@ import java.util.regex.Pattern;
  * 幂等：uk_tenant_member_username 唯一键；重复注册返回业务错误。
  */
 @Component
-@MiniCmd(serviceCode = ServiceCodes.MEMBER_REGISTER)
+// 注册时还没有身份，显式开匿名（2026-12-09 代码审计 P0）
+@MiniCmd(serviceCode = ServiceCodes.MEMBER_REGISTER, allowAnonymous = true)
 public class MemberRegisterCmd extends BaseCmd {
 
     private static final Pattern USERNAME_PATTERN = Pattern.compile("^[a-zA-Z0-9_]{3,30}$");

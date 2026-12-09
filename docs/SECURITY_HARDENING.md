@@ -60,6 +60,67 @@
 | 11 | **低** | `SecurityConfig.java:34` | `csrf.disable()` 目前**合理**（无状态 JWT + 不依赖 Cookie），但前提要写清 | 若以后把 token 放 Cookie，必须重开 CSRF 或改用 SameSite + 双提交令牌 |
 | 12 | **低** | 全局 | 无 traceId、无安全事件告警、无依赖漏洞扫描 | 见 §2-H |
 
+### 1.3 实战复核：mall-pro-learn（2026-12-09）
+
+> 本节不覆盖上面的原始清单。§1.2 写于 12-02、适用 `mall-pro` 本体，行号也与 learn 不一致；
+> learn 经过第 9–12 期改造后，部分结论已失效，同时出现了清单没记下来的新风险。
+>
+> **复核方法**：不读文档结论，直接读源码 + `curl` 实测。先 `grep` 定位 → 读实现 → 对可疑项实际打请求验证。
+
+#### 🔴 P0 新发现：默认允许不是理论风险，已被三个命令坐实
+
+漏洞链路（四层都"合理"，叠在一起就成了洞）：
+
+```
+1. SecurityConfig.java:64     anyRequest().permitAll()       → 请求全部放行
+2. JwtAuthFilter.java:76-88   无 Authorization 头时静默跳过   → 不拦截、不报错
+3. AppController.java:114-124 仅当 permission 非空才查登录     → 空 permission = 匿名直达 doCmd()
+4. @MiniCmd 未声明 permission → doCmd() 直接执行
+```
+
+统计：47 个 `@MiniCmd` 中 **28 个未声明 permission**，其中 23 个连 `requireLogin()` 都没有。
+
+实测（2026-12-09，经网关 48080，`curl` 不带任何认证头）：
+
+```
+GET /app/seckill:reconcile   → {"code":200,"data":[],"msg":"success"}   ← 匿名对账成功
+GET /app/system:user:list    → {"code":401,"msg":"请先登录"}            ← 对照组（有 permission）
+```
+
+三个完全不设防的命令（无 permission、无 `requireLogin`、`doCmd` 不读 `UserContext`）：
+
+| serviceCode | 实际执行 | 影响 |
+|---|---|---|
+| `seckill:reconcile` | `service.reconcileAll()` | 经营数据暴露（只读） |
+| `seckill:compensate` | `service.compensate()` | **写库补单** |
+| `seckill:warmUp` | `seckillService.warmUp(spuId)` | **写 Redis 缓存** |
+
+订单 / 地址 / 购物车类命令虽然同样没标 permission，但 `doCmd` 把 `UserContext.getUserId()`（匿名时返回 `null`）拼进 SQL 的 `user_id = null`，靠查询不匹配挡住。这是 **fail-closed by accident（偶然安全）**，不是设计安全：任何新增的"不按 userId 过滤"的命令都会直接裸奔。
+
+修复方向（M0）：在 `AppController.dispatch()` 入口统一 `requireLogin()`，只对白名单（登录 / 注册 / 内部回调）放行；**permission 为空的语义应是"登录即可"，而不是"匿名可调用"**。
+
+#### 逐条复核结果
+
+| # | 原结论 | 12-09 实测 | 处置 |
+|---|---|---|---|
+| 1 | CORS 通配 + 凭证 | 确认：`SecurityConfig.java:71` `setAllowedOriginPatterns(List.of("*"))` + `setAllowCredentials(true)`，**mall-server 与 mall-system-server 两份都有** | 未修 P1 |
+| 2 | 默认允许 | 确认，且比原文描述更严重（见上 P0） | 未修 **P0** |
+| 3 | 异常回显 | 确认：`GlobalExceptionHandler.java:30` `R.fail(500,"系统异常: "+e.getMessage())` | 未修 P1 |
+| 4 | 明文硬编码口令 | **已修**（12-08 改强口令 + Nacos 配置中心 + `.env.local`） | 文档过时，关闭 |
+| 5 | 登录可爆破 | 未见失败计数 / 验证码 / 限流 | 未修 P2 |
+| 6 | JWT 24h 无 refresh | 确认 `expiration-ms: 86400000` | 未修 P2 |
+| 7 | 参数校验弱 | `BaseCmd` 仅非空 + 能转 long；validation starter 引入未用 | 未修 P2 |
+| 8 | StdOutImpl | 确认三个服务全开（mall-server:59 / system:57 / job:67） | 未修 P1 |
+| 9 | `useSSL=false` | 确认，本地内网链路 | 未修 P3（生产改） |
+| 10 | data.sql 共用 hash + 默认口令 | 业务测试口令 `123456` **有意保留**（不是连接口令）；`DefaultPasswordGuard` 已强制首登改密 | 文档过时，关闭 |
+| 11 | `csrf.disable()` | 确认合理（无状态 JWT） | 维持 |
+| 12 | traceId / 依赖扫描 | 确认无；三个 pom 均无 `dependency-check` / `spotbugs` / `snyk` | 未修 P2 |
+
+#### §2 防护全景的两处订正
+
+- **A01「对象级归属未做」结论过时**：`AddressListCmd`、`CartAddCmd`、`OrderDetailCmd` 等已用 `UserContext.getUserId()` 做归属过滤。但覆盖是否完整仍需逐个过一遍——审计方法是「列出所有接收 `id` 参数的 Cmd → 检查其 SQL 是否带 `user_id` 条件」。
+- **A06「依赖漏洞扫描未做」确认属实**：三个 pom 均无相关插件。
+
 ---
 
 ## 2. 防护全景：8 层 × 4 阶段

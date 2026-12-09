@@ -21,7 +21,8 @@ import java.util.Map;
  * tenant 必须显式传——一个手机号在不同小区可以是不同业主。
  */
 @Component
-@MiniCmd(serviceCode = ServiceCodes.MEMBER_LOGIN)
+// 业主登录时还没有身份，显式开匿名（2026-12-09 代码审计 P0）
+@MiniCmd(serviceCode = ServiceCodes.MEMBER_LOGIN, allowAnonymous = true)
 public class MemberLoginCmd extends BaseCmd {
 
     public static final String USER_TYPE = "member";
