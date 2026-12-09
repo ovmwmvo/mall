@@ -69,15 +69,32 @@ powershell -File docs/deploy/start-all.ps1
 
 ### 3.1 依赖服务（MySQL 若已在跑可跳过）
 
-```powershell
-# Redis
-Start-Process "D:\radis\Redis-8.10.0-Windows-x64-cygwin-with-Service\redis-server.exe" `
-  -ArgumentList "--daemonize","no","--port","6379" -WindowStyle Hidden
+**Redis 用 Docker 容器**（2026-12-09 起）：本机 Windows 服务的账户是 `NETWORKSERVICE`，
+`Start-Service` 一直报 `Cannot open Redis service`（ExitCode 1077），改为容器承载，
+`restart=unless-stopped` 保证重启自动恢复。密码**只从 `.env.local` 读**，不写死在命令行之外的地方：
 
-# Nacos standalone（8848 HTTP + 9848 gRPC 自动开）
+```bash
+cd D:/file_java/mall-pro-learn
+PW=$(grep '^REDIS_PASSWORD=' .env.local | cut -d= -f2)
+docker run -d --name mall-redis --restart unless-stopped -p 6379:6379 \
+  -v mall-redis-data:/data redis:7.2 \
+  redis-server --appendonly yes --requirepass "$PW"
+```
+
+> 端口冲突提醒：`ruoyi-redis` 容器以前也占 6379（弱口令 `Redis123456`）。
+> 已把它的 restart policy 改成 `no` 并停掉；如果它复活了，先 `docker stop ruoyi-redis`。
+> 别再改 `D:\radis\...` 下的任何 conf——本机服务实际读的是 `RadisIms\redis.windows-service.conf`，
+> 但那个服务起不来，那些 conf 现在是死配置。
+
+**Nacos standalone**（8848 HTTP + 9848 gRPC 自动开）：
+
+```powershell
 Start-Process "D:\nacos-server\nacos324\bin\startup.cmd" -ArgumentList "-m","standalone" `
   -WorkingDirectory "D:\nacos-server\nacos324\bin" -WindowStyle Hidden
 ```
+
+> Nacos 启动脚本是前台 + `pause`，非交互式调用会被回收。若 `Start-Process` 后进程消失，
+> 用后台任务方式跑 `cmd /c "bin\startup.cmd -m standalone"`。
 
 等 10~20 秒，确认端口：
 

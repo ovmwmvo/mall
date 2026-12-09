@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  统一日志格式：在 Spring Boot 默认控制台 pattern 基础上加口令脱敏。
+  背景：Nacos client 2.3.2 注册失败时会打 NacosRegistration.toString()，
+  里面明文含 password='xxx'（2026-12-09 实测泄漏）。上游 jar 改不了，
+  在这里用 %replace 在日志出口统一遮掉。
+  注意：logback 的 OptionTokenizer 会把正则里的 } 当选项结束符，
+  所以只用 [^,] 匹配到下一个逗号——实测能把 password='xxx' 遮成 password=***。
+  另：不要用 [^'']* 这种双单引号写法，logback 解析后会变成乱码。
+-->
+<configuration>
+    <include resource="org/springframework/boot/logging/logback/defaults.xml"/>
+
+    <property name="SAFE_PATTERN"
+              value="%d{yyyy-MM-dd'T'HH:mm:ss.SSSXXX} %5p ${PID:- } --- [%15.15t] %-40.40logger{39} : %replace(%m){'password=[^,]+', 'password=***'}%n%ex"/>
+
+    <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
+        <encoder>
+            <pattern>${SAFE_PATTERN}</pattern>
+            <charset>UTF-8</charset>
+        </encoder>
+    </appender>
+
+    <root level="INFO">
+        <appender-ref ref="CONSOLE"/>
+    </root>
+</configuration>
