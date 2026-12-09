@@ -16,13 +16,14 @@
 
 Nacos(8848 HTTP / 9848 gRPC)  <-- 四个服务注册 + 配置中心     |
 MySQL(3306)  mall_pro_learn(业务+共享表) / mall_system_learn(sys_* 独占表)
-Redis(6379)  登录锁定 / 限流 / JWT 黑名单 / 秒杀守卫 / 抢购消息 Stream
+Redis(6379)  限流 / 秒杀守卫 / 抢购消息 Stream
+            （登录锁定 / JWT 黑名单尚未实现，见下方「Redis 现状」）
 ```
 
 | 服务 | 端口 | 说明 |
 |---|---|---|
 | MySQL | 3306 | 两个库，分账号（`mall_server` / `mall_system`） |
-| Redis | 6379 | 登录锁定、限流、令牌黑名单、秒杀 Stream |
+| Redis | 6379 | 限流、秒杀守卫、抢购消息 Stream（登录锁定 / JWT 黑名单为待办） |
 | Nacos | 8848 / 9848 | 注册中心 + 配置中心（已开鉴权） |
 | mall-system-server | 8090 | system/tenant/audit/auth.login 等 |
 | mall-job-server | 8091 | **第 12 期**：MQ 消费 + 对账 + 补偿，只有 `/job/health` |
@@ -32,6 +33,18 @@ Redis(6379)  登录锁定 / 限流 / JWT 黑名单 / 秒杀守卫 / 抢购消息
 
 > 为什么任务进程要单独一个端口：Nacos 注册需要一个端口，运维也需要一个地方问
 > "你还活着吗、消费了多少条"。它不接任何 `/app` 业务命令。
+
+### Redis 现状 vs 待办
+
+**现状（代码里真有）**：令牌桶限流（`RateLimitService` + `ratelimit.lua`）、秒杀 Lua 预减与去重集合
+（`SeckillService` + `seckill.lua`）、抢购消息 Stream（`SeckillMqProducer` / job 侧消费）、
+对账与补偿读取的 `seckill:*` key。
+
+**待办（尚无实现，别当成已有防护）**：登录失败锁定、`jti` 黑名单。
+`mall-system-server` 的 pom/yml 虽然配了 Redis，源码里没有任何使用点；
+`LoginCmd` 只走数据库校验。`docs/M2_CHECKLIST.md` 中「已验收」的那套
+（`SecurityStore.java` / `LogoutCmd.java` 等）属于本体 `mall-pro`，不在本仓库——
+核对时请认准 `backend/` 下的实际文件。详见 `docs/REDIS_CODE_GUIDE.md` §7。
 
 ## 2. 凭据：NACOS_PASSWORD
 
@@ -237,7 +250,7 @@ powershell -File docs/deploy/start-all.ps1 -AutoRollback
 | 服务秒退，日志里 Nacos 401 | `NACOS_PASSWORD` 没设或错了；设完要**重开终端** |
 | `config is empty` 警告 | dataId 必须等于 `spring.application.name`（`mall-pro-learn.yaml` / `mall-system-server.yaml` / `mall-gateway.yaml`），写错只 WARN 不报错 |
 | 端口起不来但没报错 | `SERVER__PORT` 环境变量注入覆盖了 `server.port`；启动脚本已清掉，手动启动时自己 `Remove-Item Env:SERVER__PORT` |
-| 登录返回 500，日志 `RedisConnectionFailureException` | Redis 没起（6379）；登录锁定/限流都依赖它 |
+| 秒杀请求返回 500，日志 `RedisConnectionFailureException` | Redis 没起（6379）；限流 / Lua 预减 / Stream 都依赖它。**登录不依赖 Redis**——本仓库未实现登录锁定 |
 | `system:user:list` 看到 password 哈希 | 已修：`SysUser.password` 加 `@JsonIgnore` |
 | 直连 8089 请求 `system:*` 返回 404 | 第 11 期有意设计：SystemGateway 已下线，必须走 Gateway 48080 |
 | Gateway 路由静默失效 | Gateway 4.1.x 用 `spring.cloud.gateway.routes`；4.3+ 才改成 `gateway.server.webflux.routes`。本项目是 2023.0.1，用前者 |

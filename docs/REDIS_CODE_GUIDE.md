@@ -372,15 +372,21 @@ curl -s localhost:8091/job/health | python -c \
 
 更完整的推演见 `docs/第12期-MQ与定时任务独立进程.md`。
 
-## 7. 现状 vs 文档（待办）
+## 7. 现状 vs 文档（已订正表述，实现仍为待办）
 
-`docs/deploy/STARTUP.md` 写的是「Redis：登录锁定 / 限流 / JWT 黑名单 / 秒杀守卫」，
-但**代码里目前只有限流和秒杀两类**：
+曾发现 `docs/deploy/STARTUP.md` 把 Redis 写成「登录锁定 / 限流 / JWT 黑名单 / 秒杀守卫」，
+但代码里只有限流和秒杀两类。现已把该文档改成**现状 + 待办分开写**（拓扑图、端口表、排障表、
+新增「Redis 现状 vs 待办」小节），不再把路线图当现状：
 
-- 登录锁定、JWT 黑名单没有任何 Redis 实现（`RateLimitService` 注释只是说「登录也要限流」这类规划）
-- `mall-system-server` 的 pom 与 yml 都配了 Redis，但源码里没有使用点
+- **现状**：限流（`RateLimitService` + `ratelimit.lua`）、秒杀 Lua 预减与去重集合、抢购消息 Stream、对账/补偿读 `seckill:*`
+- **待办**：登录失败锁定、JWT `jti` 黑名单——仓库里没有任何 Redis 实现（`RateLimitService` 注释里的「登录也要限流」只是规划）
+- `mall-system-server` 的 pom 与 yml 都配了 Redis，但源码里没有使用点；`LoginCmd` 只走数据库校验
 
-那行文档描述的是路线图，不是现状。要么把文档改成「现状 + 待办」分开写，要么补上实现。
+**另一处同类错位**（本次未改，属于安全文档体系）：`docs/M2_CHECKLIST.md` 第 ② 项标「已验收」，
+指向 `security/SecurityStore.java`、`cmd/system/LogoutCmd.java`、`RequestSignFilter.java`、`RateLimiter.java`——
+这些文件在 `mall-pro-learn/backend/` 下都不存在，只在本体 `mall-pro/backend/src/main/java/com/mallpro/` 里。
+`docs/FEATURE_STATUS.md` 的「M2 24 项全 PASS」和 `docs/SECURITY_HARDENING.md` 的 M2 清单同源，
+同样是本体的验收结论抄进了学习版。这些文档要改成「本体已验收 / 学习版待做」分开写，或明确标注引用来源。
 
 ## 8. 文件速查
 
