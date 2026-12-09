@@ -19,7 +19,6 @@ import java.util.Map;
 public class TenantUpdateCmd extends BaseCmd {
 
     private final SysTenantMapper mapper;
-
     public TenantUpdateCmd(SysTenantMapper mapper) { this.mapper = mapper; }
 
     @Override

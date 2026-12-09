@@ -13,7 +13,6 @@ import java.util.regex.Pattern;
 
 /**
  * 【平台 admin · 新建租户】
- *
  * tenant_code 是租户编码，只允许小写字母/数字/短横线，且全局唯一。
  * 新建后 status=1（正常），后续用 enable/disable 控制启停，不做物理删除——
  * 租户下已有用户/商品/订单，删掉会留孤儿数据。

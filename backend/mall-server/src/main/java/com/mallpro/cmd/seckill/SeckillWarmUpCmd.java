@@ -14,16 +14,7 @@ import java.util.Map;
  * 任务：调用 SeckillService.warmUp() 把活动库存写进 Redis。
  * 真实项目里这一步在活动开始前由定时任务/运营后台做，
  * 练习项目暴露成命令方便手动触发。
- *
- * 提示：
- *   1. @Component + @MiniCmd(serviceCode = ServiceCodes.SECKILL_WARM_UP)，extends BaseCmd
- *      构造器注入 SeckillService。
- *   2. validate：requireLong(params, "spuId")
- *   3. doCmd：
- *        seckillService.warmUp(Long.valueOf(params.get("spuId")));
- *        return "预热完成";
- */
-// TODO: 定义 SeckillWarmUpCmd
+**/
 @Component
 @MiniCmd(serviceCode = ServiceCodes.SECKILL_WARM_UP)
 public class SeckillWarmUpCmd extends BaseCmd{

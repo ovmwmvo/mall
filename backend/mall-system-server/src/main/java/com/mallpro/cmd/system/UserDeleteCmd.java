@@ -13,22 +13,12 @@ import java.util.Map;
 
 /**
  * 【C1 · 删除用户】
- *
- * 任务：按 id 删除用户。
- *
- * 提示：
- *   1. @Component + @MiniCmd(serviceCode = ServiceCodes.SYSTEM_USER_DELETE, permission = "system:user:list")
- *      extends BaseCmd。构造器注入 SysUserMapper。
- *   2. validate：requireLong(params, "id")（BaseCmd 的工具方法，顺便校验是不是数字）。
- *   3. doCmd：
- *        userMapper.deleteById(Long.parseLong(params.get("id")));
- *        return "删除成功";
- *
+ * 按 id 删除用户。
  * 关键点：yml 里配了逻辑删除（logic-delete-field: deleted），
  * 所以 deleteById 实际执行的是 UPDATE sys_user SET deleted=1 WHERE id=?，数据还在表里。
  * 这就是为什么删除后列表里看不到了，但数据库里记录没少。
  */
-// TODO: 定义 UserDeleteCmd
+
 @Component
 @MiniCmd(serviceCode = ServiceCodes.SYSTEM_USER_DELETE,permission = "system:user:list")
 public class UserDeleteCmd extends BaseCmd {

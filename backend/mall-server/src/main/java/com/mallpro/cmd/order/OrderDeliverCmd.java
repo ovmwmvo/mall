@@ -12,26 +12,12 @@ import java.util.Map;
 
 /**
  * 【状态机 · 发货】2000 已支付 → 3000 已发货
- *
- * 任务：照 OrderPayCmd 抄，改三个字符串。
- *
- * 提示：
- *   1. @Component + @MiniCmd(serviceCode = ServiceCodes.ORDER_DELIVER)，extends BaseCmd
- *      构造器注入 TradeOrderMapper。
- *   2. validate：requireLong(params, "id")
- *   3. doCmd：
- *        Long id = Long.valueOf(params.get("id"));
- *        int affected = orderMapper.transition(id, "2000", "3000", UserContext.getUserId());
- *        if (affected == 0) throw new BizException("订单状态不是已支付，或不是你的订单");
- *        return "发货成功";
- *
  * transition 会在 toState=3000 时自动设 delivered_time=NOW()。
  *
  * 思考题（先不动手）：真实电商里"发货"是商家操作，买家不该有这个权限。
  * 现在用 UserContext.getUserId() 限制"只能操作自己的订单"——意味着买家也能发货。
  * 练习项目先这样；真实项目这里要加管理员角色判断。
  */
-// TODO: 定义 OrderDeliverCmd
 @Component
 @MiniCmd(serviceCode = ServiceCodes.ORDER_DELIVER)
 public class OrderDeliverCmd extends BaseCmd{

@@ -7,16 +7,10 @@ import java.util.Date;
 
 /**
  * 【第 2 步进阶 · 审计日志实体】
- *
- * 任务：与 sys_audit_log 表对应的实体类。
- *
- * 提示：
- *   字段照 schema.sql 里 sys_audit_log 表写：
- *     Long id, Long tenantId, String serviceCode, Long userId, String username,
- *     String params, Long costMs, Integer success, String errorMsg, String ip, Date createdAt
- *   加 @Data + @TableName("sys_audit_log")。
+ *与 sys_audit_log 表对应的实体类。
+ *字段照 schema.sql 里 sys_audit_log 表写：
  */
-// TODO: 定义 SysAuditLog
+//加 @Data + @TableName("sys_audit_log")。
 @Data
 @TableName("sys_audit_log")
 public class SysAuditLog {

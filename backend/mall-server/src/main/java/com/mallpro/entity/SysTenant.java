@@ -7,7 +7,6 @@ import java.util.Date;
 
 /**
  * 【平台 admin · 租户（商家/小区）】
- *
  * 对应 sys_tenant 表。注意这张表**没有 tenant_id 字段**——
  * 它是租户本身的定义，不属于任何租户，所以平台 admin 能看全部。
  */

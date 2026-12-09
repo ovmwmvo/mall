@@ -7,10 +7,8 @@ import java.util.Date;
 
 /**
  * 【C 端 · 收货地址实体】
- *
  * 字段照 member_address 表。归属是 (tenant_id, user_id)，
  * 其中 user_id 指的是 member_user.id（C 端业主），不是后台 sys_user.id。
- *
  * is_default：1 = 默认地址。同一业主最多一条默认地址，
  * 修改默认由命令层"先清后设"保证，表上不建唯一约束（允许短暂 0 条默认）。
  */

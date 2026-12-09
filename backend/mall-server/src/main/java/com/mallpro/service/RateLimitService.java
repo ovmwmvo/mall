@@ -15,9 +15,7 @@ import java.util.List;
  * 【第6期 D2 · 令牌桶限流服务】★ 你填方法体
  *
  * 和 SeckillService 同款套路：加载 Lua 脚本 + 调 redisTemplate.execute。
- *
  * 两个方法：
- *
  *   ① initScript() —— @PostConstruct 加载 ratelimit.lua 到 DefaultRedisScript<Long>
  *      （照 SeckillService.initScript() 抄，改文件名）
  *

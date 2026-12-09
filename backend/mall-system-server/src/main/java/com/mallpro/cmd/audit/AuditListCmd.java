@@ -19,10 +19,8 @@ import java.util.Map;
 
 /**
  * 【平台 admin · 审计日志查询】
- *
  * sys_audit_log 已有 1000+ 条数据（AuditListener 异步写入），但一直没有查询入口。
  * 仅平台超管可查——审计日志含操作人、IP、请求参数，属于敏感数据。
- *
  * 支持：按 serviceCode / username / success 筛选，按日期范围（yyyy-MM-dd）筛选。
  * params 在 AppController 发布事件前已脱敏（password/token 等打码）。
  */

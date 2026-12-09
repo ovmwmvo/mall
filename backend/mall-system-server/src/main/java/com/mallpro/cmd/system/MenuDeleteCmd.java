@@ -16,14 +16,12 @@ import java.util.Map;
 
 /**
  * 【平台 admin · 删除菜单】
- *
  * 删除规则（防孤儿 + 防误删）：
  *   1. 有子菜单 → 拒绝，避免父节点消失后子节点成为孤儿树；
  *      要删先删叶子，自底向上。
  *   2. 已分配给角色的关联 → 一并清理，避免 sys_role_menu 指向不存在的菜单
  *      （queryMenuIdsByRole 有 JOIN sys_menu deleted=0，不清会出现"勾选回显不出来"的幽灵授权）。
  *   3. 逻辑删除（yml 配的 deleted 字段），数据还在表里，可追溯。
- *
  * 两步写操作必须 @Transactional：删菜单 + 清关联，要么都成要么都回滚。
  */
 @Component

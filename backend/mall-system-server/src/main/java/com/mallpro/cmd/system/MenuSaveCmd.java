@@ -18,11 +18,9 @@ import java.util.regex.Pattern;
 
 /**
  * 【平台 admin · 菜单新增/编辑】
- *
  * id 空 = 新增，非空 = 编辑。菜单是平台资源（全库 tenant_id=0），
  * 所以用 requirePlatformAdmin() 把住——@MiniCmd(permission) 挡一层，
  * 命令层再挡一层（防御纵深，与 TenantCmd 一致）。
- *
  * M1 检查表落地：
  *   - validate 全覆盖：名称/类型/路径/权限码/父菜单全部校验
  *   - 树形防环：parentId 不能是自己，也不能是自己的子孙（否则整棵子树从根上断掉）

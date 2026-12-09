@@ -10,7 +10,6 @@ import org.apache.ibatis.annotations.Select;
  * 唯一键 tenant_code 不管 deleted 都会占着，不能只查 deleted=0。
  */
 public interface SysTenantMapper extends BaseMapper<SysTenant> {
-
     @Select("SELECT * FROM sys_tenant WHERE tenant_code = #{code} LIMIT 1")
     SysTenant findAnyByCode(String code);
 }

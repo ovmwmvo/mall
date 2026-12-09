@@ -14,7 +14,6 @@ import java.util.Map;
 
 /**
  * 【第8期 · 删购物车项】完整版
- *
  * 逻辑删除（deleted=1），不是物理删——数据还在。
  * 注意唯一键 (tenant_id,user_id,spu_id) 不区分 deleted，
  * 所以 CartAddCmd 里做了"复活旧行"处理，这里只需 UPDATE deleted=1。

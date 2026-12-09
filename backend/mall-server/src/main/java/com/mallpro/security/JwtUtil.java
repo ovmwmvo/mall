@@ -20,7 +20,7 @@ import java.util.Map;
  *
  * 提示：
  *   1. @Component 交给 Spring 管理。
- *   2. 两个配置字段（从 application.yml 的 mall.jwt.* 读，这就是 @Value 的用法）：
+ *   2.
  *        @Value("${mall.jwt.secret}") private String secret;
  *        @Value("${mall.jwt.expiration-ms}") private long expirationMs;
  *   3. 私有方法 key()：把 secret 字符串转密钥
@@ -40,6 +40,7 @@ import java.util.Map;
 // TODO: 定义 JwtUtil
 @Component
 public class JwtUtil {
+    //两个配置字段（从 application.yml 的 mall.jwt.* 读，这就是 @Value 的用法）：
     @Value("${mall.jwt.secret}")
     private String secret;
 

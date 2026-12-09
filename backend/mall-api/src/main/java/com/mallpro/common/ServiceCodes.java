@@ -2,14 +2,12 @@ package com.mallpro.common;
 
 /**
  * 【第①步 · 契约显式化】全部 serviceCode 常量（后端侧）
- *
  * 为什么要有这个类：
  *   serviceCode 是前后端唯一的契约。过去散落在 @MiniCmd 注解里当裸字符串，
  *   拼错了（assginMenu / finsh / cart:createOrder）编译不报错，运行时 404。
  *   集中成常量后，虽然 Java 注解里拼错仍可能，但至少：
  *     ① IDE 自动补全 + 全局一处定义，拼错概率大降；
  *     ② 前端 codes.js 按同样的结构定义，两边可逐一对照。
- *
  * 分组按 cmd/ 的域分包：auth / system / goods / cart / order / seckill。
  * 共 29 个，和 @MiniCmd 注解一一对应。
  */

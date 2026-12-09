@@ -11,7 +11,6 @@ import java.util.Set;
  * 拆成主服务 + system-server 后，两个进程都会发 RequestEvent 写审计。
  * 脱敏规则必须只有一份实现——否则 system-server 侧漏掉 password 打码，
  * 就会在审计表里写出明文口令（真实事故里踩过）。
- *
  * 放在 api 模块：纯 JDK 实现，两个进程都依赖它，规则天然一致。
  */
 public final class AuditMaskUtil {
