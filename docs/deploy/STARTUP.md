@@ -157,6 +157,33 @@ npm run dev
 原 `frontend/` 保留为历史单体版，**不再维护**——历史文档里的 `frontend/src/**` 路径指的是它。
 详见《三端UI拆分说明.md》。
 
+### 3.5 全套服务清单（含 8443 HTTPS 演练网关）
+
+2026-12-10 实测的完整启动顺序与最终监听清单：
+
+```
+依赖层：MySQL 3306 · Redis 6379(Docker) · Nacos 8848/9848(native standalone)
+后端层：mall-server 8089 · mall-system-server 8090 · mall-job-server 8091 · mall-gateway 48080
+前端层：frontend-admin 5174 · frontend-mall 5175
+可选层：mall-gateway 第二实例 8443（SPRING_PROFILES_ACTIVE=ssl，自签证书演练）
+```
+
+**启动顺序**：依赖层 → 打 jar（改过代码才需要）→ 四个后端 → 两个前端 → 可选 8443。
+
+**健康判据**（别用根路径 `/`，大多数服务没配，返回 404 是正常的）：
+
+| 服务 | 判据 |
+|---|---|
+| Nacos 8848 | `GET http://localhost:8848/nacos/` → 200 |
+| mall-server 8089 | `GET /actuator/health` → 200 |
+| mall-system-server 8090 / mall-gateway 48080 | 无 `/actuator/health`，用 `GET /app/auth.whoami` → `{"code":401}` 证明链路通 |
+| mall-job-server 8091 | `GET /job/health` → 200（没有 actuator） |
+| 两个前端 | `GET /` → 200 且 title 正确；`GET /app/auth.whoami` → 401 证明 Vite 代理通 |
+| 8443 网关 | `curl -k https://localhost:8443/actuator/health` → 200 |
+
+**验证登录**：`POST /app/auth.login` 带 `username=admin&password=123456`，
+经 48080 或任一前端代理都应返回 `code:200` + permissions 列表。
+
 ## 4. 验证
 
 ### 4.1 Nacos 注册（四个实例 healthy）
@@ -287,7 +314,10 @@ powershell -File docs/deploy/start-all.ps1 -AutoRollback
 | 直连 8089 请求 `system:*` 返回 404 | 第 11 期有意设计：SystemGateway 已下线，必须走 Gateway 48080 |
 | Gateway 路由静默失效 | Gateway 4.1.x 用 `spring.cloud.gateway.routes`；4.3+ 才改成 `gateway.server.webflux.routes`。本项目是 2023.0.1，用前者 |
 | Nacos 控制台登录失败 | 3.2.4 登录要带 `serverIdentity` 头（v3 接口）或走 v1；浏览器控制台不受影响 |
-| 打包 repackage 失败、jar 被占用 | 先停 8089/8090/48080 三个进程再 `mvn package` |
+| 打包 repackage 失败、jar 被占用 | 先停 **8089/8090/8091/48080 四个**进程再 `mvn package`——job-server 也在跑时会锁自己的 jar，在它上面报 repackage failed |
+| 服务起得来但几分钟后全没了，日志显示 `Started App` 又无报错 | ⚠️ **工具/终端任务结束时把子进程一起带走了**。`start-all.ps1` 的 `Start-Process` 在某些沙箱环境活不下来；改用后台任务逐个 `java -jar ...`，或 `-WindowStyle Hidden` 脱离父进程 |
+| 起 vite 报 `Cannot find module` / node 路径不对 | 本机 node 实际在 `C:\Users\admin\.workbuddy\binaries\node\versions\22.23.4-6\node.exe`（不是 `D:\JAVA\nodejs`）。用 `& node.exe node_modules\vite\bin\vite.js --host 0.0.0.0`，并先 `$env:NODE_OPTIONS=''` |
+| 前端 `5174` 起不来 / 端口占用 | 旧 `frontend/` 和 `frontend-admin/` 都写死 5174。旧目录已弃用（见 `frontend/DEPRECATED.md`），别启动它；`netstat -ano | findstr :5174` 查 PID 确认跑的是哪个 |
 
 ## 7. 相关文档
 
