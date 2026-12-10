@@ -296,3 +296,4 @@ powershell -File docs/deploy/start-all.ps1 -AutoRollback
 - `第11期-真分库.md` — 分库方案与六个踩坑
 - `第11期-配置中心.md` — Nacos 鉴权、dataId 命名、配置导入优先级
 - `M3_CHECKLIST.md` — 生产上线预检（证书、备份、非 root 镜像等）
+- `本地HTTPS演练.md` — 不买域名/不备案，本机自签证书 + SAN + 信任链 + 8443 网关的完整 HTTPS 演练
