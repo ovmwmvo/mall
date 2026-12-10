@@ -8,7 +8,7 @@
 
 | 分类 | 文档 |
 |---|---|
-| 架构与进度 | `ARCHITECTURE.md`、`FEATURE_STATUS.md` |
+| 架构与进度 | `ARCHITECTURE.md` |
 | 多租户与移植 | `MULTI_TENANT_NOTES.md`、`SECKILL_PORTING.md` |
 | 安全与应急 | `SECURITY_HARDENING.md`、`PENTEST_CHECKLIST.md`、`INCIDENT_RESPONSE.md` |
 | 检查表 | `M1_ADDRESS_CHECKLIST.md`、`M1_SECKILL_CHECKLIST.md`、`M2_CHECKLIST.md` |
@@ -21,6 +21,7 @@
 | 分类 | 文档 |
 |---|---|
 | 基础体系 | `RBAC设计文档.md`、`第①步变更说明-serviceCode常量化.md` |
+| 架构与进度 | `FEATURE_STATUS.md`（§1 本体历史口径，§2 起以 learn 为准；已订正归类与页面数） |
 | 租户管理 | `租户管理开发文档.md`、`租户管理变更说明.md` |
 | C 端体系 | `C端业主体系开发文档.md`、`收货地址变更说明.md`、`三端UI拆分说明.md`、`三端业务链路验收清单.md`（从注册到收货的端到端实测清单 + 隔离验证 + 商家发货必须用 shopadmin 的坑） |
 | 分期汇报 | `第5期交易域汇报.md`、`第6期秒杀汇报.md`、`第7期-三马车架构视图.md` |
