@@ -1,6 +1,11 @@
 import { defineConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
 
+// ⚠️ 已弃用（2026-12-10）：本目录是拆分前的历史单体版，不要启动。
+// 后台去 ../frontend-admin/（5174），业主端去 ../frontend-mall/（5175）。
+// 下面的 port: 5174 与 frontend-admin 冲突，保留原值只为维持历史快照完整。
+// 详见 DEPRECATED.md 与 docs/三端UI拆分说明.md。
+
 // Vite 配置 = 前端的"运行时配置"（对照后端的 application.yml）
 export default defineConfig({
   plugins: [vue()],        // 让 Vite 能编译 .vue 单文件组件

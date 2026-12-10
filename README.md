@@ -3,6 +3,14 @@
 这是 `mall-pro` 的填空练习版：**目录和配置齐全，业务代码只留注释和 TODO，由你自己填**。
 原项目 `D:\file_java\mall-pro\` 是参考答案，卡住了可以看，但先自己写。
 
+> ⚠️ **前端已拆成两个独立应用（2026-12-10）**
+> 启动请去 [`frontend-admin/`](frontend-admin/)（平台+商户后台，5174）或
+> [`frontend-mall/`](frontend-mall/)（业主商城，5175）。
+> 下文第 3 期里 `cd frontend` 是**历史填空步骤**——`frontend/` 已弃用，见
+> [`frontend/DEPRECATED.md`](frontend/DEPRECATED.md)。
+> 当前启动方式以 [`docs/deploy/STARTUP.md`](docs/deploy/STARTUP.md) §3 为准；
+> 拆分设计见 [`docs/三端UI拆分说明.md`](docs/三端UI拆分说明.md)。
+
 ## 环境隔离（重要）
 
 | 项目 | 端口 | 数据库 |
