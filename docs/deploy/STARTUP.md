@@ -229,8 +229,10 @@ $login = Invoke-RestMethod -Method Post "http://localhost:48080/app/auth.login" 
 $token = $login.data.token
 
 $h = @{ Authorization = "Bearer $token" }
-foreach ($code in 'auth.whoami','goods.list','system:user:list','tenant:list',
-                 'system.context.echo','order.list') {
+# 注意：业务命令名是冒号（goods:list / order:list），不是点号；只有 auth.* 和
+# system.context.echo 是点号。写错会返回 {"code":404,"msg":"不认识这个命令：goods.list"}。
+foreach ($code in 'auth.whoami','goods:list','system:user:list','tenant:list',
+                 'system.context.echo','order:list') {
   $r = Invoke-RestMethod "http://localhost:48080/app/$code" -Headers $h
   "$code -> $($r.code)"
 }
