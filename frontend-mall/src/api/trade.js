@@ -1,0 +1,21 @@
+import { CODES } from './codes'
+import { call } from './request'
+
+
+// 【第5期 · 交易域 API】
+// 任务：五个函数，对照后端 @MiniCmd 的 serviceCode：
+
+export function listGoods(params){return call(CODES.GOODS_LIST,params)}
+export function addToCart(spuId,quantity){return call(CODES.CART_ADD
+    ,{spuId,quantity},'post')}
+export function listCart(){return call(CODES.CART_LIST)}
+export function createOrder(){return call(CODES.ORDER_CREATE,{},'post')}//注意：无参数也要传 {}
+export function listOrder(params){return call(CODES.ORDER_LIST,params)}
+
+// 【支付状态机】
+// 每个只传订单 id，后端用条件更新做状态流转：
+export function payOrder(id){return call(CODES.ORDER_PAY,{id},'post')}
+export function deliverOrder(id){return call(CODES.ORDER_DELIVER,{id},'post')}
+export function finishOrder(id){return call(CODES.ORDER_FINISH,{id},'post')}
+export function cancelOrder(id){return call(CODES.ORDER_CANCEL,{id},'post')}
+export function orderDetail(id){return call(CODES.ORDER_DETAIL,{id},'post')}

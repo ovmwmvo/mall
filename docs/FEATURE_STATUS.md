@@ -160,7 +160,7 @@
 - ⬜ 本体 `mall-pro` 尚未移植 C 端代码——本体定位「参考实现 + 文档」，真拆对象仍是 learn，非必做
 - ✅ 三端**路由隔离**已补（2026-12-05）：路由守卫按 `mall_user_type` 拦截，业主 token 手输后台 URL 弹回 `/mall/home`；退出与 401 同步清身份标记，业主端隐藏"后台"按钮
 - ✅ **租户配额已补齐（2026-12-09）**：三端体系图里承诺的"配额"从设计意图变成实现——`sys_tenant.max_users/max_members`，`UserSaveCmd`/`MemberRegisterCmd` 硬拦、平台 tenant 0 豁免、老租户 9999 不锁死，Tenant.vue 可编辑。迁移见 `db/migration/tenant-quota.sql`，测试 3 例。图中"全局用户"由 `UserListCmd` 的 tenant 0 豁免天然实现，非缺口。
-- ⬜ 剩余：**三端 UI 彻底分离**（业主独立域名 / 独立 Vue 应用）未做，用户已确认 UI 复用，当前同一应用 + 两套 Layout（后端白名单 + 前端路由守卫双层隔离已够用）
+- ✅ **三端 UI 已拆成两个独立 Vue 应用（2026-12-10）**：`frontend-admin`（5174，后台）+ `frontend-mall`（5175，业主端），各自独立 src/router/store/构建产物。原 `frontend/` 保留为历史单体版不再维护。不同 origin 让 localStorage 天然隔离；后端 AppController 白名单仍是权限的真正边界。详见《三端UI拆分说明.md》
 
 ---
 
@@ -169,7 +169,7 @@
 按「先补断点、再补完整度、最后拆架构」：
 
 1. ✅ **接断链**（本轮完成）：商品 CRUD → 购物车改删清 + 结算 → 订单挂地址 → `deliver/receive`，22/22 验收通过
-2. ✅ **三端体系（主体已完成 2026-12-05）**：平台 admin 端租户管理 + C 端 `member_user` 独立表与登录均已落地（按 §2.6）；剩余仅三端 UI 分离，见 §2.6
+2. ✅ **三端体系（全部完成 2026-12-10）**：平台 admin 端租户管理 + C 端 `member_user` 独立表与登录均已落地（按 §2.6）；UI 也已拆成 `frontend-admin` / `frontend-mall` 两个独立应用
 3. ✅ **补后台（2026-12-05 全部完成）**：3 个占位页 + 租户管理 + 审计查询全部落地，
    用户/角色/菜单/租户/审计命令配套补齐（详见 §2.1/§2.3），菜单自身 CRUD 亦已补齐
 4. **补测试（已开张，继续）**：`SystemAdminCmdTest` / `CategoryCmdTest` / `OrderRefundAndTimeoutTest` /

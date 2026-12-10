@@ -6,9 +6,9 @@ backend/**/target/
 *.log
 hs_err_pid*
 
-# Node / 前端
-frontend/node_modules/
-frontend/dist/
+# Node / 前端（三套前端目录：原单体 + 拆分后的 admin/mall）
+frontend*/node_modules/
+frontend*/dist/
 npm-debug.log*
 
 # Python

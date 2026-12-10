@@ -133,14 +133,29 @@ powershell -File docs/deploy/start-all.ps1
 > 只想单进程调试（不开 job-server）时，把 8089 的启动参数去掉即可回到第 11 期的行为——
 > 两个开关默认都是 `true`，业务进程会自己消费、自己跑批。
 
-### 3.4 前端
+### 3.4 前端（两个独立应用）
+
+2026-12-10 起前端拆成两个独立 Vue 应用，各自有 `src` / `package.json` / `vite.config`，
+可独立构建、独立部署、不同端口（不同 origin → localStorage 天然隔离）：
 
 ```powershell
-cd D:\file_java\mall-pro-learn\frontend
-npm run dev          # 5174，Vite 代理 /app -> 48080
+# 管理后台（5174）
+cd D:\file_java\mall-pro-learn\frontend-admin
+npm run dev
+
+# 业主商城（5175）——另开一个终端
+cd D:\file_java\mall-pro-learn\frontend-mall
+npm run dev
 ```
 
-浏览器打开 `http://localhost:5174`。
+| 应用 | 端口 | 路由前缀 | 用途 |
+|---|---|---|---|
+| `frontend-admin` | 5174 | `/`、`/system/**`、`/goods/**` | 平台/商户后台 |
+| `frontend-mall` | 5175 | `/mall/**` | C 端业主商城 |
+
+两个应用的 Vite 代理都指向 Gateway 48080（`baseURL: '/app'`），后端分流方式不变。
+原 `frontend/` 保留为历史单体版，**不再维护**——历史文档里的 `frontend/src/**` 路径指的是它。
+详见《三端UI拆分说明.md》。
 
 ## 4. 验证
 
