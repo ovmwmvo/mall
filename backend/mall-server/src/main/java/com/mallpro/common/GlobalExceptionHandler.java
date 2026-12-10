@@ -24,6 +24,21 @@ public class GlobalExceptionHandler {
     public R<?> handleBiz(BizException e){
         return R.fail(e.getCode(), e.getMessage());
     }
+    /**
+     * 【2026-12-10】访问不存在的静态资源路径（如 GET /）时，Spring 6.1 抛这个异常。
+     * 以前落到下面的通用 handleException → HTTP 200 + body code:500，
+     * 把"路由不存在"误报成"系统内部出错"，探活时极具误导性。
+     * 这里单独收口成正经的 HTTP 404 + body code:404。
+     *
+     * 注意：这个异常在 Spring 的 ResourceHttpRequestHandler 里抛，不经过 AppController，
+     * 所以只改 AppController 的 catch 没用——必须在 @RestControllerAdvice 层处理。
+     */
+    @ExceptionHandler(org.springframework.web.servlet.resource.NoResourceFoundException.class)
+    @org.springframework.web.bind.annotation.ResponseStatus(org.springframework.http.HttpStatus.NOT_FOUND)
+    public R<?> handleNoResource(org.springframework.web.servlet.resource.NoResourceFoundException e){
+        return R.fail(404, "资源不存在");
+    }
+
     @ExceptionHandler(Exception.class)
     public R<?> handleException(Exception e){
         // 【2026-12-09 P1】异常脱敏：堆栈/表名/SQL 只进服务端日志，不回前端。

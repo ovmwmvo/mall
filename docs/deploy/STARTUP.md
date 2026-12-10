@@ -188,7 +188,7 @@ npm run dev
 | 服务 | 判据（2026-12-10 实测） |
 |---|---|
 | Nacos 8848 | `GET http://localhost:8848/nacos/` → HTTP 200 |
-| mall-server 8089 | `GET /actuator/health` → HTTP 200 |
+| mall-server 8089 | **没有 actuator**（12-10 订正：以前 `/actuator/health` 的"200"其实是假象——静态资源找不到被通用异常处理转成 HTTP 200 + body `code:500`；现在修成正经 HTTP 404）。用 `GET /app/goods:list` → HTTP 200 + body `code:401 请先登录` 证明链路通。⚠️ 别用 `auth.login` / `auth.whoami` 探它——那是 system 域命令注册在 8090，直连 8089 会返回 `code:404 不认识这个命令`（第 11 期有意设计） |
 | mall-system-server 8090 | **没有 actuator**（`/actuator/health` 是 404）；用 `GET /app/auth.whoami` → HTTP 200 + body `code:401` 证明整条链路通 |
 | mall-job-server 8091 | **`GET /job/health`** → HTTP 200（没 actuator，根路径 404） |
 | mall-gateway 48080 | `GET /actuator/health` → HTTP 200（根路径 `/` 是 404，正常） |
@@ -334,6 +334,7 @@ powershell -File docs/deploy/start-all.ps1 -AutoRollback
 | 起 vite 报 `Cannot find module` / node 路径不对 | 本机 node 实际在 `C:\Users\admin\.workbuddy\binaries\node\versions\22.23.4-6\node.exe`（不是 `D:\JAVA\nodejs`）。用 `& node.exe node_modules\vite\bin\vite.js --host 0.0.0.0`，并先 `$env:NODE_OPTIONS=''` |
 | 前端 `5174` 起不来 / 端口占用 | 旧 `frontend/` 和 `frontend-admin/` 都写死 5174。旧目录已弃用（见 `frontend/DEPRECATED.md`），别启动它；`netstat -ano | findstr :5174` 查 PID 确认跑的是哪个 |
 | 浏览器里点注册/登录报 `403`，但 curl 同样的接口是 200 | ⚠️ **CORS 白名单漏了新前端端口**（2026-12-10 踩过：拆出 5175 后没同步，业主端全挂）。浏览器自动带 `Origin`，curl 默认不带，所以 curl 测不出来。排查必须带 `-H "Origin: http://localhost:5175"` 复现。修：两个 `SecurityConfig` 的 `mall.cors.allowed-origins` 默认值加端口，或改 `MALL_CORS_ORIGINS`。**新增前端应用时同步这一处** |
+| `GET /` 返回 HTTP 200 但 body 是 `code:500 系统异常` | Spring 6.1 的 `NoResourceFoundException` 被通用 `@ExceptionHandler(Exception)` 兜住了（12-10 修）。加专门的 handler 用 `@ResponseStatus(HttpStatus.NOT_FOUND)` 转 HTTP 404 + body `code:404`。注意这个异常在 `ResourceHttpRequestHandler` 抛，**不经过 AppController**，只改 AppController 没用 |
 
 ## 7. 相关文档
 
