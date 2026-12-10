@@ -170,19 +170,34 @@ npm run dev
 
 **启动顺序**：依赖层 → 打 jar（改过代码才需要）→ 四个后端 → 两个前端 → 可选 8443。
 
-**健康判据**（别用根路径 `/`，大多数服务没配，返回 404 是正常的）：
+**健康判据**：
 
-| 服务 | 判据 |
+> ⚠️ **别用根路径 `/` 探活**。后端只注册了 `/app/{serviceCode}` 和 `/job/health`，
+> 压根没有 `@GetMapping("/")`，所以打 `/` 得到 404 是**路由没匹配**，不是服务挂了。
+> 更有迷惑性的是 8089：`GET /` 返回 HTTP 200，但 body 是 `{"code":500,"系统异常..."}`——
+> 空 serviceCode 被通配接住后查不到命令。**404 和 200 都可能代表"这个路径不该打"**，
+> 只有打明确注册过的端点才有意义。
+>
+> 另一个必须分清的点：**HTTP 状态码 ≠ 业务码**。本项目异常都收口成 `R` 对象，
+> HTTP 恒 200，业务结果在 body 的 `code` 字段。所以：
+> - 判断**服务通不通**：看 `curl -w "%{http_code}"` 不是 `000` 且有响应体
+> - 判断**业务成不成功**：解析 body 的 `code`（200 成功 / 401 未登录 / 403 越权）
+> - `000` 是 curl 自己的返回值（不是 HTTP 码），表示 TCP 连接都没建立：端口没监听、
+>   防火墙拦截，或 `HTTPS_PROXY` 把 localhost 请求劫持了（用 `--noproxy '*'` 排除）
+
+| 服务 | 判据（2026-12-10 实测） |
 |---|---|
-| Nacos 8848 | `GET http://localhost:8848/nacos/` → 200 |
-| mall-server 8089 | `GET /actuator/health` → 200 |
-| mall-system-server 8090 / mall-gateway 48080 | 无 `/actuator/health`，用 `GET /app/auth.whoami` → `{"code":401}` 证明链路通 |
-| mall-job-server 8091 | `GET /job/health` → 200（没有 actuator） |
-| 两个前端 | `GET /` → 200 且 title 正确；`GET /app/auth.whoami` → 401 证明 Vite 代理通 |
-| 8443 网关 | `curl -k https://localhost:8443/actuator/health` → 200 |
+| Nacos 8848 | `GET http://localhost:8848/nacos/` → HTTP 200 |
+| mall-server 8089 | `GET /actuator/health` → HTTP 200 |
+| mall-system-server 8090 | **没有 actuator**（`/actuator/health` 是 404）；用 `GET /app/auth.whoami` → HTTP 200 + body `code:401` 证明整条链路通 |
+| mall-job-server 8091 | **`GET /job/health`** → HTTP 200（没 actuator，根路径 404） |
+| mall-gateway 48080 | `GET /actuator/health` → HTTP 200（根路径 `/` 是 404，正常） |
+| 两个前端 | `GET /` → HTTP 200 且 title 正确（Vite 有 index.html）；`GET /app/auth.whoami` 经代理返回 HTTP 200 + body `code:401` |
+| 8443 网关 | `curl -k https://localhost:8443/actuator/health` → HTTP 200（自签证书必须 `-k`） |
 
 **验证登录**：`POST /app/auth.login` 带 `username=admin&password=123456`，
-经 48080 或任一前端代理都应返回 `code:200` + permissions 列表。
+经 48080 或任一前端代理都应返回 **HTTP 200** + body `{"code":200, "data":{...permissions...}}`。
+注意看的是 body 里的 `code`，不是 HTTP 状态——后者在业务失败时同样是 200。
 
 ## 4. 验证
 
