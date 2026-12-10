@@ -103,7 +103,7 @@ GET /app/system:user:list    → {"code":401,"msg":"请先登录"}            �
 
 | # | 原结论 | 12-09 实测 | 处置 |
 |---|---|---|---|
-| 1 | CORS 通配 + 凭证 | 确认过；**已修 12-09**：两个 SecurityConfig 改 `setAllowedOrigins` + `@Value("${mall.cors.allowed-origins:...}")`，默认只放本地 Vite 端口，生产用 `MALL_CORS_ORIGINS` 覆盖。实测合法源 200 带 allow-origin、evil.example 直接 403 | ✅ 已修 P1 |
+| 1 | CORS 通配 + 凭证 | 确认过；**已修 12-09**：两个 SecurityConfig 改 `setAllowedOrigins` + `@Value("${mall.cors.allowed-origins:...}")`，默认放本地 Vite 端口，生产用 `MALL_CORS_ORIGINS` 覆盖。实测合法源 200 带 allow-origin、evil.example 直接 403。**12-10 补 5175**：拆出业主端后忘同步白名单，浏览器点注册全 403——curl 不带 Origin 测不出来，必须带 `-H "Origin: ..."` 复现。新增前端应用时同步此处 | ✅ 已修 P1 |
 | 2 | 默认允许 | 确认，且比原文描述更严重（见上 P0） | 未修 **P0** |
 | 3 | 异常回显 | 确认过；**已修 12-09**：真正的收口点是两个 `AppController.dispatch()` 的兜底 catch（比 GlobalExceptionHandler 更靠前，异常到不了它）—— `GlobalExceptionHandler` 也同步改了。日志记全文 + traceId，前端只回固定文案。实测超长 pageSize 返回 `系统异常，请联系管理员（traceId: xxxx）`，不再泄露 `For input string: "..."` | ✅ 已修 P1 |
 | 4 | 明文硬编码口令 | **已修**（12-08 改强口令 + Nacos 配置中心 + `.env.local`） | 文档过时，关闭 |

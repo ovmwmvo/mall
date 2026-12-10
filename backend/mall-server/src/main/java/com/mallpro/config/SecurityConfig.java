@@ -28,10 +28,12 @@ import java.util.List;
 @Configuration
 @EnableWebSecurity
 public class SecurityConfig {
-    // 【2026-12-09 P1】CORS 白名单走配置注入。域名还没定，默认只放本地 Vite 端口；
+    // 【2026-12-09 P1 / 12-10 补 5175】CORS 白名单走配置注入。域名还没定，默认放本地 Vite 端口：
+    // 5173 原单体版（已弃用）/ 5174 frontend-admin / 5175 frontend-mall。
+    // ⚠️ 新增前端应用时必须同步这里，否则浏览器带 Origin 会被 403（curl 不带 Origin，测不出来）。
     // 上线时通过 MALL_CORS_ORIGINS 覆盖成正式域名（逗号分隔）。
     // 绝不能配 "*"：setAllowCredentials(true) + 通配源 = 任意网站带凭证跨域读数据。
-    @Value("${mall.cors.allowed-origins:http://localhost:5173,http://localhost:5174}")
+    @Value("${mall.cors.allowed-origins:http://localhost:5173,http://localhost:5174,http://localhost:5175}")
     private String allowedOrigins;
 
     private final JwtAuthFilter jwtAuthFilter;

@@ -30,7 +30,7 @@ import java.util.List;
 @EnableWebSecurity
 public class SecurityConfig {
     // 【2026-12-09 P1】与主服务用同一个白名单变量，避免两边漂移
-    @Value("${mall.cors.allowed-origins:http://localhost:5173,http://localhost:5174}")
+    @Value("${mall.cors.allowed-origins:http://localhost:5173,http://localhost:5174,http://localhost:5175}")
     private String allowedOrigins;
 
     private final JwtAuthFilter jwtAuthFilter;

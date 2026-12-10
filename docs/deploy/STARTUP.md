@@ -333,6 +333,7 @@ powershell -File docs/deploy/start-all.ps1 -AutoRollback
 | 服务起得来但几分钟后全没了，日志显示 `Started App` 又无报错 | ⚠️ **工具/终端任务结束时把子进程一起带走了**。`start-all.ps1` 的 `Start-Process` 在某些沙箱环境活不下来；改用后台任务逐个 `java -jar ...`，或 `-WindowStyle Hidden` 脱离父进程 |
 | 起 vite 报 `Cannot find module` / node 路径不对 | 本机 node 实际在 `C:\Users\admin\.workbuddy\binaries\node\versions\22.23.4-6\node.exe`（不是 `D:\JAVA\nodejs`）。用 `& node.exe node_modules\vite\bin\vite.js --host 0.0.0.0`，并先 `$env:NODE_OPTIONS=''` |
 | 前端 `5174` 起不来 / 端口占用 | 旧 `frontend/` 和 `frontend-admin/` 都写死 5174。旧目录已弃用（见 `frontend/DEPRECATED.md`），别启动它；`netstat -ano | findstr :5174` 查 PID 确认跑的是哪个 |
+| 浏览器里点注册/登录报 `403`，但 curl 同样的接口是 200 | ⚠️ **CORS 白名单漏了新前端端口**（2026-12-10 踩过：拆出 5175 后没同步，业主端全挂）。浏览器自动带 `Origin`，curl 默认不带，所以 curl 测不出来。排查必须带 `-H "Origin: http://localhost:5175"` 复现。修：两个 `SecurityConfig` 的 `mall.cors.allowed-origins` 默认值加端口，或改 `MALL_CORS_ORIGINS`。**新增前端应用时同步这一处** |
 
 ## 7. 相关文档
 
