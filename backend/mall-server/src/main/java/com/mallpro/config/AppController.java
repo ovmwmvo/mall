@@ -20,24 +20,7 @@ import java.util.Map;
 
 /**
  * 【第 2 步 · 统一入口】★ 整个后端的中枢
-
  * 任务：全后端只有 /app/{serviceCode} 这一个 URL，GET/POST 都进这里分发。
- *   2. 两个入口方法（几乎一样，都调 dispatch）：
- *        @GetMapping("/app/{serviceCode}")  -> get(...)
- *        @PostMapping("/app/{serviceCode}") -> post(...)
- *      参数：@PathVariable String serviceCode, @RequestParam Map<String,String> params
- *   3. dispatch(serviceCode, params, request) 核心逻辑：
- *        Cmd cmd = registry.find(serviceCode);
- *        null → throw new BizException(404, "不认识这个命令：" + serviceCode)
- *        MiniCmd meta = registry.meta(serviceCode);
- *        若 meta != null 且 permission 非空：
- *          !UserContext.isLogin() → throw new BizException(401, "请先登录")
- *          !UserContext.hasPermission(permission) 且 roles 不含 super_admin → throw 403
- *        cmd.validate(params);
- *        Object data = cmd.doCmd(params);
- *        return R.ok(data);
- *        catch (BizException e) → R.fail(e.getCode(), e.getMessage())
- *        catch (Exception e) → log.error + R.fail(500, ...)
  *
  *   4. 【事件链：先跳过】原项目这里有 publisher.publishEvent(...) 写审计日志，
  *      那是第 2 步的进阶内容（下面 event/ 目录的骨架）。先让登录闭环跑通，
@@ -46,7 +29,7 @@ import java.util.Map;
  * 这个类是"命令模式"的调度中心：前端传 serviceCode 字符串 → 查表 → 校验权限 → 执行。
  * 新功能不用加 Controller，只要写一个带 @MiniCmd 的 Cmd 类，注册表自动发现。
  */
-// TODO: 定义 AppController
+
 @RestController
 @Slf4j
 public class AppController {
