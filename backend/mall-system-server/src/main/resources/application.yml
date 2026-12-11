@@ -71,6 +71,11 @@ mall:
     expiration-ms: 86400000
   tenant:
     enabled: true
+  # 【P2-5 登录防爆破】与 mall-server 同款配置，两个登录入口各自独立计数。
+  login:
+    max-failures: 5
+    lock-minutes: 5
+    fail-window-minutes: 10
   internal:
     # 必须与主服务一致——网关转发时注入的令牌，本服务校验
     token: ${MALL_INTERNAL_TOKEN:learn-dev-internal-token-change-me}

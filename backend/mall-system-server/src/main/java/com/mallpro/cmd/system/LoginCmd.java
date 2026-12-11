@@ -7,6 +7,7 @@ import com.mallpro.common.BizException;
 import com.mallpro.entity.SysUser;
 import com.mallpro.mapper.system.SysUserMapper;
 import com.mallpro.security.JwtUtil;
+import com.mallpro.service.LoginGuardService;
 import com.mallpro.service.TenantAccessGuard;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Component;
@@ -38,12 +39,15 @@ public class LoginCmd extends BaseCmd {
     private final SysUserMapper userMapper;
     private final JwtUtil jwtUtil;
     private final TenantAccessGuard tenantGuard;
+    private final LoginGuardService loginGuard;
     private final BCryptPasswordEncoder encoder = new BCryptPasswordEncoder();
 //构造器注入 SysUserMapper
-    public LoginCmd(SysUserMapper userMapper, JwtUtil jwtUtil, TenantAccessGuard tenantGuard){
+    public LoginCmd(SysUserMapper userMapper, JwtUtil jwtUtil, TenantAccessGuard tenantGuard,
+                    LoginGuardService loginGuard){
         this.userMapper = userMapper;
         this.jwtUtil = jwtUtil;
         this.tenantGuard = tenantGuard;
+        this.loginGuard = loginGuard;
     }
     @Override
     public void validate(Map<String,String>params){
@@ -56,14 +60,20 @@ public class LoginCmd extends BaseCmd {
         String username = params.get("username");
         String password = params.get("password");
 
+        // 【P2-5 防爆破】先查锁：锁定期内直接拒绝，不查库、不比对 BCrypt。
+        long locked = loginGuard.lockedSeconds("admin", username);
+        if (locked > 0) {
+            throw new BizException(429, "失败次数过多，请 " + Math.max(1, (locked + 59) / 60) + " 分钟后再试");
+        }
+
         List<SysUser>users = userMapper.findByUsername(username);
         if(users.isEmpty()){
-            throw new BizException("用户名或密码错误");
+            throw recordFail(username);
         }
         SysUser user = users.get(0);
 
         if(!encoder.matches(password,user.getPassword())){
-            throw new BizException("用户名或密码错误");
+            throw recordFail(username);
         }
 
         if (user.getStatus() == null || user.getStatus() != 1){
@@ -71,6 +81,9 @@ public class LoginCmd extends BaseCmd {
         }
         // 平台超管 tenant_id=0 由 TenantAccessGuard 豁免；商户管理员随租户启停
         tenantGuard.assertLoginAllowed(user.getTenantId());
+
+        // 密码验证通过 → 清零失败计数
+        loginGuard.clear("admin", username);
 
         List<String> permissions = userMapper.queryPermissions(user.getId());
         List<String> roles = userMapper.queryRoles(user.getId());
@@ -87,5 +100,16 @@ public class LoginCmd extends BaseCmd {
         return result;
     }
 
+    /**
+     * 记一次失败并返回要抛的异常（由调用方 throw，便于编译器识别控制流）。
+     * 达到阈值那一次给出"已锁定"提示，其余保持统一文案防用户名枚举。
+     */
+    private BizException recordFail(String username) {
+        boolean nowLocked = loginGuard.recordFailure("admin", username);
+        if (nowLocked) {
+            return new BizException(429, "失败次数过多，账号已临时锁定，请稍后再试");
+        }
+        return new BizException("用户名或密码错误");
+    }
 
 }

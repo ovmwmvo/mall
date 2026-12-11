@@ -79,6 +79,12 @@ mall:
     expiration-ms: 86400000   # 24 小时（毫秒）
   tenant:
     enabled: true             # 多租户总开关
+  # 【P2-5 登录防爆破】连续失败达到 max-failures 次 → 锁定 lock-minutes 分钟。
+  # 计数窗口 fail-window-minutes：窗口内累计，超时自动清零（防止"每天错一次永不清零"）。
+  login:
+    max-failures: 5
+    lock-minutes: 5
+    fail-window-minutes: 10
   # ============================================================
   # 第 12 期：后台负载（MQ 消费 + 对账 + 补偿）已搬到 mall-job-server（8091）。
   # 下面两个开关默认 true，是为了让"单进程跑法"和既有集成测试保持原样；
