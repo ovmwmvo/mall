@@ -11,6 +11,9 @@ export function addToCart(spuId,quantity){return call(CODES.CART_ADD
 export function listCart(){return call(CODES.CART_LIST)}
 export function createOrder(){return call(CODES.ORDER_CREATE,{},'post')}//注意：无参数也要传 {}
 export function listOrder(params){return call(CODES.ORDER_LIST,params)}
+// 商家视角：按 tenant_id 查本商户全部订单（含业主下的单）。
+// 与 listOrder（按 user_id 查"我下的单"）互补——发货看的是这个列表。
+export function listMerchantOrder(params){return call(CODES.ORDER_MERCHANT_LIST,params)}
 
 // 【支付状态机】
 // 每个只传订单 id，后端用条件更新做状态流转：

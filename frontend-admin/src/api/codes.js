@@ -60,6 +60,7 @@ export const CODES = Object.freeze({
   // ===== order（7 个）=====
   ORDER_CREATE: 'order:create',
   ORDER_LIST: 'order:list',
+  ORDER_MERCHANT_LIST: 'order:merchantList',
   ORDER_DETAIL: 'order:detail',
   ORDER_PAY: 'order:pay',
   ORDER_DELIVER: 'order:deliver',

@@ -1,10 +1,26 @@
 <template>
   <!-- 【第5期 · 订单列表页】模板已写好，你填 script setup -->
   <el-card>
-    <template #header><span>我的订单</span></template>
+    <template #header>
+      <div style="display:flex;align-items:center;justify-content:space-between">
+        <span>订单列表</span>
+        <!-- 两种视角：我的订单按 user_id，本店订单按 tenant_id（含业主单） -->
+        <el-radio-group v-model="scope" size="small" @change="handleScopeChange">
+          <el-radio-button value="mine">我的订单</el-radio-button>
+          <el-radio-button value="merchant">本店订单</el-radio-button>
+        </el-radio-group>
+      </div>
+    </template>
 
     <el-table :data="orders" v-loading="loading" border stripe>
       <el-table-column prop="orderNo" label="订单号" width="200" />
+      <!-- 本店订单视角多显示买家与身份，方便商家分辨业主单 -->
+      <el-table-column v-if="scope === 'merchant'" label="买家" width="150">
+        <template #default="{ row }">
+          {{ row.receiver || '-' }}
+          <el-tag v-if="row.userType === 'member'" size="small" type="success" style="margin-left:4px">业主</el-tag>
+        </template>
+      </el-table-column>
       <el-table-column prop="totalAmount" label="金额" width="120">
         <template #default="{ row }">¥{{ row.totalAmount }}</template>
       </el-table-column>
@@ -100,11 +116,12 @@
 //
 // TODO: 写 script setup 部分
 import {onMounted, reactive, ref} from "vue";
-import {deliverOrder, finishOrder, listOrder, payOrder, cancelOrder,orderDetail} from "../../api/trade.js";
+import {deliverOrder, finishOrder, listOrder, listMerchantOrder, payOrder, cancelOrder,orderDetail} from "../../api/trade.js";
 import {ElMessage} from "element-plus";
 
 const orders = ref([]),total = ref(0),loading = ref(false);
 const query = reactive({pageNum: 1, pageSize: 10});
+const scope = ref('mine');   // mine=我的订单（按 user_id）/ merchant=本店订单（按 tenant_id）
 const detailVisible = ref(false),currentOrder = ref(null);
 // 【订单明细 · 新状态】你加：
 //   const orderItems = ref([]), detailLoading = ref(false)
@@ -114,12 +131,19 @@ const detailLoading = ref(false)
 async function loadData() {
   loading.value = true;
   try{
-    const data = await listOrder(query)
+    // 两种视角调两条命令：后端各自用自己的隔离维度，前端不重复造过滤逻辑。
+    const data = scope.value === 'merchant'
+        ? await listMerchantOrder(query)
+        : await listOrder(query)
     orders.value = data.records
     total.value = data.total
   }finally {
     loading.value = false;
   }
+}
+function handleScopeChange() {
+  query.pageNum = 1
+  loadData()
 }
 
 const STATE_MAP = {
