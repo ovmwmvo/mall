@@ -10,7 +10,7 @@
 |---|---|
 | 架构与进度 | `ARCHITECTURE.md` |
 | 多租户与移植 | `MULTI_TENANT_NOTES.md`、`SECKILL_PORTING.md` |
-| 安全与应急 | `SECURITY_HARDENING.md`、`PENTEST_CHECKLIST.md`、`INCIDENT_RESPONSE.md` |
+| 安全与应急 | `SECURITY_HARDENING.md`、`PENTEST_CHECKLIST.md`、`INCIDENT_RESPONSE.md`、`参数校验注解化改造.md`（P2-7：Map→注解 DTO 校验桥接，堵住数量负数/超大分页） |
 | 检查表 | `M1_ADDRESS_CHECKLIST.md`、`M1_SECKILL_CHECKLIST.md`、`M2_CHECKLIST.md` |
 | 设计 | `SECKILL_DESIGN.md`、`TRI_CARRIAGE_PLAN.md` |
 | 部署 / 压测 | `deploy/`、`loadtest/` |

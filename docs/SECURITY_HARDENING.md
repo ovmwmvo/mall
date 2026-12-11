@@ -104,12 +104,12 @@ GET /app/system:user:list    → {"code":401,"msg":"请先登录"}            �
 | # | 原结论 | 12-09 实测 | 处置 |
 |---|---|---|---|
 | 1 | CORS 通配 + 凭证 | 确认过；**已修 12-09**：两个 SecurityConfig 改 `setAllowedOrigins` + `@Value("${mall.cors.allowed-origins:...}")`，默认放本地 Vite 端口，生产用 `MALL_CORS_ORIGINS` 覆盖。实测合法源 200 带 allow-origin、evil.example 直接 403。**12-10 补 5175**：拆出业主端后忘同步白名单，浏览器点注册全 403——curl 不带 Origin 测不出来，必须带 `-H "Origin: ..."` 复现。新增前端应用时同步此处 | ✅ 已修 P1 |
-| 2 | 默认允许 | 确认，且比原文描述更严重（见上 P0） | 未修 **P0** |
+| 2 | 默认允许 | 确认，且比原文描述更严重（见上 P0）；**已修 12-09**：两个 AppController 的 dispatch 加 `allowAnonymous` 闸门，默认必须登录；三个匿名命令显式开白名单。实测匿名调 seckill:compensate 从 200 变 401，带 token 恢复 200 | ✅ 已修 P0（文档 12-11 订正漏写的状态） |
 | 3 | 异常回显 | 确认过；**已修 12-09**：真正的收口点是两个 `AppController.dispatch()` 的兜底 catch（比 GlobalExceptionHandler 更靠前，异常到不了它）—— `GlobalExceptionHandler` 也同步改了。日志记全文 + traceId，前端只回固定文案。实测超长 pageSize 返回 `系统异常，请联系管理员（traceId: xxxx）`，不再泄露 `For input string: "..."` | ✅ 已修 P1 |
 | 4 | 明文硬编码口令 | **已修**（12-08 改强口令 + Nacos 配置中心 + `.env.local`） | 文档过时，关闭 |
 | 5 | 登录可爆破 | 未见失败计数 / 验证码 / 限流 | 未修 P2 |
 | 6 | JWT 24h 无 refresh | 确认 `expiration-ms: 86400000` | 未修 P2 |
-| 7 | 参数校验弱 | `BaseCmd` 仅非空 + 能转 long；validation starter 引入未用 | 未修 P2 |
+| 7 | 参数校验弱 | **已修 12-11**：新增 `ParamValidator` 桥接（两个进程各一份），用 `DataBinder` 把 Map 绑到带 `jakarta.validation` 注解的 Req DTO，`BaseCmd.checkBean()` 一行调用。迁移了 CartAddReq（数量 1~999，堵住负数）、PageReq（pageSize 1~100，堵住超大分页撑爆）、MemberRegisterReq（@Pattern/@Size/@NotBlank）；违规统一 `BizException(400, 文案)` 走既有脱敏链路。DTO 放 server 模块，api 保持零依赖。测试 10 例 | ✅ 已修 P2 |
 | 8 | StdOutImpl | 确认过；**已修 12-09**：三个服务的 yml 都改成 `Slf4jImpl`，需要看 SQL 时用 `--logging.level.com.mallpro.mapper=debug` 临时打开 | ✅ 已修 P1 |
 | 9 | `useSSL=false` | 确认，本地内网链路 | 未修 P3（生产改） |
 | 10 | data.sql 共用 hash + 默认口令 | 业务测试口令 `123456` **有意保留**（不是连接口令）；`DefaultPasswordGuard` 已强制首登改密 | 文档过时，关闭 |
