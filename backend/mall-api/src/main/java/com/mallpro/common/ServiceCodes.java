@@ -69,6 +69,8 @@ public final class ServiceCodes {
     // ===== order（订单，7 个）=====
     public static final String ORDER_CREATE = "order:create";
     public static final String ORDER_LIST = "order:list";
+    /** 商家视角：按 tenant_id 查本商户全部订单（含业主下的单）。与 order:list 的 user_id 口径互补。 */
+    public static final String ORDER_MERCHANT_LIST = "order:merchantList";
     public static final String ORDER_DETAIL = "order:detail";
     public static final String ORDER_PAY = "order:pay";
     public static final String ORDER_DELIVER = "order:deliver";

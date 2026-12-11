@@ -15,8 +15,9 @@ npm-debug.log*
 __pycache__/
 *.pyc
 
-# Redis 快照
+# Redis 快照 / AOF（原生 redis-server 在项目根目录启动时生成）
 dump.rdb
+appendonlydir/
 
 # IDE
 .idea/
