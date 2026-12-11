@@ -27,7 +27,11 @@ public class RoleListCmd extends BaseCmd{
     private final SysRoleMapper roleMapper;
     public RoleListCmd(SysRoleMapper roleMapper) {this.roleMapper=roleMapper;}
     @Override
-    public void validate(Map<String,String>params) {requireLogin();}
+    public void validate(Map<String,String>params) {
+        requireLogin();
+        // 【P2 参数校验】分页参数走注解：pageSize 1~100。
+        checkBean(params, com.mallpro.validation.req.PageReq.class);
+    }
 
     public Object doCmd(Map<String,String>params) {
         long pageNum = Long.parseLong(params.getOrDefault("pageNum","1"));

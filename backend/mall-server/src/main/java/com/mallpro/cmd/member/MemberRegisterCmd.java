@@ -11,7 +11,6 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Component;
 
 import java.util.Map;
-import java.util.regex.Pattern;
 
 /**
  * 【C 端 · 业主注册】
@@ -24,8 +23,6 @@ import java.util.regex.Pattern;
 @MiniCmd(serviceCode = ServiceCodes.MEMBER_REGISTER, allowAnonymous = true)
 public class MemberRegisterCmd extends BaseCmd {
 
-    private static final Pattern USERNAME_PATTERN = Pattern.compile("^[a-zA-Z0-9_]{3,30}$");
-
     private final MemberUserMapper mapper;
     private final SysTenantMapper tenantMapper;
     private final BCryptPasswordEncoder encoder = new BCryptPasswordEncoder();
@@ -37,17 +34,9 @@ public class MemberRegisterCmd extends BaseCmd {
 
     @Override
     public void validate(Map<String, String> params) {
-        require(params, "username");
-        require(params, "password");
-        requireLong(params, "tenantId");
-        String username = params.get("username");
-        if (!USERNAME_PATTERN.matcher(username).matches()) {
-            throw new BizException("账号需 3~30 位字母/数字/下划线");
-        }
-        String password = params.get("password");
-        if (password.length() < 6 || password.length() > 50) {
-            throw new BizException("密码长度需 6~50");
-        }
+        // 【P2 参数校验】正则/长度/必填收进 MemberRegisterReq 注解，
+        // 规则声明在 DTO 上，不再藏在命令实现里。@NotBlank 顺带挡住"传了但全空白"。
+        checkBean(params, com.mallpro.validation.req.MemberRegisterReq.class);
     }
 
     @Override

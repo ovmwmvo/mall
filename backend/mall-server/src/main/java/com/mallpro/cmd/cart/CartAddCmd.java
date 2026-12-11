@@ -34,8 +34,9 @@ public class CartAddCmd extends BaseCmd {
 
     @Override
     public void validate(Map<String, String> params) {
-        requireLong(params, "spuId");
-        requireLong(params, "quantity");
+        // 【P2 参数校验】注解式校验：非空 + 类型 + quantity 1~999 范围。
+        // 以前只校验"能转 long"，quantity=-5 也能过；现在统一由 CartAddReq 声明。
+        checkBean(params, com.mallpro.validation.req.CartAddReq.class);
     }
 
     public Object doCmd(Map<String, String> params) {

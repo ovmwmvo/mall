@@ -3,6 +3,7 @@ package com.mallpro.cmd;
 import com.mallpro.common.BizException;
 import com.mallpro.security.UserContext;
 import com.mallpro.tenant.TenantContext;
+import com.mallpro.validation.ParamValidator;
 
 import java.util.Map;
 
@@ -14,6 +15,22 @@ import java.util.Map;
  */
 //（实现 Cmd 接口但不实现方法，留给具体命令类）
 public abstract class BaseCmd implements Cmd {
+
+    /**
+     * 【P2 参数校验桥接】详见 mall-server 同名方法：Map → 注解 DTO → Validator。
+     * 两个进程各放一份 ParamValidator，保持进程独立。
+     */
+    @org.springframework.beans.factory.annotation.Autowired
+    protected ParamValidator paramValidator;
+
+    protected <T> T checkBean(Map<String, String> params, Class<T> type) {
+        if (paramValidator == null) {
+            jakarta.validation.Validator v = jakarta.validation.Validation
+                    .buildDefaultValidatorFactory().getValidator();
+            return new ParamValidator(v).check(params, type);
+        }
+        return paramValidator.check(params, type);
+    }
 
     protected void require(Map<String,String>params,String key){
         if(params.get(key) == null){

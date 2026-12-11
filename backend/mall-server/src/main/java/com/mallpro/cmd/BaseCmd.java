@@ -3,6 +3,7 @@ package com.mallpro.cmd;
 import com.mallpro.common.BizException;
 import com.mallpro.security.UserContext;
 import com.mallpro.tenant.TenantContext;
+import com.mallpro.validation.ParamValidator;
 
 import java.util.Map;
 
@@ -14,6 +15,31 @@ import java.util.Map;
 
 // （实现 Cmd 接口但不实现方法，留给具体命令类）
 public abstract class BaseCmd implements Cmd {
+
+    /**
+     * 【P2 参数校验桥接】把 Map 参数绑到带 jakarta.validation 注解的 Req DTO 并校验。
+     * 校验失败抛 BizException(400, 第一条违规文案)，走 AppController 既有的
+     * catch + 统一响应，不破坏现有错误处理链路。
+     *
+     * 为什么放这里：命令是 Spring Bean，可用 @Autowired 拿到 ParamValidator；
+     * DTO 放 server 模块，api 模块保持"仅依赖 JDK+Lombok"的契约纯粹性。
+     *
+     * 用法（子类 validate() 里一行）：
+     *   checkBean(params, CartAddReq.class);
+     */
+    @org.springframework.beans.factory.annotation.Autowired
+    protected ParamValidator paramValidator;
+
+    protected <T> T checkBean(Map<String, String> params, Class<T> type) {
+        if (paramValidator == null) {
+            // 防御：单测里直接 new Cmd 而不走 Spring 容器时，字段不会被注入。
+            // 用 new 出来的 ParamValidator + 手动建 Validator 兜底，避免 NPE。
+            jakarta.validation.Validator v = jakarta.validation.Validation
+                    .buildDefaultValidatorFactory().getValidator();
+            return new ParamValidator(v).check(params, type);
+        }
+        return paramValidator.check(params, type);
+    }
 
     //（protected = 子类可用，外部不可见）
 

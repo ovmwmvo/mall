@@ -46,6 +46,8 @@ public class OrderMerchantListCmd extends BaseCmd {
         if (isMember()) {
             throw new BizException(403, "请使用后台账号操作");
         }
+        // 【P2 参数校验】分页参数走注解：pageSize 1~100。
+        checkBean(params, com.mallpro.validation.req.PageReq.class);
     }
 
     public Object doCmd(Map<String, String> params) {

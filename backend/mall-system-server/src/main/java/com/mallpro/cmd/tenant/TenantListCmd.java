@@ -29,6 +29,8 @@ public class TenantListCmd extends BaseCmd {
     @Override
     public void validate(Map<String, String> params) {
         requirePlatformAdmin();
+        // 【P2 参数校验】分页参数走注解：pageSize 1~100。
+        checkBean(params, com.mallpro.validation.req.PageReq.class);
     }
 
     @Override
