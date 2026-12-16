@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 790" width="1200" height="790" font-family="Microsoft YaHei, PingFang SC, Helvetica Neue, sans-serif">
+<defs>
+<marker id="arw" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+<path d="M2 1L8 5L2 9" fill="none" stroke="#cbd5e1" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+</marker>
+</defs>
+<rect width="1200" height="790" fill="#f8fafc"/>
+<rect x="0" y="0" width="1200" height="6" fill="#2563eb"/>
+<text x="60" y="62" font-size="30" font-weight="600" fill="#0f172a">mall-pro-learn · 启动流程</text>
+<text x="60" y="94" font-size="16" fill="#64748b">五步起服务 · 右侧是启动前必须做的清理动作 · 2026-12-14 实测全通</text>
+
+<rect x="60" y="130" width="640" height="100" rx="14" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.5"/>
+<circle cx="102" cy="180" r="23" fill="#2563eb"/>
+<text x="102" y="180" font-size="22" font-weight="600" fill="#ffffff" text-anchor="middle" dominant-baseline="central">1</text>
+<text x="146" y="172" font-size="20" font-weight="600" fill="#0f172a">MySQL · 3306</text>
+<text x="146" y="202" font-size="15" fill="#64748b">前置依赖，确认 LISTEN 即可；已在跑就跳过</text>
+
+<line x1="380" y1="230" x2="380" y2="250" stroke="#cbd5e1" stroke-width="2" marker-end="url(#arw)"/>
+<rect x="60" y="250" width="640" height="100" rx="14" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.5"/>
+<circle cx="102" cy="300" r="23" fill="#2563eb"/>
+<text x="102" y="300" font-size="22" font-weight="600" fill="#ffffff" text-anchor="middle" dominant-baseline="central">2</text>
+<text x="146" y="292" font-size="20" font-weight="600" fill="#0f172a">Redis 6379 + Nacos 8848</text>
+<text x="146" y="322" font-size="15" fill="#64748b">原生 exe 带密码（Docker daemon 没开）· Nacos standalone</text>
+
+<line x1="380" y1="350" x2="380" y2="370" stroke="#cbd5e1" stroke-width="2" marker-end="url(#arw)"/>
+<rect x="60" y="370" width="640" height="100" rx="14" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.5"/>
+<circle cx="102" cy="420" r="23" fill="#2563eb"/>
+<text x="102" y="420" font-size="22" font-weight="600" fill="#ffffff" text-anchor="middle" dominant-baseline="central">3</text>
+<text x="146" y="412" font-size="20" font-weight="600" fill="#0f172a">四个 Java 服务</text>
+<text x="146" y="442" font-size="15" fill="#64748b">system 8090 → job 8091 → mall-server 8089 → gateway 48080</text>
+
+<line x1="380" y1="470" x2="380" y2="490" stroke="#cbd5e1" stroke-width="2" marker-end="url(#arw)"/>
+<rect x="60" y="490" width="640" height="100" rx="14" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.5"/>
+<circle cx="102" cy="540" r="23" fill="#2563eb"/>
+<text x="102" y="540" font-size="22" font-weight="600" fill="#ffffff" text-anchor="middle" dominant-baseline="central">4</text>
+<text x="146" y="532" font-size="20" font-weight="600" fill="#0f172a">两个前端</text>
+<text x="146" y="562" font-size="15" fill="#64748b">admin 5174 · mall 5175</text>
+
+<line x1="380" y1="590" x2="380" y2="610" stroke="#cbd5e1" stroke-width="2" marker-end="url(#arw)"/>
+<rect x="60" y="610" width="640" height="100" rx="14" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.5"/>
+<circle cx="102" cy="660" r="23" fill="#059669"/>
+<text x="102" y="660" font-size="22" font-weight="600" fill="#ffffff" text-anchor="middle" dominant-baseline="central">5</text>
+<text x="146" y="652" font-size="20" font-weight="600" fill="#0f172a">验证</text>
+<text x="146" y="682" font-size="15" fill="#64748b">六类请求 code 200 + Nacos 四实例 healthy + /job/health 依赖 ok</text>
+
+<rect x="740" y="130" width="400" height="580" rx="16" fill="#fffbeb" stroke="#fcd34d" stroke-width="1.5"/>
+<text x="770" y="170" font-size="21" font-weight="600" fill="#b45309">启动前必看</text>
+<line x1="770" y1="188" x2="1110" y2="188" stroke="#fcd34d" stroke-width="1.5"/>
+
+<text x="770" y="222" font-size="15" font-weight="600" fill="#92400e">① 先清 3 个 Process 变量</text>
+<text x="770" y="252" font-size="14" fill="#78350f" font-family="Consolas, monospace">NACOS_PASSWORD</text>
+<text x="770" y="278" font-size="14" fill="#78350f" font-family="Consolas, monospace">SERVER__PORT</text>
+<text x="770" y="304" font-size="14" fill="#78350f" font-family="Consolas, monospace">http_proxy 等小写副本</text>
+<text x="770" y="330" font-size="13" fill="#a16207">再从 .env.local 重读，否则 Nacos 401</text>
+
+<line x1="770" y1="350" x2="1110" y2="350" stroke="#fcd34d" stroke-width="1.5"/>
+<text x="770" y="384" font-size="15" font-weight="600" fill="#92400e">② mall-server 必带两开关</text>
+<text x="770" y="414" font-size="13" fill="#78350f" font-family="Consolas, monospace">--mall.mq.consumer.enabled=false</text>
+<text x="770" y="440" font-size="13" fill="#78350f" font-family="Consolas, monospace">--mall.job.local-scheduling=false</text>
+<text x="770" y="466" font-size="13" fill="#a16207">不然两个进程同时消费、同时跑批</text>
+
+<line x1="770" y1="486" x2="1110" y2="486" stroke="#fcd34d" stroke-width="1.5"/>
+<text x="770" y="520" font-size="15" font-weight="600" fill="#92400e">③ 用后台任务逐个起进程</text>
+<text x="770" y="550" font-size="14" fill="#78350f">别用 Start-Process，任务结束会被回收</text>
+<text x="770" y="576" font-size="14" fill="#78350f">Redis / Nacos / 四 Java / 两前端各一个</text>
+<text x="770" y="602" font-size="14" fill="#78350f">密码只从 .env.local 读，不写死在命令行</text>
+<text x="770" y="628" font-size="14" fill="#78350f">周末未改的 jar 不用重打包</text>
+
+<line x1="770" y1="648" x2="1110" y2="648" stroke="#fcd34d" stroke-width="1.5"/>
+<text x="770" y="682" font-size="14" font-weight="600" fill="#92400e">关闭项目</text>
+<text x="770" y="708" font-size="14" fill="#78350f">逐个停掉 8 个后台任务即可</text>
+
+<text x="60" y="755" font-size="13" fill="#94a3b8">详细命令见 docs/deploy/STARTUP.md §3–§4　·　本机 Windows + PowerShell　·　参考 docs/deploy/本地HTTPS演练.md 可做 TLS 演练</text>
+</svg>
