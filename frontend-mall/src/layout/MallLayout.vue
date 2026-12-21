@@ -15,6 +15,7 @@
         </nav>
         <div class="header-right">
           <span class="nickname">{{ userStore.info?.nickname || '游客' }}</span>
+          <el-button v-if="isMember" size="small" text @click="handleLogout">退出</el-button>
           <el-button v-if="!isMember" size="small" text @click="router.push('/dashboard')">后台</el-button>
         </div>
       </div>
@@ -54,6 +55,12 @@ const router = useRouter()
 const userStore = useUserStore()
 // 三端隔离：业主端不显示"后台"入口（路由守卫也会挡，这里先藏起来避免无效点击）
 const isMember = localStorage.getItem('mall_user_type') === 'member'
+
+// 退出：先调后端 member.logout 拉黑 token，再清本地并回登录页
+async function handleLogout() {
+  await userStore.logout()
+  router.push('/login')
+}
 </script>
 
 <style scoped>

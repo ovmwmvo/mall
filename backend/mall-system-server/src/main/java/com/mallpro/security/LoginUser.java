@@ -22,4 +22,10 @@ public class LoginUser {
      * C 端专属命令靠它拒绝后台 token，后台命令靠 permission 拒绝 member token。
      */
     private String userType;
+    /** JWT 的 jti：登出时按它把这一张 token 写进 Redis 黑名单 */
+    private String jti;
+    /** 签发时间（epoch 毫秒）：用户级撤销按毫秒比较，同秒重新登录的新 token 不会被误伤 */
+    private Long issuedAtMs;
+    /** 过期时间（epoch 秒）：登出写黑名单时算 TTL（token 剩余有效期） */
+    private Long expiresAt;
 }

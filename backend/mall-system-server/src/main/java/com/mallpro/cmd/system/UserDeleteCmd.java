@@ -23,7 +23,12 @@ import java.util.Map;
 @MiniCmd(serviceCode = ServiceCodes.SYSTEM_USER_DELETE,permission = "system:user:list")
 public class UserDeleteCmd extends BaseCmd {
     private SysUserMapper userMapper;
-    public UserDeleteCmd(SysUserMapper userMapper) {this.userMapper = userMapper;}
+    private com.mallpro.service.TokenGuardService tokenGuard;
+    public UserDeleteCmd(SysUserMapper userMapper,
+                         com.mallpro.service.TokenGuardService tokenGuard) {
+        this.userMapper = userMapper;
+        this.tokenGuard = tokenGuard;
+    }
     @Override
     public void validate(Map<String, String> params) {
         requireLong(params,"id");
@@ -42,6 +47,8 @@ public class UserDeleteCmd extends BaseCmd {
            throw new BizException(403,"不能删除超级管理员");
        }
        userMapper.deleteById(id);
+       // 【token 撤销】删除用户后，他手里还没过期的 token 一并作废
+       tokenGuard.revokeAll("admin", id);
        return "删除成功";
     }
 }

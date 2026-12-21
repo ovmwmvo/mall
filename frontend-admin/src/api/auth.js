@@ -7,3 +7,6 @@ import { call } from './request'
 export function login(username,password){return call(CODES.AUTH_LOGIN,{username, password}, 'post')}
 
 export function whoami(){return call(CODES.AUTH_WHOAMI)}
+
+// 登出：后端把当前 token 的 jti 写进 Redis 黑名单，旧 token 立刻失效
+export function logout(){return call(CODES.AUTH_LOGOUT, {}, 'post')}

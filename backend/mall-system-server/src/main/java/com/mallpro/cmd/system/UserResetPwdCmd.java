@@ -21,7 +21,12 @@ import java.util.Map;
 public class UserResetPwdCmd extends BaseCmd{
     SysUserMapper userMapper;
     private final BCryptPasswordEncoder encoder = new BCryptPasswordEncoder();
-    public UserResetPwdCmd(SysUserMapper userMapper) {this.userMapper = userMapper;}
+    private final com.mallpro.service.TokenGuardService tokenGuard;
+    public UserResetPwdCmd(SysUserMapper userMapper,
+                           com.mallpro.service.TokenGuardService tokenGuard) {
+        this.userMapper = userMapper;
+        this.tokenGuard = tokenGuard;
+    }
     @Override
     public void validate(Map<String,String> params){requireLong(params,"id"); require(params,"newPassword");}
 
@@ -30,6 +35,8 @@ public class UserResetPwdCmd extends BaseCmd{
         user.setId(Long.parseLong(params.get("id")));
         user.setPassword(encoder.encode(params.get("newPassword")));// 重置成默认密码，仍要 BCrypt 加密
         userMapper.updateById(user);
+        // 【token 撤销】重置密码后旧 token 作废：拿到旧 token 的人不能继续用，必须用新口令重新登录
+        tokenGuard.revokeAll("admin", user.getId());
         return "密码修改成功";
     }
 }

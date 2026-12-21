@@ -16,14 +16,13 @@
 
 Nacos(8848 HTTP / 9848 gRPC)  <-- 四个服务注册 + 配置中心     |
 MySQL(3306)  mall_pro_learn(业务+共享表) / mall_system_learn(sys_* 独占表)
-Redis(6379)  限流 / 秒杀守卫 / 抢购消息 Stream
-            （登录锁定 / JWT 黑名单尚未实现，见下方「Redis 现状」）
+Redis(6379)  限流 / 秒杀守卫 / 抢购消息 Stream / 登录锁定 / token 撤销（jti 黑名单 + 用户级撤销时间点）
 ```
 
 | 服务 | 端口 | 说明 |
 |---|---|---|
 | MySQL | 3306 | 两个库，分账号（`mall_server` / `mall_system`） |
-| Redis | 6379 | 限流、秒杀守卫、抢购消息 Stream（登录锁定 / JWT 黑名单为待办） |
+| Redis | 6379 | 限流、秒杀守卫、抢购消息 Stream、登录失败锁定、token 撤销（`jwt:blacklist:*` / `jwt:revokeBefore:*`） |
 | Nacos | 8848 / 9848 | 注册中心 + 配置中心（已开鉴权） |
 | mall-system-server | 8090 | system/tenant/audit/auth.login 等 |
 | mall-job-server | 8091 | **第 12 期**：MQ 消费 + 对账 + 补偿，只有 `/job/health` |
@@ -34,19 +33,30 @@ Redis(6379)  限流 / 秒杀守卫 / 抢购消息 Stream
 > 为什么任务进程要单独一个端口：Nacos 注册需要一个端口，运维也需要一个地方问
 > "你还活着吗、消费了多少条"。它不接任何 `/app` 业务命令。
 
-### Redis 现状 vs 待办
+### Redis 现状（2026-12-21 起 token 撤销已实现，不再有「待办」）
 
-**现状（代码里真有）**：令牌桶限流（`RateLimitService` + `ratelimit.lua`）、秒杀 Lua 预减与去重集合
-（`SeckillService` + `seckill.lua`）、抢购消息 Stream（`SeckillMqProducer` / job 侧消费）、
-对账与补偿读取的 `seckill:*` key、登录失败锁定（两个进程各一份 `LoginGuardService`，
-key 为 `login:fail:{dimension}:{account}` / `login:lock:{dimension}:{account}`，
-见 `docs/登录防爆破改造.md`）。
+**全部已在代码里**：
+- 令牌桶限流（`RateLimitService` + `ratelimit.lua`）；
+- 秒杀 Lua 预减与去重集合（`SeckillService` + `seckill.lua`）；
+- 抢购消息 Stream（`SeckillMqProducer` / job 侧消费）与对账补偿读取的 `seckill:*`；
+- 登录失败锁定（两个进程各一份 `LoginGuardService`，
+  key 为 `login:fail:{dimension}:{account}` / `login:lock:{dimension}:{account}`，
+  见 `docs/登录防爆破改造.md`）；
+- token 撤销（两个进程各一份 `TokenGuardService`）：
+  - `jwt:blacklist:{jti}`：登出时写入，TTL = token 剩余有效期（`auth.logout` / `member.logout`）；
+  - `jwt:revokeBefore:{userType}:{userId}`：禁用/删除/重置密码时写入毫秒时间点，
+    TTL = 24h + 60s；过滤器按 `iatMs < revokeBefore` 拦截该用户此前全部 token。
 
-**待办（尚无实现，别当成已有防护）**：`jti` 黑名单 / token 主动撤销。
-账号禁用后旧 token 仍可用的实测见 `docs/验证-禁用用户后旧token是否可用.md`，
-开源方案的修法见 `docs/三端改进建议与开源对比.md`。
-`docs/M2_CHECKLIST.md` 中「已验收」的那套（`SecurityStore.java` / `LogoutCmd.java` 等）
-属于本体 `mall-pro`，不在本仓库——核对时请认准 `backend/` 下的实际文件。
+配合过滤器的「每请求状态复核」（member 查本地 `member_user`，admin 在 8090 查
+`sys_user`、在 8089 经内部命令 `system.internal.userState` 回源，回源不可达 fail-open），
+登出与禁用/删除/重置密码后旧 token **立刻 401**。设计与实测见
+`docs/token撤销与登出失效改造.md`，修复前后的对比实测见
+`docs/验证-禁用用户后旧token是否可用.md`。
+
+**注意**：`docs/M2_CHECKLIST.md` 中「已验收」的那套（`SecurityStore.java` / `LogoutCmd.java` 等）
+属于本体 `mall-pro`，不在本仓库——核对时请认准 `backend/` 下的实际文件
+（本仓库的登出命令是 `cmd/system/LogoutCmd.java` + `cmd/member/MemberLogoutCmd.java`，
+机制是 jti 黑名单 + revokeBefore，不是本体那套 SecurityStore/refresh）。
 详见 `docs/REDIS_CODE_GUIDE.md` §7。
 
 ## 2. 凭据：NACOS_PASSWORD
@@ -346,7 +356,7 @@ powershell -File docs/deploy/start-all.ps1 -AutoRollback
 | 服务秒退，日志里 Nacos 401 | `NACOS_PASSWORD` 没设或错了；设完要**重开终端** |
 | `config is empty` 警告 | dataId 必须等于 `spring.application.name`（`mall-pro-learn.yaml` / `mall-system-server.yaml` / `mall-gateway.yaml`），写错只 WARN 不报错 |
 | 端口起不来但没报错 | `SERVER__PORT` 环境变量注入覆盖了 `server.port`；启动脚本已清掉，手动启动时自己 `Remove-Item Env:SERVER__PORT` |
-| 秒杀请求返回 500，日志 `RedisConnectionFailureException` | Redis 没起（6379）；限流 / Lua 预减 / Stream 都依赖它。**登录不依赖 Redis**——本仓库未实现登录锁定 |
+| 秒杀请求返回 500，日志 `RedisConnectionFailureException` | Redis 没起（6379）；限流 / Lua 预减 / Stream / 登录失败锁定 / token 撤销都依赖它。登录本身查库，但失败计数与锁定、登出黑名单、撤销检查都要 Redis |
 | `system:user:list` 看到 password 哈希 | 已修：`SysUser.password` 加 `@JsonIgnore` |
 | 直连 8089 请求 `system:*` 返回 404 | 第 11 期有意设计：SystemGateway 已下线，必须走 Gateway 48080 |
 | Gateway 路由静默失效 | Gateway 4.1.x 用 `spring.cloud.gateway.routes`；4.3+ 才改成 `gateway.server.webflux.routes`。本项目是 2023.0.1，用前者 |

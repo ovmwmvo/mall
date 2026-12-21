@@ -9,19 +9,23 @@ package com.mallpro.common;
  *     ① IDE 自动补全 + 全局一处定义，拼错概率大降；
  *     ② 前端 codes.js 按同样的结构定义，两边可逐一对照。
  * 分组按 cmd/ 的域分包：auth / system / goods / cart / order / seckill。
- * 共 29 个，和 @MiniCmd 注解一一对应。
+ * 和 @MiniCmd 注解一一对应（新增命令必须同时在这里登记，前端 codes.js 同步）。
  */
 public final class ServiceCodes {
 
     private ServiceCodes() {}   // 工具类，禁止实例化
 
-    // ===== auth（登录，2 个，注意用点号不是冒号）=====
+    // ===== auth（登录态，3 个，注意用点号不是冒号）=====
     public static final String AUTH_LOGIN = "auth.login";
     public static final String AUTH_WHOAMI = "auth.whoami";
+    /** 登出：把当前 token 的 jti 写入 Redis 黑名单，TTL=剩余有效期 */
+    public static final String AUTH_LOGOUT = "auth.logout";
 
-    // ===== member（C 端业主，2 个，点号）=====
+    // ===== member（C 端业主，3 个，点号）=====
     public static final String MEMBER_LOGIN = "member.login";
     public static final String MEMBER_REGISTER = "member.register";
+    /** C 端业主登出：同 auth.logout，但签发的 userType=member */
+    public static final String MEMBER_LOGOUT = "member.logout";
 
     // ===== system（用户/角色/菜单，9 个）=====
     public static final String SYSTEM_USER_LIST = "system:user:list";
@@ -37,6 +41,11 @@ public final class ServiceCodes {
     public static final String SYSTEM_MENU_DELETE = "system:menu:delete";
     /** 内部调用上下文回显（三驾马车前置件验证用，无 permission 声明） */
     public static final String SYSTEM_CONTEXT_ECHO = "system.context.echo";
+    /**
+     * 内部调用：按 userId 查 sys_user 当前是否可用（status=1 且未删除）。
+     * 供 mall-server 校验打过来的 admin token（真分库后它读不到 mall_system_learn.sys_user）。
+     */
+    public static final String SYSTEM_INTERNAL_USER_STATE = "system.internal.userState";
 
     // ===== tenant（平台 admin 租户管理，5 个）=====
     public static final String TENANT_LIST = "tenant:list";

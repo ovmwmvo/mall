@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia'
-import { login, whoami } from '../api/auth'
+import { login, whoami, logout as logoutApi } from '../api/auth'
 
 // 【第 3 步 · 用户状态管理】
 // 任务：管登录态这一件事——state（数据）+ actions（改数据的方法）
@@ -43,8 +43,11 @@ export const useUserStore = defineStore('user', {
             if(!this.info) return false
             return this.info.roles.includes('super_admin')||this.info.permissions.includes(perm)
         },
-        //清 state + 清本地存储
-        logout() {
+        //退出：先通知后端把当前 token 拉黑（旧 token 立刻失效），失败也照样清本地
+        async logout() {
+            try { await logoutApi() } catch (e) { /* token 已过期/已失效时也无需卡住退出 */ }
+            this.token = ''
+            this.info = null
             localStorage.removeItem('mall_token')
             localStorage.removeItem('mall_user')
             // 三端隔离：退出必须清身份标记，否则业主退出后登后台会被路由守卫仍当业主

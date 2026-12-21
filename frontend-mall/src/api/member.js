@@ -15,3 +15,8 @@ export function memberRegister(username, password, tenantId, nickname) {
   return call(CODES.MEMBER_REGISTER,
     { username, password, tenantId, nickname }, 'post')
 }
+
+// 业主登出：后端把当前 token 的 jti 写进 Redis 黑名单，旧 token 立刻失效
+export function memberLogout() {
+  return call(CODES.MEMBER_LOGOUT, {}, 'post')
+}

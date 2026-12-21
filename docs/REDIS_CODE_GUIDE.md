@@ -372,15 +372,19 @@ curl -s localhost:8091/job/health | python -c \
 
 更完整的推演见 `docs/第12期-MQ与定时任务独立进程.md`。
 
-## 7. 现状 vs 文档（已订正表述，实现仍为待办）
+## 7. 现状 vs 文档（2026-12-21 已全部对齐：不再有待办项）
 
 曾发现 `docs/deploy/STARTUP.md` 把 Redis 写成「登录锁定 / 限流 / JWT 黑名单 / 秒杀守卫」，
-但代码里只有限流和秒杀两类。现已把该文档改成**现状 + 待办分开写**（拓扑图、端口表、排障表、
-新增「Redis 现状 vs 待办」小节），不再把路线图当现状：
+但当时代码里只有限流和秒杀两类。现在这些**都已真正实现**，文档与代码一致：
 
-- **现状**：限流（`RateLimitService` + `ratelimit.lua`）、秒杀 Lua 预减与去重集合、抢购消息 Stream、对账/补偿读 `seckill:*`
-- **待办**：登录失败锁定、JWT `jti` 黑名单——仓库里没有任何 Redis 实现（`RateLimitService` 注释里的「登录也要限流」只是规划）
-- `mall-system-server` 的 pom 与 yml 都配了 Redis，但源码里没有使用点；`LoginCmd` 只走数据库校验
+- 限流（`RateLimitService` + `ratelimit.lua`）
+- 秒杀 Lua 预减与去重集合、抢购消息 Stream、对账/补偿读 `seckill:*`
+- 登录失败锁定（`LoginGuardService`，`login:fail:*` / `login:lock:*`，见 `docs/登录防爆破改造.md`）
+- token 撤销（两个进程各一份 `TokenGuardService`）：
+  `jwt:blacklist:{jti}`（登出，TTL=剩余有效期）与
+  `jwt:revokeBefore:{userType}:{userId}`（禁用/删除/重置密码，毫秒时间点，TTL=24h+60s），
+  见 `docs/token撤销与登出失效改造.md`
+- `mall-system-server` 也真正用上了 Redis（登录锁定 + token 撤销），不再是「配了没用」
 
 **另一处同类错位**（本次未改，属于安全文档体系）：`docs/M2_CHECKLIST.md` 第 ② 项标「已验收」，
 指向 `security/SecurityStore.java`、`cmd/system/LogoutCmd.java`、`RequestSignFilter.java`、`RateLimiter.java`——

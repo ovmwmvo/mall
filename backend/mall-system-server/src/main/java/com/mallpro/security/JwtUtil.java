@@ -42,8 +42,11 @@ public class JwtUtil {
         claims.put("username", username);
         claims.put("permissions", permissions);
         claims.put("roles", roles);
+        claims.put("iatMs", System.currentTimeMillis());   // 毫秒签发时间：用户级撤销按毫秒比较，避免同秒误伤新 token
         return Jwts.builder()//返回 String token：
-                .claims(claims).subject(username).issuedAt(new Date())
+                // jti：每个 token 唯一编号，登出时按它写入 Redis 黑名单
+                .claims(claims).id(java.util.UUID.randomUUID().toString())
+                .subject(username).issuedAt(new Date())
                 .expiration(new Date(System.currentTimeMillis()+expirationMs))
                 .signWith(key(),SignatureAlgorithm.HS256).compact();
     }
@@ -56,8 +59,11 @@ public class JwtUtil {
         claims.put("userType", userType);
         claims.put("permissions", java.util.List.of());   // C 端无任何后台权限
         claims.put("roles", java.util.List.of("member"));
+        claims.put("iatMs", System.currentTimeMillis());
         return Jwts.builder()
-                .claims(claims).subject(username).issuedAt(new Date())
+                // jti：每个 token 唯一编号，登出时按它写入 Redis 黑名单
+                .claims(claims).id(java.util.UUID.randomUUID().toString())
+                .subject(username).issuedAt(new Date())
                 .expiration(new Date(System.currentTimeMillis()+expirationMs))
                 .signWith(key(),SignatureAlgorithm.HS256).compact();
     }

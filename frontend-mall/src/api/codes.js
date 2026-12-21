@@ -6,13 +6,15 @@
 //
 // 用 Object.freeze 冻结，防止意外改写（Java 类比：static final）。
 export const CODES = Object.freeze({
-  // ===== auth（2 个，点号）=====
+  // ===== auth（3 个，点号）=====
   AUTH_LOGIN: 'auth.login',
   AUTH_WHOAMI: 'auth.whoami',
+  AUTH_LOGOUT: 'auth.logout',
 
-  // ===== member（C 端业主，2 个，点号）=====
+  // ===== member（C 端业主，3 个，点号）=====
   MEMBER_LOGIN: 'member.login',
   MEMBER_REGISTER: 'member.register',
+  MEMBER_LOGOUT: 'member.logout',
 
   // ===== system（9 个）=====
   USER_LIST: 'system:user:list',

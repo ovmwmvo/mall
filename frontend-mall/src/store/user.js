@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia'
-import { memberLogin } from '../api/member'
+import { memberLogin, memberLogout } from '../api/member'
 
 // 业主端用户状态：只管"我是谁"。
 // 与管理后台的区别：不调 whoami（那是 system 域命令，member token 会被 403 拒绝），
@@ -37,7 +37,9 @@ export const useUserStore = defineStore('user', {
             }
         },
         hasPermission() { return true },  // 业主端没有后台权限码，页面本身不挂 permission meta
-        logout() {
+        // 退出：先通知后端会员登出（拉黑 token），失败也照样清本地
+        async logout() {
+            try { await memberLogout() } catch (e) { /* token 已过期/已失效时不阻塞退出 */ }
             this.token = ''
             this.info = null
             localStorage.removeItem('mall_token')

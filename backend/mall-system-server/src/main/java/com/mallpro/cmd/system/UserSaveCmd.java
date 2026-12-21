@@ -28,10 +28,13 @@ import java.util.Map;
 public class UserSaveCmd extends BaseCmd {
     private SysUserMapper userMapper;
     private SysTenantMapper tenantMapper;   // 共享表 sys_tenant 在业务库，走 shared 数据源
+    private com.mallpro.service.TokenGuardService tokenGuard;
     private BCryptPasswordEncoder encoder =  new BCryptPasswordEncoder();
-    public UserSaveCmd(SysUserMapper userMapper, SysTenantMapper tenantMapper){
+    public UserSaveCmd(SysUserMapper userMapper, SysTenantMapper tenantMapper,
+                       com.mallpro.service.TokenGuardService tokenGuard){
         this.userMapper = userMapper;
         this.tenantMapper = tenantMapper;
+        this.tokenGuard = tokenGuard;
     }
     @Override
     public void validate(Map<String, String> params) {
@@ -68,6 +71,11 @@ public class UserSaveCmd extends BaseCmd {
         }else{                                      // 编辑
             user.setId(Long.valueOf(id));
             userMapper.updateById(user);// password 为 null → 不更新该列
+            // 【token 撤销】禁用（status != 1）→ 撤销该用户此前签发的全部 token：
+            // 后台域靠过滤器每请求查库兜底，业务域（mall-server）靠这个 Redis 时间点拦截。
+            if (user.getStatus() != null && user.getStatus() != 1) {
+                tokenGuard.revokeAll("admin", user.getId());
+            }
         }
         return user;
     }

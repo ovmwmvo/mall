@@ -70,8 +70,8 @@ const route = useRoute();
 const router = useRouter();
 const userStore = useUserStore();
 onMounted(()=> {if(!userStore.info) userStore.restore()})//挂载时恢复登录态
-function logout() {
-  userStore.logout();
+async function logout() {
+  await userStore.logout();   // 先调后端 auth.logout 拉黑 token，再清本地
   router.push('/login')
 }
 </script>
