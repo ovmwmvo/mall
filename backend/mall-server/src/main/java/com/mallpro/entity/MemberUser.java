@@ -1,6 +1,7 @@
 package com.mallpro.entity;
 
 import com.baomidou.mybatisplus.annotation.TableName;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import lombok.Data;
 
 import java.util.Date;
@@ -15,6 +16,8 @@ public class MemberUser {
     private Long id;
     private Long tenantId;
     private String username;
+    /** BCrypt 哈希绝不随实体序列化返回（同 SysUser）；@JsonIgnore 只影响 JSON 输出，不影响 MyBatis 读写 */
+    @JsonIgnore
     private String password;
     private String nickname;
     private String phone;

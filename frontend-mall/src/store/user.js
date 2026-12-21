@@ -38,15 +38,19 @@ export const useUserStore = defineStore('user', {
             }
         },
         hasPermission() { return true },  // 业主端没有后台权限码，页面本身不挂 permission meta
-        // 退出：先通知后端会员登出（拉黑 token），失败也照样清本地
-        async logout() {
-            try { await memberLogout() } catch (e) { /* token 已过期/已失效时不阻塞退出 */ }
+        // 只清本地登录态（不改后端）：改密成功后会话已被后端撤销，不需要再调登出
+        clearLocal() {
             this.token = ''
             this.info = null
             localStorage.removeItem('mall_token')
             localStorage.removeItem('mall_refresh_token')
             localStorage.removeItem('mall_user')
             localStorage.removeItem('mall_user_type')
+        },
+        // 退出：先通知后端会员登出（拉黑 token），失败也照样清本地
+        async logout() {
+            try { await memberLogout() } catch (e) { /* token 已过期/已失效时不阻塞退出 */ }
+            this.clearLocal()
         }
     }
 })

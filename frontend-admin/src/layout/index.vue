@@ -50,6 +50,7 @@
         <div class="user-info">
           <el-tag size="small" type="info">租户{{userStore.info?.tenantId ?? '-'}}</el-tag>
           <span>{{userStore.info?.nickname || '用户'}}</span>
+          <el-button size="small" @click="openPwdDialog">修改密码</el-button>
           <el-button size="small" @click="logout">退出</el-button>
         </div>
       </el-header>
@@ -58,13 +59,34 @@
         <router-view />
       </el-main>
     </el-container>
+
+    <!-- 自助改密弹窗：成功后后端撤销全部会话，这里清本地并回登录页 -->
+    <el-dialog v-model="pwdVisible" title="修改密码" width="420px">
+      <el-form label-width="92px">
+        <el-form-item label="原密码">
+          <el-input v-model="pwdForm.oldPassword" type="password" show-password placeholder="请输入当前密码" />
+        </el-form-item>
+        <el-form-item label="新密码">
+          <el-input v-model="pwdForm.newPassword" type="password" show-password placeholder="6~50 位" />
+        </el-form-item>
+        <el-form-item label="确认新密码">
+          <el-input v-model="pwdForm.confirmPassword" type="password" show-password placeholder="再输一次新密码" />
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="pwdVisible = false">取消</el-button>
+        <el-button type="primary" :loading="pwdLoading" @click="submitPwd">确定</el-button>
+      </template>
+    </el-dialog>
   </el-container>
 </template>
 
 <script setup>
 import {useRoute,useRouter}from 'vue-router'
 import {useUserStore} from "../store/user.js";
-import {onMounted}from 'vue'
+import {onMounted,reactive,ref}from 'vue'
+import {ElMessage} from 'element-plus'
+import {changePassword} from '../api/auth'
 import {DataBoard} from "@element-plus/icons-vue";
 const route = useRoute();
 const router = useRouter();
@@ -73,6 +95,39 @@ onMounted(()=> {if(!userStore.info) userStore.restore()})//挂载时恢复登录
 async function logout() {
   await userStore.logout();   // 先调后端 auth.logout 拉黑 token，再清本地
   router.push('/login')
+}
+
+// 自助改密
+const pwdVisible = ref(false)
+const pwdLoading = ref(false)
+const pwdForm = reactive({ oldPassword: '', newPassword: '', confirmPassword: '' })
+function openPwdDialog() {
+  Object.assign(pwdForm, { oldPassword: '', newPassword: '', confirmPassword: '' })
+  pwdVisible.value = true
+}
+async function submitPwd() {
+  if (!pwdForm.oldPassword) { ElMessage.warning('请输入原密码'); return }
+  if (pwdForm.newPassword.length < 6 || pwdForm.newPassword.length > 50) {
+    ElMessage.warning('新密码长度需 6~50'); return
+  }
+  if (pwdForm.newPassword !== pwdForm.confirmPassword) {
+    ElMessage.warning('两次输入的新密码不一致'); return
+  }
+  if (pwdForm.newPassword === pwdForm.oldPassword) {
+    ElMessage.warning('新密码不能与原密码相同'); return
+  }
+  pwdLoading.value = true
+  try {
+    await changePassword(pwdForm.oldPassword, pwdForm.newPassword)
+    pwdVisible.value = false
+    ElMessage.success('密码修改成功，请重新登录')
+    userStore.clearLocal()      // 后端已 revokeAll，本地直接清掉，不再调登出
+    router.push('/login')
+  } catch (e) {
+    // 拦截器已弹出后端错误文案（原密码不正确等），保持弹窗打开让用户修改
+  } finally {
+    pwdLoading.value = false
+  }
 }
 </script>
 

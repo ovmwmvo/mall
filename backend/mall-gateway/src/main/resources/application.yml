@@ -48,7 +48,7 @@ spring:
         - id: system-domain
           uri: lb://mall-system-server
           predicates:
-            - Path=/app/system:*,/app/tenant:*,/app/audit:*,/app/auth.login,/app/auth.captcha,/app/auth.whoami,/app/auth.logout,/app/auth.refresh,/app/system.context.echo
+            - Path=/app/system:*,/app/tenant:*,/app/audit:*,/app/auth.login,/app/auth.captcha,/app/auth.whoami,/app/auth.logout,/app/auth.refresh,/app/auth.changePassword,/app/system.context.echo
         # ---- 路由 2：其余全部 → 主服务 ----
         # lb:// 后面的服务名必须和对方 spring.application.name 完全一致：
         # mall-server 注册的名字是 mall-pro-learn（不是 mall-server！）

@@ -13,11 +13,14 @@
 >    `auth.refresh` / `member.refresh`（access 30 分钟 + refresh 7 天，`jwt:refresh:*`）。
 >    见 `docs/token撤销与登出失效改造.md`、`docs/双token与refresh轮换改造.md`。
 >    另新增登录防护：`auth.captcha` / `member.captcha`（图形验证码）、refresh 复用检测、IP 维度登录限流，
->    见 `docs/refresh复用检测与登录防护改造.md`（服务码共 33 个）。以 `ServiceCodes.java` 为准。
+>    见 `docs/refresh复用检测与登录防护改造.md`（常量总数以 `ServiceCodes.java` 为准）。
 > 2. §2.2 系统域下面那条「✅ 默认口令强制修改：`DefaultPasswordGuard` + JWT claim +
 >    入口闸门 + `auth.changePassword`」及紧随的「M3 默认口令闭环」引用块，是**本体
 >    `mall-pro` 的实现，`mall-pro-learn` 未移植**（`grep -rl 'DefaultPasswordGuard|mustChangePassword|changePassword' backend` 零命中）。
 >    别把它当成 learn 已有防护；要做请单列任务。
+>    （2026-12-21 补：**自助改密**通道已实现 `auth.changePassword` / `member.changePassword`——验原密码、
+>    6~50 位、改后 `revokeAll` 撤销全部 access+refresh，两前端顶栏「修改密码」入口；
+>    但 `DefaultPasswordGuard` / `mustChangePassword` **强制首登改密**仍未移植，见 `docs/自助改密与验证码频控改造.md`。）
 
 ---
 

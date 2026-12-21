@@ -21,3 +21,8 @@ export function logout(){
   const rt = localStorage.getItem('mall_refresh_token') || ''
   return call(CODES.AUTH_LOGOUT, { refreshToken: rt }, 'post')
 }
+
+// 自助改密：验原密码 → 改密 → 后端撤销全部会话（含 refresh），成功后必须重新登录
+export function changePassword(oldPassword, newPassword){
+  return call(CODES.AUTH_CHANGE_PASSWORD, { oldPassword, newPassword }, 'post')
+}

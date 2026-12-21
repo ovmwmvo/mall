@@ -45,6 +45,7 @@ public class AppController {
      */
     private static final java.util.Set<String> MEMBER_ALLOWED = java.util.Set.of(
             "member.login", "member.register", "member.logout", "member.refresh", "member.captcha",
+            "member.changePassword",
             "auth.whoami",
             "goods:list", "goods:detail",
             "cart:add", "cart:list", "cart:update", "cart:remove",

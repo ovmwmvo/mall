@@ -44,9 +44,8 @@ export const useUserStore = defineStore('user', {
             if(!this.info) return false
             return this.info.roles.includes('super_admin')||this.info.permissions.includes(perm)
         },
-        //退出：先通知后端把当前 token 拉黑（旧 token 立刻失效），失败也照样清本地
-        async logout() {
-            try { await logoutApi() } catch (e) { /* token 已过期/已失效时也无需卡住退出 */ }
+        // 只清本地登录态（不改后端）：改密成功后会话已被后端撤销，不需要再调登出
+        clearLocal() {
             this.token = ''
             this.info = null
             localStorage.removeItem('mall_token')
@@ -54,6 +53,11 @@ export const useUserStore = defineStore('user', {
             localStorage.removeItem('mall_user')
             // 三端隔离：退出必须清身份标记，否则业主退出后登后台会被路由守卫仍当业主
             localStorage.removeItem('mall_user_type')
+        },
+        //退出：先通知后端把当前 token 拉黑（旧 token 立刻失效），失败也照样清本地
+        async logout() {
+            try { await logoutApi() } catch (e) { /* token 已过期/已失效时也无需卡住退出 */ }
+            this.clearLocal()
         }
 
     }

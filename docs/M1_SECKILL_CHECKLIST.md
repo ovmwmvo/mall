@@ -183,8 +183,8 @@ ENDED）；详情 `seckillPrice=599` / `originalPrice=1000` / `canBuy=true`；�
 
 8090 / 8092 实例已停；测试订单、明细、购物车、压测账号、id>3 的活动全部删除；
 库存恢复 `1:5, 2:3, 3:20, 4:10`；Redis 压测 key 清掉 70 个
-（`mall:seckill:*` / nonce / rate / event / login:*，`mall:refresh:*` 按惯例保留，
-不影响已有会话）；两个临时验收脚本已删除；**8088 旧实例未动**。
+（`mall:seckill:*` / nonce / rate / event / login:*，`mall:refresh:*` 按惯例保留——注：2026-12-21 订正，双 token 后 refresh / 黑名单键前缀已统一为 `jwt:refresh*` / `jwt:blacklist:*`，
+本条为当时历史键名；不影响已有会话）；两个临时验收脚本已删除；**8088 旧实例未动**。
 按惯例未回写 `SECURITY_HARDENING.md` 的状态。
 
 ### 跨 JVM 压测（2026-12-03 补充，已实跑）

@@ -39,8 +39,11 @@ mysql -umall_app -p mall_pro -e "SELECT * FROM sys_audit_log ORDER BY id DESC LI
 2. 更新 `MALL_JWT_SECRET` 并**滚动重启**所有实例 —— 旧 token 全部失效，这是预期代价。
 3. 清空 Redis 会话相关 key：
    ```bash
-   redis-cli --scan --pattern 'mall:refresh:*' | xargs -r redis-cli DEL
-   redis-cli --scan --pattern 'mall:blacklist:*' | xargs -r redis-cli DEL
+   # 先加载 .env.local 提供 $REDIS_PASSWORD；前缀已统一为 jwt:*（2026-12-21 订正旧键名 mall:refresh:* / mall:blacklist:*）
+   set -a && . ./.env.local && set +a
+   for p in 'jwt:refresh:*' 'jwt:refreshUser:*' 'jwt:refreshUsed:*' 'jwt:refreshFamily:*' 'jwt:blacklist:*' 'jwt:revokeBefore:*'; do
+     redis-cli -a "$REDIS_PASSWORD" --scan --pattern "$p" | xargs -r redis-cli -a "$REDIS_PASSWORD" DEL
+   done
    ```
 4. 强制所有用户重新登录；检查 `sys_audit_log` 里的异常 `user_id` / `ip`。
 5. 追查泄露源（源码仓库、.env、CI 日志、前端 bundle）。

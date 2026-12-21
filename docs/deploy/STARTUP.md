@@ -54,7 +54,10 @@ Redis(6379)  限流 / 秒杀守卫 / 抢购消息 Stream / 登录锁定 / token 
     再次出现即判复用 → 撤销整族 + revokeAll 全部会话（见 `docs/refresh复用检测与登录防护改造.md`）；
 - 登录防护补强（2026-12-21）：图形验证码 `captcha:{captchaId}`（TTL 120s，一次性 GETDEL）；
   IP 维度限流 `login:ipRate:{ip}`（60s 窗口，默认 30 次/分钟）与 `login:fail:ip:{ip}` / `login:lock:ip:{ip}`
-  （窗口内失败默认 15 次封禁该 IP；成功不清零 IP 失败计数）。`AppController` 取 `X-Forwarded-For` 末段写 `ClientIpContext`。
+  （窗口内失败默认 15 次封禁该 IP；成功不清零 IP 失败计数）。`AppController` 取 `X-Forwarded-For` 末段写 `ClientIpContext`；
+- 验证码发图频控（2026-12-21）：`login:captchaRate:{ip}`（60s 窗口，默认 60 次/分钟，与登录速率分开计数）；
+- 自助改密（2026-12-21）：`auth.changePassword`（8090）/ `member.changePassword`（8089），
+  成功即 `revokeAll` 撤销全部 access+refresh；见 `docs/自助改密与验证码频控改造.md`。
 
 配合过滤器的「每请求状态复核」（member 查本地 `member_user`，admin 在 8090 查
 `sys_user`、在 8089 经内部命令 `system.internal.userState` 回源，回源不可达 fail-open），

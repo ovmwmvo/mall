@@ -392,7 +392,9 @@ curl -s localhost:8091/job/health | python -c \
 - 图形验证码：`captcha:{captchaId}` = 4 位明文（TTL=120s，一次性 `GETDEL`），`auth.captcha` / `member.captcha` 签发；
 - IP 维度登录限流：`login:ipRate:{ip}`（60s 固定窗口，默认 30 次/分钟）、
   `login:fail:ip:{ip}` / `login:lock:ip:{ip}`（窗口内失败默认 15 次封禁该 IP）；
-  见 `docs/refresh复用检测与登录防护改造.md`
+  见 `docs/refresh复用检测与登录防护改造.md`；
+- 验证码发图频控：`login:captchaRate:{ip}`（60s 固定窗口，默认 60 次/分钟，与登录速率分开计数），
+  见 `docs/自助改密与验证码频控改造.md`
 - `mall-system-server` 也真正用上了 Redis（登录锁定 + token 撤销），不再是「配了没用」
 
 **另一处同类错位**（本次未改，属于安全文档体系）：`docs/M2_CHECKLIST.md` 第 ② 项标「已验收」，

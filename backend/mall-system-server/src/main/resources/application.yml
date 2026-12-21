@@ -81,6 +81,8 @@ mall:
     # IP 维度：每分钟最多登录请求数（成功失败都计）；窗口内累计失败达到 ip-max-failures 封禁该 IP
     ip-limit-per-minute: 30
     ip-max-failures: 15
+    # 验证码发图 IP 频控：每分钟最多获取验证码次数（auth.captcha / member.captcha 计数）
+    captcha-limit-per-minute: 60
   # 图形验证码：ttl 秒内有效且一次性（GETDEL）；账号失败达到 required-after-failures 次后登录必须带
   captcha:
     ttl-seconds: 120

@@ -30,6 +30,9 @@ import java.time.Duration;
  *      **成功不清零**：否则攻击者拿一个自己的正常账号登录一次就洗白了 IP 计数。
  *   ③ IP 速率维度：login:ipRate:{ip} 固定 1 分钟窗口计数（每次登录请求都计，含成功）
  *      → 超过 ip-limit-per-minute 次/分钟直接 429，挡高频请求把 BCrypt 打满（每次比对很贵）。
+ *   ④ 验证码发图维度：login:captchaRate:{ip} 固定 1 分钟窗口计数（每次获取验证码都计）
+ *      → 超过 captcha-limit-per-minute 次/分钟 429。验证码接口匿名可调且每次写一个 Redis 键，
+ *      不限频可被拿来刷 Redis 内存 / 换验证码穷举；阈值比登录宽松（前端失败换图 + 重新进登录页都会取）。
  *
  * 为什么不用 Lua：INCR + EXPIRE 两步在这个场景足够——即使极端并发下
  * EXPIRE 没设上导致计数不过期，clear() 和锁定 key 的 TTL 仍兜底，
@@ -41,6 +44,7 @@ public class LoginGuardService {
     private static final String FAIL_KEY = "login:fail:";
     private static final String LOCK_KEY = "login:lock:";
     private static final String IP_RATE_KEY = "login:ipRate:";
+    private static final String CAPTCHA_RATE_KEY = "login:captchaRate:";
 
     private final StringRedisTemplate redis;
 
@@ -63,6 +67,10 @@ public class LoginGuardService {
     /** IP 维度：窗口内累计失败上限，达到后封禁该 IP（与账号维度共用 lock-minutes）。 */
     @Value("${mall.login.ip-max-failures:15}")
     private int ipMaxFailures = 15;
+
+    /** IP 维度：每分钟最多获取验证码次数（auth.captcha / member.captcha），默认 60。 */
+    @Value("${mall.login.captcha-limit-per-minute:60}")
+    private int captchaLimitPerMinute = 60;
 
     public LoginGuardService(StringRedisTemplate redis) {
         this.redis = redis;
@@ -128,6 +136,21 @@ public class LoginGuardService {
     public void clear(String dimension, String account) {
         redis.delete(key(FAIL_KEY, dimension, account));
         redis.delete(key(LOCK_KEY, dimension, account));
+    }
+
+    /**
+     * 【验证码发图维度】固定 1 分钟窗口：每次获取验证码 INCR +1，超过上限返回 false。
+     * 与 tryAcquireIp 分开计数（验证码获取不该消耗登录尝试的额度）。
+     * ip 为 null/空（单元测试直接调 Cmd）时放行。
+     */
+    public boolean tryAcquireCaptcha(String ip) {
+        if (ip == null || ip.isBlank()) return true;
+        String rateKey = CAPTCHA_RATE_KEY + ip;
+        Long count = redis.opsForValue().increment(rateKey);
+        if (count != null && count == 1L) {
+            redis.expire(rateKey, Duration.ofMinutes(1));
+        }
+        return count == null || count <= captchaLimitPerMinute;
     }
 
     /** 供测试/展示：当前失败次数。 */
