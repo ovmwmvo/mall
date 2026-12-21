@@ -17,6 +17,7 @@ export const useUserStore = defineStore('user', {
             this.info = {userId:data.userId,tenantId:data.tenantId,nickname:data.nickname,
             permissions:data.permissions ||[],roles:data.roles||[]}
             localStorage.setItem('mall_token',data.token)
+            localStorage.setItem('mall_refresh_token',data.refreshToken || '')   // 双 token：续期用
             localStorage.setItem('mall_user',JSON.stringify(this.info))
             return data
         },
@@ -49,6 +50,7 @@ export const useUserStore = defineStore('user', {
             this.token = ''
             this.info = null
             localStorage.removeItem('mall_token')
+            localStorage.removeItem('mall_refresh_token')
             localStorage.removeItem('mall_user')
             // 三端隔离：退出必须清身份标记，否则业主退出后登后台会被路由守卫仍当业主
             localStorage.removeItem('mall_user_type')

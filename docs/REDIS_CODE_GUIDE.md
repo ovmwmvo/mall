@@ -382,8 +382,11 @@ curl -s localhost:8091/job/health | python -c \
 - 登录失败锁定（`LoginGuardService`，`login:fail:*` / `login:lock:*`，见 `docs/登录防爆破改造.md`）
 - token 撤销（两个进程各一份 `TokenGuardService`）：
   `jwt:blacklist:{jti}`（登出，TTL=剩余有效期）与
-  `jwt:revokeBefore:{userType}:{userId}`（禁用/删除/重置密码，毫秒时间点，TTL=24h+60s），
-  见 `docs/token撤销与登出失效改造.md`
+  `jwt:revokeBefore:{userType}:{userId}`（禁用/删除/重置密码/权限变更，毫秒时间点，TTL=30min+60s），
+  见 `docs/token撤销与登出失效改造.md`；
+- 双 token 续期：`jwt:refresh:{jti}`（一次性 `GETDEL` 轮换，TTL=7 天）与
+  `jwt:refreshUser:{userType}:{userId}`（SET，`revokeAll` 一键清空），
+  见 `docs/双token与refresh轮换改造.md`
 - `mall-system-server` 也真正用上了 Redis（登录锁定 + token 撤销），不再是「配了没用」
 
 **另一处同类错位**（本次未改，属于安全文档体系）：`docs/M2_CHECKLIST.md` 第 ② 项标「已验收」，

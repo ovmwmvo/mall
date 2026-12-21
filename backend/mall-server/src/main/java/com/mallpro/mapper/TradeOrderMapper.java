@@ -59,6 +59,23 @@ public interface TradeOrderMapper extends BaseMapper<TradeOrder> {
     int insertWithTimeout(TradeOrder order);
 
     /**
+     * 【越权判定用 · 查「自己的」订单】
+     * transition() 返回 0 时，无法区分「不是你的/不存在」还是「状态不对」。
+     * 这里补一次归属查询，让命令层能给出语义准确的错误码：
+     *   查不到（含不是你的）→ 404「订单不存在或不是你的」（与其他接口一致，不泄露存在性）；
+     *   查得到但状态不对 → 409「状态不允许当前操作」。
+     * 只取判定要用的列，不做业务返回。
+     */
+    @Select("SELECT id, tenant_id, user_id, user_type, state FROM trade_order " +
+            "WHERE id = #{id} AND user_id = #{userId} AND user_type = #{userType} AND deleted = 0")
+    TradeOrder selectOwned(@Param("id") Long id, @Param("userId") Long userId, @Param("userType") String userType);
+
+    /** 【越权判定用 · 查本商户的订单】发货按 tenant 归属，返回 0 时区分 404 / 409。 */
+    @Select("SELECT id, tenant_id, user_id, state FROM trade_order " +
+            "WHERE id = #{id} AND tenant_id = #{tenantId} AND deleted = 0")
+    TradeOrder selectByTenant(@Param("id") Long id, @Param("tenantId") Long tenantId);
+
+    /**
      * 【C 端三端隔离 · 商家发货】
      * 发货是商家操作买家订单，不能按 user_id 限制（那样买家才能发自己的单）。
      * 改为按 tenant_id 限制——商家只能发本租户的订单，跨租户越权被挡。

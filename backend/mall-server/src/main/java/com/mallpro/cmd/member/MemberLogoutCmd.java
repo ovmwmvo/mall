@@ -4,9 +4,11 @@ import com.mallpro.cmd.BaseCmd;
 import com.mallpro.cmd.MiniCmd;
 import com.mallpro.common.BizException;
 import com.mallpro.common.ServiceCodes;
+import com.mallpro.security.JwtUtil;
 import com.mallpro.security.LoginUser;
 import com.mallpro.security.UserContext;
 import com.mallpro.service.TokenGuardService;
+import io.jsonwebtoken.Claims;
 import org.springframework.stereotype.Component;
 
 import java.util.HashMap;
@@ -23,9 +25,11 @@ import java.util.Map;
 public class MemberLogoutCmd extends BaseCmd {
 
     private final TokenGuardService tokenGuard;
+    private final JwtUtil jwtUtil;
 
-    public MemberLogoutCmd(TokenGuardService tokenGuard) {
+    public MemberLogoutCmd(TokenGuardService tokenGuard, JwtUtil jwtUtil) {
         this.tokenGuard = tokenGuard;
+        this.jwtUtil = jwtUtil;
     }
 
     @Override
@@ -45,6 +49,25 @@ public class MemberLogoutCmd extends BaseCmd {
         Long exp = user.getExpiresAt();
         long ttlSeconds = exp == null ? 0 : exp - now;
         tokenGuard.blacklist(user.getJti(), ttlSeconds);
+
+        // 【双 token】登出连带撤销 refresh：带了 refreshToken 精确撤一张，没带兜底撤该业主全部 refresh
+        boolean refreshRevoked = false;
+        String rt = params == null ? null : params.get("refreshToken");
+        if (rt != null && !rt.isBlank()) {
+            try {
+                Claims c = jwtUtil.parse(rt);
+                if ("refresh".equals(c.get("typ")) && c.get("userId") instanceof Number
+                        && user.getUserId().equals(((Number) c.get("userId")).longValue())) {
+                    tokenGuard.revokeRefresh(c.getId(), "member", user.getUserId());
+                    refreshRevoked = true;
+                }
+            } catch (Exception ignore) {
+                // 过期/伪造的 refresh 忽略
+            }
+        }
+        if (!refreshRevoked) {
+            tokenGuard.revokeAllRefresh("member", user.getUserId());
+        }
 
         Map<String, Object> result = new HashMap<>();
         result.put("logout", true);

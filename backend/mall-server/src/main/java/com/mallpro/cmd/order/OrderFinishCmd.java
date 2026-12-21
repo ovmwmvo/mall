@@ -27,8 +27,14 @@ public class OrderFinishCmd extends BaseCmd {
     }
     public Object doCmd(Map<String,String>params){
         Long id = Long.valueOf(params.get("id"));
-        int affected = orderMapper.transition(id,"3000","4000",UserContext.getUserId(),userType());
-        if (affected == 0) throw new BizException("订单状态不是已发货，或不是你的订单");
+        Long userId = UserContext.getUserId();
+        int affected = orderMapper.transition(id,"3000","4000",userId,userType());
+        if (affected == 0) {
+            if (orderMapper.selectOwned(id, userId, userType()) == null) {
+                throw new BizException(404, "订单不存在或不是你的");
+            }
+            throw new BizException(409, "订单状态不是已发货，无法完成");
+        }
         return "订单已完成";
     }
 }

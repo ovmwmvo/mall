@@ -69,6 +69,12 @@ public class JwtAuthFilter extends OncePerRequestFilter {//OncePerRequestFilter�
         if (!internalCall && header != null && header.startsWith("Bearer ")) {
             try{
                 Claims claims = jwtUtil.parse(header.substring(7));// 7 = "Bearer ".length()
+                // 【双 token】refresh 令牌只能放在 auth.refresh / member.refresh 的参数里，
+                // 绝不能当 access 用：否则 7 天有效的 refresh 等于把短效 access 直接废掉。
+                if ("refresh".equals(claims.get("typ"))) {
+                    tokenRejected = true;
+                    throw new IllegalStateException("refresh token used as access token");
+                }
                 Long userId = ((Number)claims.get("userId")).longValue();
                 Long tenantId = ((Number)claims.get("tenantId")).longValue();
                 String username = claims.getSubject();

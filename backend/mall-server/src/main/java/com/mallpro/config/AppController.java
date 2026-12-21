@@ -44,7 +44,7 @@ public class AppController {
      * 否则业主 token 也能调 tenant:create / system:user:save。
      */
     private static final java.util.Set<String> MEMBER_ALLOWED = java.util.Set.of(
-            "member.login", "member.register", "member.logout",
+            "member.login", "member.register", "member.logout", "member.refresh",
             "auth.whoami",
             "goods:list", "goods:detail",
             "cart:add", "cart:list", "cart:update", "cart:remove",

@@ -16,7 +16,13 @@ export function memberRegister(username, password, tenantId, nickname) {
     { username, password, tenantId, nickname }, 'post')
 }
 
-// 业主登出：后端把当前 token 的 jti 写进 Redis 黑名单，旧 token 立刻失效
+// 业主刷新令牌（一般由 request.js 拦截器自动调用，页面代码无需直接用）
+export function memberRefresh(refreshToken) {
+  return call(CODES.MEMBER_REFRESH, { refreshToken }, 'post')
+}
+
+// 业主登出：后端拉黑当前 access 的 jti，并撤销 refresh（旧的不再能续期）
 export function memberLogout() {
-  return call(CODES.MEMBER_LOGOUT, {}, 'post')
+  const rt = localStorage.getItem('mall_refresh_token') || ''
+  return call(CODES.MEMBER_LOGOUT, { refreshToken: rt }, 'post')
 }

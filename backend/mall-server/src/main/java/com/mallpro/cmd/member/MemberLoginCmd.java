@@ -9,6 +9,7 @@ import com.mallpro.mapper.MemberUserMapper;
 import com.mallpro.security.JwtUtil;
 import com.mallpro.service.LoginGuardService;
 import com.mallpro.service.TenantAccessGuard;
+import com.mallpro.service.TokenGuardService;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Component;
 
@@ -32,14 +33,16 @@ public class MemberLoginCmd extends BaseCmd {
     private final JwtUtil jwtUtil;
     private final TenantAccessGuard tenantGuard;
     private final LoginGuardService loginGuard;
+    private final TokenGuardService tokenGuard;
     private final BCryptPasswordEncoder encoder = new BCryptPasswordEncoder();
 
     public MemberLoginCmd(MemberUserMapper mapper, JwtUtil jwtUtil, TenantAccessGuard tenantGuard,
-                          LoginGuardService loginGuard) {
+                          LoginGuardService loginGuard, TokenGuardService tokenGuard) {
         this.mapper = mapper;
         this.jwtUtil = jwtUtil;
         this.tenantGuard = tenantGuard;
         this.loginGuard = loginGuard;
+        this.tokenGuard = tokenGuard;
     }
 
     @Override
@@ -82,8 +85,15 @@ public class MemberLoginCmd extends BaseCmd {
 
         String token = jwtUtil.generateMember(user.getId(), user.getTenantId(),
                 user.getUsername(), USER_TYPE);
+        // 【双 token】access 短效 + refresh 长效（Redis 登记、一次性轮换）
+        String refreshToken = jwtUtil.generateRefresh(user.getId(), user.getTenantId(),
+                user.getUsername(), USER_TYPE);
+        tokenGuard.storeRefresh(jwtUtil.parse(refreshToken).getId(), USER_TYPE,
+                user.getId(), jwtUtil.getRefreshExpirationMs() / 1000);
         Map<String, Object> result = new HashMap<>();
         result.put("token", token);
+        result.put("refreshToken", refreshToken);
+        result.put("expiresIn", jwtUtil.getExpirationMs() / 1000);
         result.put("userId", user.getId());
         result.put("tenantId", user.getTenantId());
         result.put("nickname", user.getNickname());

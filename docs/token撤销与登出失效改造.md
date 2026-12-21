@@ -12,10 +12,10 @@
 
 | 场景 | 改造前 | 改造后 |
 |---|---|---|
-| 前端点「退出」 | 只删 localStorage，旧 token 24h 内照常可用 | 调 `auth.logout` / `member.logout` 写黑名单，下一请求 401 |
+| 前端点「退出」 | 只删 localStorage，旧 token 有效期内照常可用 | 调 `auth.logout` / `member.logout` 写黑名单 + 撤 refresh，下一请求 401 |
 | 运维 SQL 把 `sys_user.status` 改 0 | 旧 token 权限照旧（登录被挡、已登录的挡不住） | 下一请求 401「账号已停用，请联系管理员」 |
 | 后台「禁用/删除/重置密码」 | 旧 token 继续用 | 写用户级撤销时间点，旧 token 永久失效（重新启用也不复活） |
-| 改角色菜单 / 改角色 roleKey / 改菜单权限码 / 删菜单 | 旧 token 里的 `permissions`/`roles` 是旧快照，24h 内仍生效 | 给受影响用户写撤销时间点，下一请求 401，重新登录拿到新权限 |
+| 改角色菜单 / 改角色 roleKey / 改菜单权限码 / 删菜单 | 旧 token 里的 `permissions`/`roles` 是旧快照，有效期内仍生效 | 给受影响用户写撤销时间点（并清 refresh），下一请求 401，重新登录/续期拿到新权限 |
 | 业主 `member_user.status` 改 0 | 旧 token 权限照旧 | 下一请求 401 |
 
 根因：`JwtAuthFilter` 只验签名/过期，**不查用户状态、不查撤销标记**；JWT 里的
@@ -36,7 +36,8 @@
         │
         ├─ ② 用户级撤销时间点  jwt:revokeBefore:{userType}:{userId}
         │     禁用/删除/重置密码时写入当前毫秒；凡 iatMs < 该时间的 token 全失效
-        │     TTL = 最长有效期(24h) + 60s，旧 token 全过期后键自动消失
+        │     TTL = access 最长有效期(30min) + 60s，旧 token 全过期后键自动消失
+        │     （revokeAll 同时清空该用户的 refresh 令牌 jwt:refreshUser:*）
         │
         ├─ ③ 每请求状态复核（不缓存，查最新状态）
         │     member token      → 本进程查 mall_pro_learn.member_user.status
@@ -233,7 +234,8 @@ docs/deploy/run-tests.ps1：mall-server OK / mall-system-server OK / mall-job-se
   受影响用户写撤销时间点（排除 super_admin），见 §2。残留场景：
   直接 SQL 改 `sys_role_menu` / `sys_user_role` 不经命令不会写撤销（靠每请求查库只管启停，
   不管权限快照）——这类变更请走命令或手动清对应用户的 `jwt:revokeBefore` 之外再让其重登。
-- **无 refresh token**：仍是单 access token 24h，未做双 token 轮换（④）。
+- **双 token 已落地（④ 已补，2026-12-21）**：access 30 分钟 + refresh 7 天一次性轮换，
+  见 `docs/双token与refresh轮换改造.md`；`revokeAll` 已连带清空 refresh，登出带 refreshToken 精确撤销。
 - **前端路由守卫已本地校验 exp + userType（② 已补）**：两端 `router.beforeEach` 解析 JWT payload，
   过期/格式坏/身份不匹配直接清本地回登录页；被撤销但未过期的 token 仍能进页面，
   下一接口 401 由 `api/request.js` 拦截器跳登录。前端校验只是体验优化，边界仍是后端。

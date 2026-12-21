@@ -22,7 +22,7 @@ Redis(6379)  限流 / 秒杀守卫 / 抢购消息 Stream / 登录锁定 / token 
 | 服务 | 端口 | 说明 |
 |---|---|---|
 | MySQL | 3306 | 两个库，分账号（`mall_server` / `mall_system`） |
-| Redis | 6379 | 限流、秒杀守卫、抢购消息 Stream、登录失败锁定、token 撤销（`jwt:blacklist:*` / `jwt:revokeBefore:*`） |
+| Redis | 6379 | 限流、秒杀守卫、抢购消息 Stream、登录失败锁定、token 撤销与续期（`jwt:blacklist:*` / `jwt:revokeBefore:*` / `jwt:refresh:*` / `jwt:refreshUser:*`） |
 | Nacos | 8848 / 9848 | 注册中心 + 配置中心（已开鉴权） |
 | mall-system-server | 8090 | system/tenant/audit/auth.login 等 |
 | mall-job-server | 8091 | **第 12 期**：MQ 消费 + 对账 + 补偿，只有 `/job/health` |
@@ -46,13 +46,16 @@ Redis(6379)  限流 / 秒杀守卫 / 抢购消息 Stream / 登录锁定 / token 
   - `jwt:blacklist:{jti}`：登出时写入，TTL = token 剩余有效期（`auth.logout` / `member.logout`）；
   - `jwt:revokeBefore:{userType}:{userId}`：禁用/删除/重置密码，以及改角色菜单 / 改 roleKey /
     改菜单权限码 / 删菜单（受影响用户，排除 super_admin）时写入毫秒时间点，
-    TTL = 24h + 60s；过滤器按 `iatMs < revokeBefore` 拦截该用户此前全部 token。
+    TTL = 30min + 60s；过滤器按 `iatMs < revokeBefore` 拦截该用户此前全部 token；
+  - `jwt:refresh:{jti}` / `jwt:refreshUser:{userType}:{userId}`：双 token 的刷新令牌登记
+    （access 30 分钟、refresh 7 天，一次性 `GETDEL` 轮换；`revokeAll` 连带清空）。
+    续期走 `auth.refresh`（8090）/ `member.refresh`（8089），前端 401 时自动续期并重放请求。
 
 配合过滤器的「每请求状态复核」（member 查本地 `member_user`，admin 在 8090 查
 `sys_user`、在 8089 经内部命令 `system.internal.userState` 回源，回源不可达 fail-open），
 登出与禁用/删除/重置密码后旧 token **立刻 401**。设计与实测见
-`docs/token撤销与登出失效改造.md`，修复前后的对比实测见
-`docs/验证-禁用用户后旧token是否可用.md`。
+`docs/token撤销与登出失效改造.md`，双 token 续期见 `docs/双token与refresh轮换改造.md`，
+修复前后的对比实测见 `docs/验证-禁用用户后旧token是否可用.md`。
 
 **注意**：`docs/M2_CHECKLIST.md` 中「已验收」的那套（`SecurityStore.java` / `LogoutCmd.java` 等）
 属于本体 `mall-pro`，不在本仓库——核对时请认准 `backend/` 下的实际文件

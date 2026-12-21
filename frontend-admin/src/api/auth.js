@@ -8,5 +8,10 @@ export function login(username,password){return call(CODES.AUTH_LOGIN,{username,
 
 export function whoami(){return call(CODES.AUTH_WHOAMI)}
 
-// 登出：后端把当前 token 的 jti 写进 Redis 黑名单，旧 token 立刻失效
-export function logout(){return call(CODES.AUTH_LOGOUT, {}, 'post')}
+export function refreshToken(refreshToken){return call(CODES.AUTH_REFRESH, { refreshToken }, 'post')}
+
+// 登出：后端把当前 access 的 jti 写进黑名单，并撤销 refresh（旧的不再能续期）
+export function logout(){
+  const rt = localStorage.getItem('mall_refresh_token') || ''
+  return call(CODES.AUTH_LOGOUT, { refreshToken: rt }, 'post')
+}

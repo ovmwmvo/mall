@@ -7,10 +7,11 @@
 > **适用边界（2026-12-10 订正）**：本文最早是本体 `mall-pro` 的盘点，但落地进度一直在 `mall-pro-learn` 上更新（第 9–12 期、三端 UI 拆分、C 端业主等都发生在 learn）。§1 保留本体参考库的历史口径，**§2 起以 learn 为准**；前端页面的现行位置见《三端UI拆分说明.md》。
 >
 > **失真订正（2026-12-21）**——两处与新代码/实际代码不符，以此为准：
-> 1. §1.1 系统域列的 `auth.refresh` 在 learn **不存在**（没有 refresh token 轮换）；
->    `auth.logout` 原先也不存在，**2026-12-21 已实现**（`jwt:blacklist:{jti}`，另加
->    `member.logout`、用户级撤销 `jwt:revokeBefore:*`、权限变更即时撤销），
->    见 `docs/token撤销与登出失效改造.md`。以 `ServiceCodes.java` 为准。
+> 1. §1.1 系统域列的 `auth.refresh` / `auth.logout` 原先在 learn **都不存在**；
+>    **2026-12-21 均已实现**：`auth.logout` / `member.logout`（`jwt:blacklist:{jti}`）、
+>    用户级撤销 `jwt:revokeBefore:*`、权限变更即时撤销、双 token 轮换
+>    `auth.refresh` / `member.refresh`（access 30 分钟 + refresh 7 天，`jwt:refresh:*`）。
+>    见 `docs/token撤销与登出失效改造.md`、`docs/双token与refresh轮换改造.md`。以 `ServiceCodes.java` 为准。
 > 2. §2.2 系统域下面那条「✅ 默认口令强制修改：`DefaultPasswordGuard` + JWT claim +
 >    入口闸门 + `auth.changePassword`」及紧随的「M3 默认口令闭环」引用块，是**本体
 >    `mall-pro` 的实现，`mall-pro-learn` 未移植**（`grep -rl 'DefaultPasswordGuard|mustChangePassword|changePassword' backend` 零命中）。

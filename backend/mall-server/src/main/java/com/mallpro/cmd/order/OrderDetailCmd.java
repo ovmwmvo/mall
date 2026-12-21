@@ -44,7 +44,9 @@ public class OrderDetailCmd extends BaseCmd {
                         .eq(TradeOrder::getId, id)
                         .eq(TradeOrder::getUserId, UserContext.getUserId())
                         .eq(TradeOrder::getUserType, userType()));
-        if (order == null) throw new BizException("订单不存在或不是你的");
+        // 找不到别人的单时统一 404（与「修改收货地址」「下单校验地址」保持一致）：
+        // 不区分「不存在」和「不是你的」，防止拿 id 枚举别人的订单。
+        if (order == null) throw new BizException(404, "订单不存在或不是你的");
         // ② 查明细（SQL 已写在 TradeOrderItemMapper.queryByOrderId）
         return itemMapper.queryByOrderId(id);
     }

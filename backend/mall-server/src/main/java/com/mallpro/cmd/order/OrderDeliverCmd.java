@@ -35,7 +35,13 @@ public class OrderDeliverCmd extends BaseCmd{
         Long tenantId = UserContext.get().getTenantId();
         if (tenantId == null) throw new BizException(401, "缺少租户上下文");
         int affected = orderMapper.deliverByTenant(id, tenantId);
-        if (affected == 0) throw new BizException("订单状态不是已支付，或不属于本商户");
+        if (affected == 0) {
+            // 查不到本商户的这张单 → 404（包含「别人的单」，不泄露存在性）
+            if (orderMapper.selectByTenant(id, tenantId) == null) {
+                throw new BizException(404, "订单不存在或不属于本商户");
+            }
+            throw new BizException(409, "订单状态不是已支付，无法发货");
+        }
         return "发货成功";
     }
 

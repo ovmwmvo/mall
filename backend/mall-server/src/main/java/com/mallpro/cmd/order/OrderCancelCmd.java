@@ -30,8 +30,15 @@ public class OrderCancelCmd extends BaseCmd{
     }
     public Object doCmd(Map<String,String>params){
         Long id = Long.valueOf(params.get("id"));
-        int affected = orderMapper.transition(id,"1000","5000",UserContext.getUserId(),userType());
-        if (affected == 0) throw new BizException("只有待支付订单能取消");
+        Long userId = UserContext.getUserId();
+        int affected = orderMapper.transition(id,"1000","5000",userId,userType());
+        if (affected == 0) {
+            if (orderMapper.selectOwned(id, userId, userType()) == null) {
+                throw new BizException(404, "订单不存在或不是你的");
+            }
+            // 消息保持原样（前端和测试都依赖这句文案），只把错误码从 500 改成 409
+            throw new BizException(409, "只有待支付订单能取消");
+        }
         return "订单已取消";
     }
 

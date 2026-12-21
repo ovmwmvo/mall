@@ -45,8 +45,16 @@ function parseJwtPayload(token) {
 
 function clearLocalAuth() {
   localStorage.removeItem('mall_token')
+  localStorage.removeItem('mall_refresh_token')
   localStorage.removeItem('mall_user')
   localStorage.removeItem('mall_user_type')
+}
+
+// token 是否「可用」：格式可解析 + 未过期 + 身份匹配（后台端拒绝 member，业主端要求 member）
+function tokenUsable(token, expectMember) {
+  const payload = token ? parseJwtPayload(token) : null
+  if (!payload || !payload.exp || payload.exp * 1000 <= Date.now()) return false
+  return expectMember ? payload.userType === 'member' : payload.userType !== 'member'
 }
 
 // 业主端守卫：无 token / token 已过期 / 格式坏了 / 不是业主 token → 清本地并回登录页。
@@ -55,11 +63,11 @@ function clearLocalAuth() {
 // 被后端撤销（登出/禁用）但尚未过期的 token 仍会进来，下一接口 401 由 request.js 兜底。
 router.beforeEach((to, from, next) => {
   if (to.meta.public) { next(); return }
-  const token = localStorage.getItem('mall_token')
-  const payload = token ? parseJwtPayload(token) : null
-  const valid = payload && payload.exp && payload.exp * 1000 > Date.now()
-      && payload.userType === 'member'
-  if (!valid) {
+  // 双 token：access 有效 → 放行；access 过期但 refresh 仍有效 → 也放行，
+  // 页面首个接口会 401，由 api/request.js 拦截器静默续期并重放（用户无感）。
+  const accessOk = tokenUsable(localStorage.getItem('mall_token'), true)
+  const refreshOk = tokenUsable(localStorage.getItem('mall_refresh_token'), true)
+  if (!accessOk && !refreshOk) {
     clearLocalAuth()
     next('/login')
     return

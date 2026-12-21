@@ -68,7 +68,9 @@ mall:
   jwt:
     # 必须与主服务完全一致！JWT 由主服务签发，本服务只校验。
     secret: ${MALL_JWT_SECRET:mall-pro-learn-secret-key-for-jwt-token-must-be-at-least-32-chars}
-    expiration-ms: 86400000
+    # 【双 token · 2026-12-21】access 30 分钟（与 mall-server 必须一致），refresh 7 天
+    expiration-ms: 1800000
+    refresh-expiration-ms: 604800000
   tenant:
     enabled: true
   # 【P2-5 登录防爆破】与 mall-server 同款配置，两个登录入口各自独立计数。

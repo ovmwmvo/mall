@@ -67,7 +67,8 @@ public abstract class BaseAddressCmd extends BaseCmd {
         if (address == null
                 || address.getUserId() == null
                 || !address.getUserId().equals(UserContext.getUserId())) {
-            throw new BizException("地址不存在");
+            // 404 而不是默认的 500：这是「资源不存在/不是你的」，不是系统异常
+            throw new BizException(404, "地址不存在");
         }
         return address;
     }

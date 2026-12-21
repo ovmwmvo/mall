@@ -9,6 +9,7 @@ import com.mallpro.mapper.system.SysUserMapper;
 import com.mallpro.security.JwtUtil;
 import com.mallpro.service.LoginGuardService;
 import com.mallpro.service.TenantAccessGuard;
+import com.mallpro.service.TokenGuardService;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Component;
 
@@ -40,14 +41,16 @@ public class LoginCmd extends BaseCmd {
     private final JwtUtil jwtUtil;
     private final TenantAccessGuard tenantGuard;
     private final LoginGuardService loginGuard;
+    private final TokenGuardService tokenGuard;
     private final BCryptPasswordEncoder encoder = new BCryptPasswordEncoder();
 //构造器注入 SysUserMapper
     public LoginCmd(SysUserMapper userMapper, JwtUtil jwtUtil, TenantAccessGuard tenantGuard,
-                    LoginGuardService loginGuard){
+                    LoginGuardService loginGuard, TokenGuardService tokenGuard){
         this.userMapper = userMapper;
         this.jwtUtil = jwtUtil;
         this.tenantGuard = tenantGuard;
         this.loginGuard = loginGuard;
+        this.tokenGuard = tokenGuard;
     }
     @Override
     public void validate(Map<String,String>params){
@@ -89,9 +92,16 @@ public class LoginCmd extends BaseCmd {
         List<String> roles = userMapper.queryRoles(user.getId());
 
         String token = jwtUtil.generate(user.getId(), user.getTenantId(), username, permissions, roles);
+        // 【双 token】access 有效期短（默认 30 分钟），另发一张 refresh（默认 7 天）登记在 Redis；
+        // 前端 access 过期 401 时用 refresh 换新的一对，用户不用重新输密码。
+        String refreshToken = jwtUtil.generateRefresh(user.getId(), user.getTenantId(), username, null);
+        tokenGuard.storeRefresh(jwtUtil.parse(refreshToken).getId(), "admin",
+                user.getId(), jwtUtil.getRefreshExpirationMs() / 1000);
 
         Map<String,Object> result = new HashMap<>();
         result.put("token",token);
+        result.put("refreshToken", refreshToken);
+        result.put("expiresIn", jwtUtil.getExpirationMs() / 1000);   // access 有效秒数，便于前端预判
         result.put("userId",user.getId());
         result.put("tenantId",user.getTenantId());
         result.put("nickname",user.getNickname());

@@ -32,8 +32,16 @@ public class OrderPayCmd extends BaseCmd{
     }
     public Object doCmd(Map<String,String>params){
         Long id = Long.valueOf(params.get("id"));
-        int affected = orderMapper.transition(id,"1000","2000",UserContext.getUserId(),userType());
-        if (affected == 0) throw new BizException("订单状态不是待支付，或不是你的订单");
+        Long userId = UserContext.getUserId();
+        int affected = orderMapper.transition(id,"1000","2000",userId,userType());
+        if (affected == 0) {
+            // 【越权错误码】原来一律 500，把客户端问题报成「系统异常」。
+            // 现在分两种：不是你的/不存在 → 404（不泄露存在性）；状态不对 → 409。
+            if (orderMapper.selectOwned(id, userId, userType()) == null) {
+                throw new BizException(404, "订单不存在或不是你的");
+            }
+            throw new BizException(409, "订单状态不是待支付，无法支付");
+        }
         return "支付成功";
     }
 

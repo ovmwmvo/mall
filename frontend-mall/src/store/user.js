@@ -25,6 +25,7 @@ export const useUserStore = defineStore('user', {
                 permissions: []
             }
             localStorage.setItem('mall_token', data.token)
+            localStorage.setItem('mall_refresh_token', data.refreshToken || '')   // 双 token：续期用
             localStorage.setItem('mall_user', JSON.stringify(this.info))
             localStorage.setItem('mall_user_type', 'member')
             return data
@@ -43,6 +44,7 @@ export const useUserStore = defineStore('user', {
             this.token = ''
             this.info = null
             localStorage.removeItem('mall_token')
+            localStorage.removeItem('mall_refresh_token')
             localStorage.removeItem('mall_user')
             localStorage.removeItem('mall_user_type')
         }

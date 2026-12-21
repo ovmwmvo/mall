@@ -3,9 +3,11 @@ package com.mallpro.cmd.system;
 import com.mallpro.cmd.BaseCmd;
 import com.mallpro.cmd.MiniCmd;
 import com.mallpro.common.ServiceCodes;
+import com.mallpro.security.JwtUtil;
 import com.mallpro.security.LoginUser;
 import com.mallpro.security.UserContext;
 import com.mallpro.service.TokenGuardService;
+import io.jsonwebtoken.Claims;
 import org.springframework.stereotype.Component;
 
 import java.util.HashMap;
@@ -28,9 +30,11 @@ import java.util.Map;
 public class LogoutCmd extends BaseCmd {
 
     private final TokenGuardService tokenGuard;
+    private final JwtUtil jwtUtil;
 
-    public LogoutCmd(TokenGuardService tokenGuard) {
+    public LogoutCmd(TokenGuardService tokenGuard, JwtUtil jwtUtil) {
         this.tokenGuard = tokenGuard;
+        this.jwtUtil = jwtUtil;
     }
 
     @Override
@@ -45,6 +49,26 @@ public class LogoutCmd extends BaseCmd {
         Long exp = user.getExpiresAt();
         long ttlSeconds = exp == null ? 0 : exp - now;
         tokenGuard.blacklist(user.getJti(), ttlSeconds);
+
+        // 【双 token】登出必须连 refresh 一起断掉，否则 access 过期后还能续出新 access。
+        // 前端会带 refreshToken 参数 → 精确撤销这一张；老客户端没带 → 兜底撤销该用户全部 refresh。
+        boolean refreshRevoked = false;
+        String rt = params == null ? null : params.get("refreshToken");
+        if (rt != null && !rt.isBlank()) {
+            try {
+                Claims c = jwtUtil.parse(rt);
+                if ("refresh".equals(c.get("typ")) && c.get("userId") instanceof Number
+                        && user.getUserId().equals(((Number) c.get("userId")).longValue())) {
+                    tokenGuard.revokeRefresh(c.getId(), "admin", user.getUserId());
+                    refreshRevoked = true;
+                }
+            } catch (Exception ignore) {
+                // 过期/伪造的 refresh 无需处理：access 黑名单照旧生效
+            }
+        }
+        if (!refreshRevoked) {
+            tokenGuard.revokeAllRefresh("admin", user.getUserId());
+        }
 
         Map<String, Object> result = new HashMap<>();
         result.put("logout", true);

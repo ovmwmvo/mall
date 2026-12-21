@@ -76,7 +76,11 @@ mall:
   jwt:
     # 第 11 期：明文已迁到 Nacos；HS256 要求至少 32 字符，兜底值也满足长度
     secret: ${MALL_JWT_SECRET:mall-pro-learn-secret-key-for-jwt-token-must-be-at-least-32-chars}
-    expiration-ms: 86400000   # 24 小时（毫秒）
+    # 【双 token · 2026-12-21】access 缩短到 30 分钟：泄露窗口从 24h 降到 30min，
+    # 过期后前端用 refreshToken 静默换新（auth.refresh / member.refresh），用户无感
+    expiration-ms: 1800000
+    # refresh 有效期 7 天（一次性轮换，存 Redis jwt:refresh:{jti}，登出/禁用/改权限即失效）
+    refresh-expiration-ms: 604800000
   tenant:
     enabled: true             # 多租户总开关
   # 【P2-5 登录防爆破】连续失败达到 max-failures 次 → 锁定 lock-minutes 分钟。
