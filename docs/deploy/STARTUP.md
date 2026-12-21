@@ -370,4 +370,6 @@ powershell -File docs/deploy/start-all.ps1 -AutoRollback
 - `trace-log.ps1` — 按 traceId / 关键字 / 时间聚合检索 `logs/*.log`（本目录）
 - `变更记录模板.md` — 变更管理规则、回滚点写法与项目变更台账（本目录）
 - `恢复演练记录-20261221.md` — backup.sh + restore.sh 两库实测对账记录（本目录）
+- `凭据轮转台账.md` — 密钥/口令/证书的存放位置、轮换周期、到期日与操作手册（本目录）
+- `check-secrets.ps1` — 凭据体检：键齐全/长度/弱值/是否被 git 跟踪/证书有效期（本目录）
 - `../运维体系与堡垒机评估.md` — 运维八块知识与本项目对照、堡垒机适配性结论及上服务器后的接入路线
