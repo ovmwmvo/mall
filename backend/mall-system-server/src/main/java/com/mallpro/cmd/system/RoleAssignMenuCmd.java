@@ -9,6 +9,8 @@ import com.mallpro.entity.SysRole;
 import com.mallpro.entity.SysRoleMenu;
 import com.mallpro.mapper.system.SysRoleMapper;
 import com.mallpro.mapper.system.SysRoleMenuMapper;
+import com.mallpro.mapper.system.SysUserMapper;
+import com.mallpro.service.TokenGuardService;
 import com.mallpro.tenant.TenantContext;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -34,9 +36,14 @@ import java.util.Map;
 public class RoleAssignMenuCmd extends BaseCmd {
     private SysRoleMapper roleMapper;
     private SysRoleMenuMapper roleMenuMapper;
-    public RoleAssignMenuCmd(SysRoleMapper roleMapper, SysRoleMenuMapper roleMenuMapper) {
+    private SysUserMapper userMapper;
+    private TokenGuardService tokenGuard;
+    public RoleAssignMenuCmd(SysRoleMapper roleMapper, SysRoleMenuMapper roleMenuMapper,
+                             SysUserMapper userMapper, TokenGuardService tokenGuard) {
         this.roleMapper=roleMapper;
         this.roleMenuMapper=roleMenuMapper;
+        this.userMapper=userMapper;
+        this.tokenGuard=tokenGuard;
     }
     @Override
     public void validate(Map<String,String> params) {
@@ -66,6 +73,12 @@ public class RoleAssignMenuCmd extends BaseCmd {
                     roleMenuMapper.insert(rm);
              }
          }
+        // 【权限变更即时生效】该角色下用户的旧 token 里 permissions 还是旧的：
+        // 写 revokeBefore 让旧 token 立刻 401，重新登录拿新权限。
+        // （@Transactional 提交前写 Redis：若提交失败只是多踢一次登录，不影响正确性）
+        for (Long uid : userMapper.queryUserIdsByRole(roleId)) {
+            tokenGuard.revokeAll("admin", uid);
+        }
         return "分配成功";
     }
 }

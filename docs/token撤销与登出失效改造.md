@@ -15,6 +15,7 @@
 | 前端点「退出」 | 只删 localStorage，旧 token 24h 内照常可用 | 调 `auth.logout` / `member.logout` 写黑名单，下一请求 401 |
 | 运维 SQL 把 `sys_user.status` 改 0 | 旧 token 权限照旧（登录被挡、已登录的挡不住） | 下一请求 401「账号已停用，请联系管理员」 |
 | 后台「禁用/删除/重置密码」 | 旧 token 继续用 | 写用户级撤销时间点，旧 token 永久失效（重新启用也不复活） |
+| 改角色菜单 / 改角色 roleKey / 改菜单权限码 / 删菜单 | 旧 token 里的 `permissions`/`roles` 是旧快照，24h 内仍生效 | 给受影响用户写撤销时间点，下一请求 401，重新登录拿到新权限 |
 | 业主 `member_user.status` 改 0 | 旧 token 权限照旧 | 下一请求 401 |
 
 根因：`JwtAuthFilter` 只验签名/过期，**不查用户状态、不查撤销标记**；JWT 里的
@@ -56,9 +57,16 @@
 - **用户级用时间点**：禁用/删除/重置密码时，服务端**不知道**该用户手上有哪几张 token
   （可能多端登录），没法逐个拉黑。而 `iatMs` 签发时就固定了，
   一个时间点就能覆盖「此刻之前签发的全部 token」，且不需要给 `sys_user` 加 `tokenVersion` 字段、
-  不改双库表结构。这就是改进文档里「tokenVersion」思路的无侵入实现：
-  后续要做「改角色权限立刻生效」，只要在 `RoleAssignMenuCmd` 等变更命令后调同一个
-  `revokeAll` 即可（本次未做，见 §7）。
+  不改双库表结构。这就是改进文档里「tokenVersion」思路的无侵入实现。
+- **权限变更复用同一机制（2026-12-21 补，改进建议 ⑥）**：
+  - `RoleAssignMenuCmd`（角色重新分配菜单）→ 查 `sys_user_role` 得到该角色全部用户 → 逐个 `revokeAll`；
+  - `RoleSaveCmd`（编辑角色）→ 只有 `roleKey` 或 `status` 变化才撤销（只改名/排序不踢人）；
+  - `MenuSaveCmd`（编辑菜单）→ 只有权限码变化才撤销持有该菜单的用户（只改名/排序不踢人）；
+  - `MenuDeleteCmd`（删除菜单）→ **删关联前**先查出通过该菜单持有权限的用户，删完撤销；
+  - 查询统一排除 `role_key='super_admin'`：超管在 `AppController` 里角色直通、不依赖
+    `sys_role_menu`，改菜单/角色不需要把运维自己踢下线。
+  - 注意：撤销写在 `@Transactional` 方法内、提交之前（Redis 非事务）：若 DB 提交失败只是
+    多强制一次重新登录，不影响数据正确性。
 
 ### 毫秒 `iatMs` 的坑
 
@@ -119,6 +127,11 @@ JWT 标准 `iat` 只有**秒**。如果用秒比较，禁用后同一秒内重�
 - `cmd/system/UserSaveCmd.java`：编辑时 `status != 1` → `revokeAll("admin", id)`。
 - `cmd/system/UserDeleteCmd.java`：删除后 → `revokeAll`。
 - `cmd/system/UserResetPwdCmd.java`：重置密码后 → `revokeAll`。
+- `mapper/system/SysUserMapper.java`：新增 `queryUserIdsByRole` / `queryUserIdsByMenu`（排除 super_admin）。
+- `cmd/system/RoleAssignMenuCmd.java`：分配菜单后给该角色全部用户写撤销。
+- `cmd/system/RoleSaveCmd.java`：改 roleKey/status 时撤销该角色用户。
+- `cmd/system/MenuSaveCmd.java`：改权限码时撤销持有该菜单的用户。
+- `cmd/system/MenuDeleteCmd.java`：删菜单前查受影响用户，删后撤销。
 
 **mall-server（8089）**
 - `security/JwtUtil.java` / `LoginUser.java`：同上（两个进程各自一份，保持同构）。
@@ -142,6 +155,9 @@ JWT 标准 `iat` 只有**秒**。如果用秒比较，禁用后同一秒内重�
 - `mall-server/src/test/.../cmd/member/MemberLogoutTest.java`（新，3 例）：
   `member.logout` / SQL 禁用业主 / admin token 在业务域被 Redis `revokeBefore` 拦截
   （`@TestPropertySource` 把回源地址指到不可达端口，顺带验证 fail-open 不误杀）。
+- `mall-system-server/src/test/.../cmd/system/PermissionChangeRevocationTest.java`（新，5 例）：
+  分配角色菜单撤销 / 改菜单权限码撤销 / 只改菜单名不撤销 / 删菜单撤销 /
+  只改角色名不撤销但改 roleKey 撤销。
 
 ---
 
@@ -150,8 +166,9 @@ JWT 标准 `iat` 只有**秒**。如果用秒比较，禁用后同一秒内重�
 ### 5.1 自动化测试
 
 ```
-TokenRevocationTest   Tests run: 4, Failures: 0, Errors: 0   （mall-system-server）
-MemberLogoutTest      Tests run: 3, Failures: 0, Errors: 0   （mall-server）
+TokenRevocationTest            Tests run: 4, Failures: 0, Errors: 0   （mall-system-server）
+PermissionChangeRevocationTest Tests run: 5, Failures: 0, Errors: 0   （mall-system-server）
+MemberLogoutTest               Tests run: 3, Failures: 0, Errors: 0   （mall-server）
 docs/deploy/run-tests.ps1：mall-server OK / mall-system-server OK / mall-job-server OK
 ```
 
@@ -212,11 +229,14 @@ docs/deploy/run-tests.ps1：mall-server OK / mall-system-server OK / mall-job-se
 
 ## 7. 已知边界与后续
 
-- **权限变更仍是快照**：改角色/菜单后旧 token 里的 `permissions` 到 24h 过期才变。
-  复用现有 `revokeAll`（在 `RoleAssignMenuCmd` / `RoleSaveCmd` / 菜单删除后调用）即可解决，
-  本次未做（`三端改进建议` ⑥）。
+- **权限变更已即时生效（⑥ 已补）**：改角色菜单 / 改 roleKey / 改菜单权限码 / 删菜单会给
+  受影响用户写撤销时间点（排除 super_admin），见 §2。残留场景：
+  直接 SQL 改 `sys_role_menu` / `sys_user_role` 不经命令不会写撤销（靠每请求查库只管启停，
+  不管权限快照）——这类变更请走命令或手动清对应用户的 `jwt:revokeBefore` 之外再让其重登。
 - **无 refresh token**：仍是单 access token 24h，未做双 token 轮换（④）。
-- **前端路由守卫未变**：`router.beforeEach` 仍只看 token 是否存在（②）。
+- **前端路由守卫已本地校验 exp + userType（② 已补）**：两端 `router.beforeEach` 解析 JWT payload，
+  过期/格式坏/身份不匹配直接清本地回登录页；被撤销但未过期的 token 仍能进页面，
+  下一接口 401 由 `api/request.js` 拦截器跳登录。前端校验只是体验优化，边界仍是后端。
 - **SQL 直改 `status` 不写 `revokeBefore`**：恢复启用后旧 token 会复活——
   这是有意区分「临时停用（可恢复）」与「命令禁用/删除/重置密码（永久撤销）」。
 - **Redis 故障时撤销检查 fail-open**：与限流同一策略，安全性依赖 Redis 可用。

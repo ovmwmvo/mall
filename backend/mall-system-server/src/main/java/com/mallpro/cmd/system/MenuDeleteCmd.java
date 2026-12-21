@@ -9,9 +9,12 @@ import com.mallpro.entity.SysMenu;
 import com.mallpro.entity.SysRoleMenu;
 import com.mallpro.mapper.system.SysMenuMapper;
 import com.mallpro.mapper.system.SysRoleMenuMapper;
+import com.mallpro.mapper.system.SysUserMapper;
+import com.mallpro.service.TokenGuardService;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -30,10 +33,15 @@ public class MenuDeleteCmd extends BaseCmd {
 
     private final SysMenuMapper menuMapper;
     private final SysRoleMenuMapper roleMenuMapper;
+    private final SysUserMapper userMapper;
+    private final TokenGuardService tokenGuard;
 
-    public MenuDeleteCmd(SysMenuMapper menuMapper, SysRoleMenuMapper roleMenuMapper) {
+    public MenuDeleteCmd(SysMenuMapper menuMapper, SysRoleMenuMapper roleMenuMapper,
+                         SysUserMapper userMapper, TokenGuardService tokenGuard) {
         this.menuMapper = menuMapper;
         this.roleMenuMapper = roleMenuMapper;
+        this.userMapper = userMapper;
+        this.tokenGuard = tokenGuard;
     }
 
     @Override
@@ -58,12 +66,19 @@ public class MenuDeleteCmd extends BaseCmd {
             throw new BizException("存在子菜单，请先删除下级菜单");
         }
 
+        // 删除前先查出「通过该菜单拿到权限」的用户（关联一删就查不到了）
+        List<Long> affectedUsers = userMapper.queryUserIdsByMenu(id);
+
         // 清理角色-菜单关联（先清关联再删菜单）
         LambdaQueryWrapper<SysRoleMenu> rm = new LambdaQueryWrapper<>();
         rm.eq(SysRoleMenu::getMenuId, id);
         roleMenuMapper.delete(rm);
 
         menuMapper.deleteById(id);
+        // 【权限变更即时生效】菜单删除后这些用户的权限集合变了，旧 token 立刻失效
+        for (Long uid : affectedUsers) {
+            tokenGuard.revokeAll("admin", uid);
+        }
         return "删除成功";
     }
 }

@@ -5,6 +5,16 @@
 > 结论先行：**40+ 个 Cmd 已跑通（精确数以 `ServiceCodes.java` 为准）、安全四批已验收；主交易链路（商品 → 购物车 → 结算 → 支付 → 发货 → 收货）已打通并 22/22 验收通过。后台管理 CRUD 与 C 端业主均已落地，剩余集中在进程边界。**
 >
 > **适用边界（2026-12-10 订正）**：本文最早是本体 `mall-pro` 的盘点，但落地进度一直在 `mall-pro-learn` 上更新（第 9–12 期、三端 UI 拆分、C 端业主等都发生在 learn）。§1 保留本体参考库的历史口径，**§2 起以 learn 为准**；前端页面的现行位置见《三端UI拆分说明.md》。
+>
+> **失真订正（2026-12-21）**——两处与新代码/实际代码不符，以此为准：
+> 1. §1.1 系统域列的 `auth.refresh` 在 learn **不存在**（没有 refresh token 轮换）；
+>    `auth.logout` 原先也不存在，**2026-12-21 已实现**（`jwt:blacklist:{jti}`，另加
+>    `member.logout`、用户级撤销 `jwt:revokeBefore:*`、权限变更即时撤销），
+>    见 `docs/token撤销与登出失效改造.md`。以 `ServiceCodes.java` 为准。
+> 2. §2.2 系统域下面那条「✅ 默认口令强制修改：`DefaultPasswordGuard` + JWT claim +
+>    入口闸门 + `auth.changePassword`」及紧随的「M3 默认口令闭环」引用块，是**本体
+>    `mall-pro` 的实现，`mall-pro-learn` 未移植**（`grep -rl 'DefaultPasswordGuard|mustChangePassword|changePassword' backend` 零命中）。
+>    别把它当成 learn 已有防护；要做请单列任务。
 
 ---
 
@@ -78,9 +88,11 @@
 
 **系统域**
 - ✅ 2026-12-05 补齐用户 CRUD / 重置密码 / 角色 CRUD / 菜单权限分配（见 §2.1、§2.3）
-- ✅ 2026-12-05 默认口令强制修改：`DefaultPasswordGuard` + JWT claim + 入口闸门 + `auth.changePassword` 自助改密；dev 默认关、prod profile 强制开
+- ⚠️ ~~2026-12-05 默认口令强制修改：`DefaultPasswordGuard` + JWT claim + 入口闸门 + `auth.changePassword` 自助改密；dev 默认关、prod profile 强制开~~
+  —— **本条属于本体 `mall-pro`，`mall-pro-learn` 未移植**（无 `DefaultPasswordGuard` / `mustChangePassword` / `auth.changePassword` / `auth.refresh`）。learn 侧认证会话能力见 `docs/token撤销与登出失效改造.md`（登出失效、禁用/删除/重置密码撤销、权限变更即时撤销）
 - ✅ 2026-12-05 补齐菜单自身 CRUD：`system:menu:save/delete` + `Menu.vue` 树形管理页；平台超管专属（`requirePlatformAdmin`），防环/权限码唯一/有子菜单禁删/删时清角色关联
 
+> **（以下为「本体 mall-pro」的实现，learn 未移植——别当已有防护）**
 > **M3 默认口令闭环**：`ProductionPreflight` 原来只检查并拒绝启动（fail-fast 但不修复）。
 > 现在登录/续期时用 `DefaultPasswordGuard` 判定 `123456`，写进 JWT claim `mustChangePassword`；
 > `AppController` 在权限校验**之前**拦截，只放行 `auth.changePassword / auth.logout / auth.whoami`；

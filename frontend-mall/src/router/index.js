@@ -26,13 +26,44 @@ const routes = [
 
 const router = createRouter({ history: createWebHistory(), routes })
 
-// 业主端守卫：无 token 回登录页。
-// 原来的「member token 不许进后台」这层已不需要——后台是独立应用/独立 origin，
-// 而且后端 AppController 白名单才是真正的权限边界。
+
+// 解析 JWT payload（只读，不验签）：base64url → UTF-8 JSON。
+// 前端校验只是体验优化（过期 token 不再白渲染页面），真正的边界始终是后端。
+function parseJwtPayload(token) {
+  try {
+    const part = token.split('.')[1]
+    if (!part) return null
+    const b64 = part.replace(/-/g, '+').replace(/_/g, '/')
+    const padded = b64 + '='.repeat((4 - (b64.length % 4)) % 4)
+    const bin = atob(padded)
+    const bytes = Uint8Array.from(bin, c => c.charCodeAt(0))
+    return JSON.parse(new TextDecoder('utf-8').decode(bytes))
+  } catch (e) {
+    return null
+  }
+}
+
+function clearLocalAuth() {
+  localStorage.removeItem('mall_token')
+  localStorage.removeItem('mall_user')
+  localStorage.removeItem('mall_user_type')
+}
+
+// 业主端守卫：无 token / token 已过期 / 格式坏了 / 不是业主 token → 清本地并回登录页。
+// 后台 token（无 userType 或 userType!=member）不能进业主端：即使绕过也会被后端
+// AppController 的 MEMBER_ALLOWED 白名单挡住，这里提前拦掉减少无谓请求。
+// 被后端撤销（登出/禁用）但尚未过期的 token 仍会进来，下一接口 401 由 request.js 兜底。
 router.beforeEach((to, from, next) => {
   if (to.meta.public) { next(); return }
   const token = localStorage.getItem('mall_token')
-  if (!token) { next('/login'); return }
+  const payload = token ? parseJwtPayload(token) : null
+  const valid = payload && payload.exp && payload.exp * 1000 > Date.now()
+      && payload.userType === 'member'
+  if (!valid) {
+    clearLocalAuth()
+    next('/login')
+    return
+  }
   next()
 })
 

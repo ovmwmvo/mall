@@ -4,6 +4,7 @@ import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.mallpro.entity.SysUser;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.ibatis.annotations.Insert;
+import org.apache.ibatis.annotations.Param;
 import org.apache.ibatis.annotations.Select;
 
 import java.util.List;
@@ -46,4 +47,25 @@ public interface SysUserMapper extends BaseMapper<SysUser>{
     @Select("SELECT id FROM sys_role WHERE tenant_id = #{tenantId}" +
             " AND role_key = #{roleKey} AND deleted = 0")
     Long queryRoleIdBykey(Long tenantId, String roleKey);
+
+    /**
+     * 【权限变更 → token 撤销】某角色下的全部用户 id（用于 RoleAssignMenuCmd / RoleSaveCmd）。
+     * 排除 super_admin：超管在 AppController 里有角色直通（roles.contains("super_admin")），
+     * 不依赖 sys_role_menu，改菜单/角色不需要踢超管下线（也避免运维改菜单把自己踢出登录）。
+     */
+    @Select("SELECT DISTINCT ur.user_id FROM sys_user_role ur " +
+            "JOIN sys_role r ON r.id = ur.role_id AND r.tenant_id = ur.tenant_id " +
+            "WHERE ur.role_id = #{roleId} AND r.role_key <> 'super_admin' AND r.deleted = 0")
+    List<Long> queryUserIdsByRole(@Param("roleId") Long roleId);
+
+    /**
+     * 【权限变更 → token 撤销】通过某菜单间接持有权限的全部用户 id
+     * （用于 MenuSaveCmd 改权限码 / MenuDeleteCmd 删菜单）。
+     * 必须在删除 sys_role_menu 关联「之前」调用，否则查不到受影响的人。
+     */
+    @Select("SELECT DISTINCT ur.user_id FROM sys_user_role ur " +
+            "JOIN sys_role r ON r.id = ur.role_id AND r.tenant_id = ur.tenant_id " +
+            "JOIN sys_role_menu rm ON rm.role_id = ur.role_id AND rm.tenant_id = ur.tenant_id " +
+            "WHERE rm.menu_id = #{menuId} AND r.role_key <> 'super_admin' AND r.deleted = 0")
+    List<Long> queryUserIdsByMenu(@Param("menuId") Long menuId);
 }

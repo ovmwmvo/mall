@@ -7,12 +7,15 @@ import com.mallpro.common.BizException;
 import com.mallpro.common.ServiceCodes;
 import com.mallpro.entity.SysMenu;
 import com.mallpro.mapper.system.SysMenuMapper;
+import com.mallpro.mapper.system.SysUserMapper;
+import com.mallpro.service.TokenGuardService;
 import org.springframework.stereotype.Component;
 
 import java.util.Date;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.regex.Pattern;
 
@@ -36,8 +39,15 @@ public class MenuSaveCmd extends BaseCmd {
             Pattern.compile("^[a-z][a-z0-9-]*(:[a-z][a-z0-9-]*)*$");
 
     private final SysMenuMapper menuMapper;
+    private final SysUserMapper userMapper;
+    private final TokenGuardService tokenGuard;
 
-    public MenuSaveCmd(SysMenuMapper menuMapper) { this.menuMapper = menuMapper; }
+    public MenuSaveCmd(SysMenuMapper menuMapper, SysUserMapper userMapper,
+                       TokenGuardService tokenGuard) {
+        this.menuMapper = menuMapper;
+        this.userMapper = userMapper;
+        this.tokenGuard = tokenGuard;
+    }
 
     @Override
     public void validate(Map<String, String> params) {
@@ -71,6 +81,7 @@ public class MenuSaveCmd extends BaseCmd {
         String permission = trimToNull(params.get("permission"));
 
         SysMenu menu;
+        String oldPermission = null;
         if (idStr == null) {
             menu = new SysMenu();
             menu.setTenantId(0L);                 // 平台菜单，tenantId 永远从服务端定，禁从入参读
@@ -86,6 +97,7 @@ public class MenuSaveCmd extends BaseCmd {
             if (menu == null) {
                 throw new BizException("菜单不存在");
             }
+            oldPermission = menu.getPermission();
             assertNoCycle(id, parentId);
         }
 
@@ -115,6 +127,14 @@ public class MenuSaveCmd extends BaseCmd {
             menuMapper.insert(menu);
         } else {
             menuMapper.updateById(menu);
+            // 【权限变更即时生效】权限码变了（例如 system:user:list → 新码），
+            // 持有该菜单的角色下用户旧 token 里的 permissions 已过时 → 撤销。
+            // 只改名/排序不撤销，避免无谓踢人下线。
+            if (!Objects.equals(oldPermission, permission)) {
+                for (Long uid : userMapper.queryUserIdsByMenu(menu.getId())) {
+                    tokenGuard.revokeAll("admin", uid);
+                }
+            }
         }
         return menu;
     }

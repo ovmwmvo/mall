@@ -44,7 +44,8 @@ Redis(6379)  限流 / 秒杀守卫 / 抢购消息 Stream / 登录锁定 / token 
   见 `docs/登录防爆破改造.md`）；
 - token 撤销（两个进程各一份 `TokenGuardService`）：
   - `jwt:blacklist:{jti}`：登出时写入，TTL = token 剩余有效期（`auth.logout` / `member.logout`）；
-  - `jwt:revokeBefore:{userType}:{userId}`：禁用/删除/重置密码时写入毫秒时间点，
+  - `jwt:revokeBefore:{userType}:{userId}`：禁用/删除/重置密码，以及改角色菜单 / 改 roleKey /
+    改菜单权限码 / 删菜单（受影响用户，排除 super_admin）时写入毫秒时间点，
     TTL = 24h + 60s；过滤器按 `iatMs < revokeBefore` 拦截该用户此前全部 token。
 
 配合过滤器的「每请求状态复核」（member 查本地 `member_user`，admin 在 8090 查
