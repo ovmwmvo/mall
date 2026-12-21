@@ -213,6 +213,14 @@ powershell -ExecutionPolicy Bypass -File docs/deploy/health-check.ps1
 只读检查 10 个端口 + 5 个 HTTP 探活，输出资产台账与状态，退出码 0/1 可直接给定时任务用。
 以下各节是在它全绿之后的**深度验证**（Nacos 实例、业务命令、故障隔离），两者不互相替代。
 
+报障排查用日志检索（`traceId` 只在 500 异常时生成，8 位十六进制）：
+
+```powershell
+powershell -File docs/deploy/trace-log.ps1                     # 最近带 traceId 的 500 异常汇总
+powershell -File docs/deploy/trace-log.ps1 55acacf8            # 按 traceId 捞全部相关行 + 堆栈
+powershell -File docs/deploy/trace-log.ps1 -Keyword "[SECURITY]" -Minutes 60
+```
+
 ### 4.1 Nacos 注册（四个实例 healthy）
 
 Nacos 3.2.4 的登录接口要带 `serverIdentity` 头（值在 `D:\nacos-server\nacos324\conf\application.properties` 的 `nacos.core.auth.server.identity.value`），或从控制台登录：
@@ -359,4 +367,7 @@ powershell -File docs/deploy/start-all.ps1 -AutoRollback
 - `M3_CHECKLIST.md` — 生产上线预检（证书、备份、非 root 镜像等）
 - `本地HTTPS演练.md` — 不买域名/不备案，本机自签证书 + SAN + 信任链 + 8443 网关的完整 HTTPS 演练
 - `health-check.ps1` — 一键运维体检 / 最小资产台账（本目录）
+- `trace-log.ps1` — 按 traceId / 关键字 / 时间聚合检索 `logs/*.log`（本目录）
+- `变更记录模板.md` — 变更管理规则、回滚点写法与项目变更台账（本目录）
+- `恢复演练记录-20261221.md` — backup.sh + restore.sh 两库实测对账记录（本目录）
 - `../运维体系与堡垒机评估.md` — 运维八块知识与本项目对照、堡垒机适配性结论及上服务器后的接入路线

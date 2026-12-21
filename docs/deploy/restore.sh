@@ -1,6 +1,11 @@
 #!/usr/bin/env bash
 # M3：数据库恢复演练
 #
+# ⚠️ 默认 MALL_DB_NAME=mall_pro / MALL_DB_USER=mall_app 是 M3 遗留值。
+#    当前项目库是 mall_pro_learn / mall_system_learn，账号 mall_server / mall_system，
+#    执行时请显式传入；目标临时库要先手动 CREATE DATABASE（脚本不会建库）。
+#    实测记录见 docs/deploy/恢复演练记录-20261221.md。
+#
 # 用法：
 #   MALL_DB_PASSWORD=xxx bash docs/deploy/restore.sh <backup.sql.gz>
 #   FORCE_RESTORE=yes MALL_DB_NAME=mall_pro_restore_test ... bash restore.sh <file>  # 非交互/演练到临时库
@@ -25,7 +30,9 @@ if [ "${FORCE_RESTORE:-no}" != "yes" ]; then
 fi
 
 CNF="$(mktemp)"
-trap 'rm -f "$CNF"' EXIT
+# 临时 cnf 含明文口令，必须清掉；用绝对路径 /bin/rm 避开 PATH 里可能的 rm 包装/别名
+cleanup_cnf() { if [ -x /bin/rm ]; then /bin/rm -f "$CNF"; else command rm -f "$CNF"; fi; }
+trap cleanup_cnf EXIT
 cat > "$CNF" <<EOF
 [client]
 user=${USER}
