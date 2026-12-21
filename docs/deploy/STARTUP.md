@@ -29,7 +29,7 @@ Redis(6379)  限流 / 秒杀守卫 / 抢购消息 Stream
 | mall-job-server | 8091 | **第 12 期**：MQ 消费 + 对账 + 补偿，只有 `/job/health` |
 | mall-pro-learn | 8089 | 商品/订单/购物车/秒杀等（**已关闭本地消费与定时任务**） |
 | mall-gateway | 48080 | 统一入口，按 serviceCode 前缀分流 |
-| Vite | 5174 | 前端 dev server，代理 `/app` 到 48080 |
+| Vite | 5174 / 5175 | 两个独立应用：`frontend-admin`（管理后台）/ `frontend-shop`（业主商城），均代理 `/app` 到 48080 |
 
 > 为什么任务进程要单独一个端口：Nacos 注册需要一个端口，运维也需要一个地方问
 > "你还活着吗、消费了多少条"。它不接任何 `/app` 业务命令。
@@ -38,13 +38,16 @@ Redis(6379)  限流 / 秒杀守卫 / 抢购消息 Stream
 
 **现状（代码里真有）**：令牌桶限流（`RateLimitService` + `ratelimit.lua`）、秒杀 Lua 预减与去重集合
 （`SeckillService` + `seckill.lua`）、抢购消息 Stream（`SeckillMqProducer` / job 侧消费）、
-对账与补偿读取的 `seckill:*` key。
+对账与补偿读取的 `seckill:*` key、登录失败锁定（两个进程各一份 `LoginGuardService`，
+key 为 `login:fail:{dimension}:{account}` / `login:lock:{dimension}:{account}`，
+见 `docs/登录防爆破改造.md`）。
 
-**待办（尚无实现，别当成已有防护）**：登录失败锁定、`jti` 黑名单。
-`mall-system-server` 的 pom/yml 虽然配了 Redis，源码里没有任何使用点；
-`LoginCmd` 只走数据库校验。`docs/M2_CHECKLIST.md` 中「已验收」的那套
-（`SecurityStore.java` / `LogoutCmd.java` 等）属于本体 `mall-pro`，不在本仓库——
-核对时请认准 `backend/` 下的实际文件。详见 `docs/REDIS_CODE_GUIDE.md` §7。
+**待办（尚无实现，别当成已有防护）**：`jti` 黑名单 / token 主动撤销。
+账号禁用后旧 token 仍可用的实测见 `docs/验证-禁用用户后旧token是否可用.md`，
+开源方案的修法见 `docs/三端改进建议与开源对比.md`。
+`docs/M2_CHECKLIST.md` 中「已验收」的那套（`SecurityStore.java` / `LogoutCmd.java` 等）
+属于本体 `mall-pro`，不在本仓库——核对时请认准 `backend/` 下的实际文件。
+详见 `docs/REDIS_CODE_GUIDE.md` §7。
 
 ## 2. 凭据：NACOS_PASSWORD
 
@@ -201,6 +204,15 @@ npm run dev
 
 ## 4. 验证
 
+### 4.0 一键体检（先看这个）
+
+```powershell
+powershell -ExecutionPolicy Bypass -File docs/deploy/health-check.ps1
+```
+
+只读检查 10 个端口 + 5 个 HTTP 探活，输出资产台账与状态，退出码 0/1 可直接给定时任务用。
+以下各节是在它全绿之后的**深度验证**（Nacos 实例、业务命令、故障隔离），两者不互相替代。
+
 ### 4.1 Nacos 注册（四个实例 healthy）
 
 Nacos 3.2.4 的登录接口要带 `serverIdentity` 头（值在 `D:\nacos-server\nacos324\conf\application.properties` 的 `nacos.core.auth.server.identity.value`），或从控制台登录：
@@ -346,3 +358,5 @@ powershell -File docs/deploy/start-all.ps1 -AutoRollback
 - `第11期-配置中心.md` — Nacos 鉴权、dataId 命名、配置导入优先级
 - `M3_CHECKLIST.md` — 生产上线预检（证书、备份、非 root 镜像等）
 - `本地HTTPS演练.md` — 不买域名/不备案，本机自签证书 + SAN + 信任链 + 8443 网关的完整 HTTPS 演练
+- `health-check.ps1` — 一键运维体检 / 最小资产台账（本目录）
+- `../运维体系与堡垒机评估.md` — 运维八块知识与本项目对照、堡垒机适配性结论及上服务器后的接入路线
