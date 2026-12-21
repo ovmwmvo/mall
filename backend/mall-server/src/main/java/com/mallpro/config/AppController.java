@@ -44,7 +44,7 @@ public class AppController {
      * 否则业主 token 也能调 tenant:create / system:user:save。
      */
     private static final java.util.Set<String> MEMBER_ALLOWED = java.util.Set.of(
-            "member.login", "member.register", "member.logout", "member.refresh",
+            "member.login", "member.register", "member.logout", "member.refresh", "member.captcha",
             "auth.whoami",
             "goods:list", "goods:detail",
             "cart:add", "cart:list", "cart:update", "cart:remove",
@@ -73,6 +73,10 @@ public class AppController {
     private  R<?> dispatch(String serviceCode,
                          Map<String,String>params,HttpServletRequest request){
         long start = System.currentTimeMillis();
+        // 【IP 维度限流】唯一入口解析客户端 IP 放进 ThreadLocal（取 XFF 最后一段=网关追加的真实对端），
+        // 登录命令只读不写；finally 清理，防止线程池复用串请求
+        com.mallpro.common.ClientIpContext.set(com.mallpro.common.ClientIpContext.extract(
+                request.getHeader("X-Forwarded-For"), request.getHeader("X-Real-IP"), request.getRemoteAddr()));
         try {
             // 第 11 期：system 域命令不再在这里二跳转发——Gateway（48080）按
             // serviceCode 前缀直接 lb:// 到 system-server。本进程只处理业务域命令；
@@ -131,6 +135,8 @@ public class AppController {
             String traceId = java.util.UUID.randomUUID().toString().substring(0, 8);
             log.error("命令执行异常 {} traceId={}：{}", serviceCode, traceId, e.getMessage(), e);
             return R.fail(500, "系统异常，请联系管理员（traceId: " + traceId + "）");
+        } finally {
+            com.mallpro.common.ClientIpContext.clear();
         }
     }
 

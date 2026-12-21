@@ -15,21 +15,25 @@ public final class ServiceCodes {
 
     private ServiceCodes() {}   // 工具类，禁止实例化
 
-    // ===== auth（登录态，4 个，注意用点号不是冒号）=====
+    // ===== auth（登录态，5 个，注意用点号不是冒号）=====
     public static final String AUTH_LOGIN = "auth.login";
     public static final String AUTH_WHOAMI = "auth.whoami";
     /** 登出：把当前 token 的 jti 写入 Redis 黑名单，TTL=剩余有效期；并撤销 refresh 令牌 */
     public static final String AUTH_LOGOUT = "auth.logout";
     /** 刷新：用一次性 refresh 令牌换新 access + 新 refresh（双 token 轮换；匿名可调，凭 refreshToken 校验） */
     public static final String AUTH_REFRESH = "auth.refresh";
+    /** 后台登录图形验证码：返回 { captchaId, image, expireIn }，匿名可调 */
+    public static final String AUTH_CAPTCHA = "auth.captcha";
 
-    // ===== member（C 端业主，4 个，点号）=====
+    // ===== member（C 端业主，5 个，点号）=====
     public static final String MEMBER_LOGIN = "member.login";
     public static final String MEMBER_REGISTER = "member.register";
     /** C 端业主登出：同 auth.logout，但签发的 userType=member */
     public static final String MEMBER_LOGOUT = "member.logout";
     /** C 端刷新：同 auth.refresh，只接受 userType=member 的 refresh 令牌 */
     public static final String MEMBER_REFRESH = "member.refresh";
+    /** C 端登录图形验证码：同 auth.captcha */
+    public static final String MEMBER_CAPTCHA = "member.captcha";
 
     // ===== system（用户/角色/菜单，9 个）=====
     public static final String SYSTEM_USER_LIST = "system:user:list";

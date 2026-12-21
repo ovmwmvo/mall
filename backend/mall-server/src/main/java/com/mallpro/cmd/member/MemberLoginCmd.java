@@ -3,13 +3,16 @@ package com.mallpro.cmd.member;
 import com.mallpro.cmd.BaseCmd;
 import com.mallpro.cmd.MiniCmd;
 import com.mallpro.common.BizException;
+import com.mallpro.common.ClientIpContext;
 import com.mallpro.common.ServiceCodes;
 import com.mallpro.entity.MemberUser;
 import com.mallpro.mapper.MemberUserMapper;
 import com.mallpro.security.JwtUtil;
+import com.mallpro.service.CaptchaService;
 import com.mallpro.service.LoginGuardService;
 import com.mallpro.service.TenantAccessGuard;
 import com.mallpro.service.TokenGuardService;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Component;
 
@@ -21,6 +24,12 @@ import java.util.Map;
  *
  * 与后台 auth.login 完全独立：查 member_user 表、签带 userType=member 的 token。
  * tenant 必须显式传——一个手机号在不同小区可以是不同业主。
+ *
+ * 防爆破与后台同构（LoginCmd 有详细注释）：
+ *   ① IP 速率：同一 IP 每分钟请求上限（每个登录请求都计）
+ *   ② IP 封禁：同一 IP 失败累计超上限 → 封禁（成功不清零）
+ *   ③ 账号锁：tenantId:username 维度连续失败 → 锁定
+ *   ④ 验证码：账号失败达到阈值后必须带 member.captcha 拿到的 captchaId + captchaCode
  */
 @Component
 // 业主登录时还没有身份，显式开匿名（2026-12-09 代码审计 P0）
@@ -34,15 +43,22 @@ public class MemberLoginCmd extends BaseCmd {
     private final TenantAccessGuard tenantGuard;
     private final LoginGuardService loginGuard;
     private final TokenGuardService tokenGuard;
+    private final CaptchaService captchaService;
     private final BCryptPasswordEncoder encoder = new BCryptPasswordEncoder();
 
+    /** 账号失败次数达到该值后，登录必须带图形验证码 */
+    @Value("${mall.captcha.required-after-failures:2}")
+    private int captchaAfterFailures = 2;
+
     public MemberLoginCmd(MemberUserMapper mapper, JwtUtil jwtUtil, TenantAccessGuard tenantGuard,
-                          LoginGuardService loginGuard, TokenGuardService tokenGuard) {
+                          LoginGuardService loginGuard, TokenGuardService tokenGuard,
+                          CaptchaService captchaService) {
         this.mapper = mapper;
         this.jwtUtil = jwtUtil;
         this.tenantGuard = tenantGuard;
         this.loginGuard = loginGuard;
         this.tokenGuard = tokenGuard;
+        this.captchaService = captchaService;
     }
 
     @Override
@@ -57,21 +73,42 @@ public class MemberLoginCmd extends BaseCmd {
         long tenantId = Long.parseLong(params.get("tenantId"));
         String username = params.get("username");
         String account = tenantId + ":" + username;   // 同一手机号在不同小区是不同业主
+        String ip = ClientIpContext.get();
 
-        // 【P2-5 防爆破】先查锁：锁定期内直接拒绝，不查库、不比对 BCrypt（省算力 + 防枚举）
+        // 【IP 维度 ① 速率】每个登录请求都计数（挡高频撞库 / BCrypt 算力打满）
+        if (!loginGuard.tryAcquireIp(ip)) {
+            throw new BizException(429, "操作过于频繁，请 1 分钟后再试");
+        }
+        // 【IP 维度 ② 封禁】同一 IP 累计失败过多（换着手机号猜也会被挡）
+        long ipLocked = loginGuard.lockedSeconds("ip", ip);
+        if (ipLocked > 0) {
+            throw new BizException(429, "当前网络登录失败次数过多，请 "
+                    + Math.max(1, (ipLocked + 59) / 60) + " 分钟后再试");
+        }
+
+        // 【P2-5 防爆破】先查账号锁：锁定期内直接拒绝，不查库、不比对 BCrypt（省算力 + 防枚举）
         long locked = loginGuard.lockedSeconds("member", account);
         if (locked > 0) {
             throw new BizException(429, "失败次数过多，请 " + Math.max(1, (locked + 59) / 60) + " 分钟后再试");
         }
 
+        // 【图形验证码】自适应：账号失败达到阈值必须带；前端每次都带（captchaId 存在就校验）
+        boolean captchaRequired = loginGuard.failureCount("member", account) >= captchaAfterFailures;
+        String captchaId = params.get("captchaId");
+        String captchaCode = params.get("captchaCode");
+        if (captchaRequired || (captchaId != null && !captchaId.isBlank())) {
+            if (captchaId == null || captchaId.isBlank()
+                    || captchaCode == null || captchaCode.isBlank()) {
+                throw new BizException(400, "请输入验证码");
+            }
+            if (!captchaService.verify(captchaId, captchaCode)) {
+                throw recordFail(account, ip, 400, "验证码错误或已过期，请刷新后重试");
+            }
+        }
+
         MemberUser user = mapper.findByUsername(tenantId, username);
         if (user == null || !encoder.matches(params.get("password"), user.getPassword())) {
-            // 失败计数；达到阈值这次给出"已锁定"提示（其余仍统一文案防枚举）
-            boolean nowLocked = loginGuard.recordFailure("member", account);
-            if (nowLocked) {
-                throw new BizException(429, "失败次数过多，账号已临时锁定，请稍后再试");
-            }
-            throw new BizException("手机号或密码错误");   // 不区分账号错/密码错，防枚举
+            throw recordFail(account, ip);
         }
         if (user.getStatus() == null || user.getStatus() != 1) {
             throw new BizException("账号已停用");
@@ -80,7 +117,7 @@ public class MemberLoginCmd extends BaseCmd {
         // 不会让陌生人靠报错枚举租户状态）
         tenantGuard.assertLoginAllowed(tenantId);
 
-        // 密码验证通过 → 清零失败计数（避免"成功一次后攒着旧账"）
+        // 密码验证通过 → 只清账号维度失败计数（IP 维度不清：防止用正常账号洗白 IP 失败账）
         loginGuard.clear("member", account);
 
         String token = jwtUtil.generateMember(user.getId(), user.getTenantId(),
@@ -99,5 +136,26 @@ public class MemberLoginCmd extends BaseCmd {
         result.put("nickname", user.getNickname());
         result.put("userType", USER_TYPE);
         return result;
+    }
+
+    private BizException recordFail(String account, String ip) {
+        return recordFail(account, ip, 500, "手机号或密码错误");
+    }
+
+    /**
+     * 记一次失败（账号维度 + IP 维度）并返回要抛的异常。
+     * 达到阈值那一次给出"已锁定/已封禁"提示，其余保持调用方给的文案 + 错误码防枚举。
+     * 优先级：IP 封禁 > 账号锁定 > 普通失败文案。
+     */
+    private BizException recordFail(String account, String ip, int failCode, String failMsg) {
+        boolean nowLocked = loginGuard.recordFailure(USER_TYPE, account);
+        boolean ipNowLocked = ip != null && !ip.isBlank() && loginGuard.recordFailure("ip", ip);
+        if (ipNowLocked) {
+            return new BizException(429, "当前网络登录失败次数过多，请稍后再试");
+        }
+        if (nowLocked) {
+            return new BizException(429, "失败次数过多，账号已临时锁定，请稍后再试");
+        }
+        return new BizException(failCode, failMsg);
     }
 }

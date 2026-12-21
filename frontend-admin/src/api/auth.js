@@ -4,7 +4,13 @@ import { call } from './request'
 // 【第 3 步 · 登录相关 API】
 // 任务：把业务动作翻译成 serviceCode 字符串，调用后端命令。
 // 这一层很薄，但很重要：组件不直接写 serviceCode，将来后端改命令名只改这里。
-export function login(username,password){return call(CODES.AUTH_LOGIN,{username, password}, 'post')}
+// 登录：captchaId / captchaCode 来自验证码接口（auth.captcha）与用户输入
+export function login(username,password,captchaId,captchaCode){
+  return call(CODES.AUTH_LOGIN,{username, password, captchaId, captchaCode}, 'post')
+}
+
+// 图形验证码：返回 { captchaId, image(data:image/svg+xml;base64), expireIn }，一次性（校验后作废）
+export function captcha(){return call(CODES.AUTH_CAPTCHA, {}, 'post')}
 
 export function whoami(){return call(CODES.AUTH_WHOAMI)}
 

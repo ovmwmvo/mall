@@ -1,22 +1,24 @@
 // 【第①步 · 契约显式化】全部 serviceCode 常量（前端侧）
 //
-// 和后端 ServiceCodes.java 一一对应，31 个，分组也一致。
+// 和后端 ServiceCodes.java 一一对应，33 个，分组也一致。
 // 各 api/*.js 从这儿引用常量，不再写裸字符串——
 // 拼错常量名 = 运行时 undefined = 立刻发现，比拼错字符串（静默 404）好排查。
 //
 // 用 Object.freeze 冻结，防止意外改写（Java 类比：static final）。
 export const CODES = Object.freeze({
-  // ===== auth（4 个，点号）=====
+  // ===== auth（5 个，点号）=====
   AUTH_LOGIN: 'auth.login',
   AUTH_WHOAMI: 'auth.whoami',
   AUTH_LOGOUT: 'auth.logout',
   AUTH_REFRESH: 'auth.refresh',
+  AUTH_CAPTCHA: 'auth.captcha',
 
-  // ===== member（C 端业主，4 个，点号）=====
+  // ===== member（C 端业主，5 个，点号）=====
   MEMBER_LOGIN: 'member.login',
   MEMBER_REGISTER: 'member.register',
   MEMBER_LOGOUT: 'member.logout',
   MEMBER_REFRESH: 'member.refresh',
+  MEMBER_CAPTCHA: 'member.captcha',
 
   // ===== system（9 个）=====
   USER_LIST: 'system:user:list',

@@ -46,18 +46,21 @@ public class AppController {
     public R<?> get(@PathVariable String serviceCode,
                     @RequestParam Map<String, String> params,
                     HttpServletRequest request) {
-        return dispatch(serviceCode, params);
+        return dispatch(serviceCode, params, request);
     }
 
     @PostMapping("/app/{serviceCode}")
     public R<?> post(@PathVariable String serviceCode,
                      @RequestParam Map<String, String> params,
                      HttpServletRequest request) {
-        return dispatch(serviceCode, params);
+        return dispatch(serviceCode, params, request);
     }
 
-    private R<?> dispatch(String serviceCode, Map<String, String> params) {
+    private R<?> dispatch(String serviceCode, Map<String, String> params, HttpServletRequest request) {
         long start = System.currentTimeMillis();
+        // 【IP 维度限流】唯一入口在这里解析客户端 IP 放进 ThreadLocal，登录命令只读不写
+        com.mallpro.common.ClientIpContext.set(com.mallpro.common.ClientIpContext.extract(
+                request.getHeader("X-Forwarded-For"), request.getHeader("X-Real-IP"), request.getRemoteAddr()));
         try {
             Cmd cmd = registry.find(serviceCode);
             if (cmd == null) throw new BizException(404, "不认识这个命令：" + serviceCode);
@@ -95,6 +98,8 @@ public class AppController {
             String traceId = java.util.UUID.randomUUID().toString().substring(0, 8);
             log.error("system-server 命令执行异常 {} traceId={}：{}", serviceCode, traceId, e.getMessage(), e);
             return R.fail(500, "系统异常，请联系管理员（traceId: " + traceId + "）");
+        } finally {
+            com.mallpro.common.ClientIpContext.clear();   // 线程池复用：必须清，否则下一个请求读到上个 IP
         }
     }
 }

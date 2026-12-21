@@ -30,12 +30,18 @@
 4. **撤销是全链路的**：`revokeAll`（禁用/删除/重置密码/改角色菜单等）会连带 `revokeAllRefresh`，
    否则 access 30 分钟后还能靠旧 refresh 续出一条命。
 
-### Redis 键（新增两个，前缀 `jwt:refresh`）
+### Redis 键（前缀 `jwt:refresh`；2026-12-21 补 reuse-detection 后共 4 类）
 
 | key | value | TTL | 写入时机 |
 |---|---|---|---|
-| `jwt:refresh:{jti}` | `"{userType}:{userId}"` | refresh 有效期（7 天） | 登录 / 每次刷新签新 refresh |
+| `jwt:refresh:{jti}` | `"{userType}:{userId}:{familyId}"` | refresh 有效期（7 天） | 登录 / 每次刷新签新 refresh（轮换续同一 `familyId`） |
 | `jwt:refreshUser:{userType}:{userId}` | SET of jti | refresh 有效期 + 60s | 同上，供 `revokeAllRefresh` 一键清 |
+| `jwt:refreshUsed:{jti}` | `familyId` | refresh 有效期（7 天） | 票被消费后留痕，同一 jti 再出现即判定「复用」 |
+| `jwt:refreshFamily:{familyId}` | SET of jti | refresh 有效期 + 60s | 同一次登录轮换出的整族票，复用命中时整族撤销 |
+
+> 复用检测（2026-12-21 补做）：旧 refresh 已消费过又出现 → 撤销整族 refresh + `revokeAll` 该用户全部会话，
+> 返回 401「检测到刷新令牌被重复使用，已撤销全部登录会话，请重新登录」。
+> 详见 `docs/refresh复用检测与登录防护改造.md` §1。
 
 ### 轮换时序
 
@@ -46,7 +52,9 @@
         ──► 前端拦截器：POST auth.refresh { refreshToken: R1 }
         ──► 后端：验签 → typ=refresh → isRefreshActive(jti1) → 查状态 → GETDEL(jti1) → 签 A2 + R2 → 存 jti2
         ──► 前端：localStorage 换 A2 / R2 → 带 A2 重放原请求（业务无感）
-复用 R1 ──► GETDEL 拿不到 → 401 登录已失效，请重新登录
+复用 R1 ──► GETDEL 拿不到，但 jwt:refreshUsed:{jti1} 留痕命中 → 复用检测
+        ──► 撤销整族（R2 也作废）+ revokeAll（A2 也失效）→ 401 检测到刷新令牌被重复使用…
+普通失效 ──► GETDEL 拿不到且无留痕（过期/登出撤销/被 revokeAll）→ 401 登录已失效，请重新登录
 ```
 
 ## 3. 接口协议
@@ -71,7 +79,8 @@
 | refresh 验签失败 / 已过期（7 天） | 401 | 刷新令牌无效或已过期，请重新登录 |
 | `typ!=refresh`（拿 access 当 refresh） | 401 | 刷新令牌无效，请重新登录 |
 | 业主 refresh 调 `auth.refresh`（或后台 refresh 调 `member.refresh`） | 401 | 刷新令牌无效，请重新登录 |
-| `jwt:refresh:{jti}` 不存在（用过 / 登出 / 被 revokeAll） | 401 | 登录已失效，请重新登录 |
+| 旧 refresh 复用（`jwt:refreshUsed:{jti}` 留痕命中） | 401 | 检测到刷新令牌被重复使用，已撤销全部登录会话，请重新登录（并撤销整族 + 全部会话） |
+| `jwt:refresh:{jti}` 不存在且无留痕（过期 / 登出撤销 / 被 revokeAll） | 401 | 登录已失效，请重新登录 |
 | 账号已停用（`status!=1`） | 401 | 账号已停用，请联系管理员 |
 | 租户已停用 | 403 | 租户已停用，请联系平台管理员 |
 
@@ -155,8 +164,9 @@ docs/deploy/run-tests.ps1：三模块全绿
 
 - **refresh 存在 localStorage**：XSS 可偷。生产更稳是 httpOnly + SameSite Cookie 或
   BFF 模式；教学项目沿用 localStorage 以与现有拦截器一致，风险点在此记录。
-- **未做 reuse-detection 整族撤销**：旧 refresh 复用只是 401；更强的做法是检测到复用就把
-  该用户全部 refresh 撤销（提示令牌可能被窃），目前只记在文档。
+- **reuse-detection 整族撤销（2026-12-21 已完成）**：旧 refresh 复用 → 撤销整族 + `revokeAll`
+  该用户全部会话（保守：其它设备也下线），文案「检测到刷新令牌被重复使用…」。
+  详见 `docs/refresh复用检测与登录防护改造.md` §1；残留边界（非原子微秒窗口、7 天留痕 TTL）见该文档 §7。
 - **access 30 分钟内的权限快照**：改角色/菜单已经通过 `revokeAll` 即时撤销（① ⑥），
   直接 SQL 改权限表仍不会触发（与 ① 相同边界）。
 - **refresh 只按 jti 一次性**：没有绑定设备/IP/UA（多点登录各自一份，互不影响）；

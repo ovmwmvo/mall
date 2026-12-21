@@ -47,9 +47,14 @@ Redis(6379)  限流 / 秒杀守卫 / 抢购消息 Stream / 登录锁定 / token 
   - `jwt:revokeBefore:{userType}:{userId}`：禁用/删除/重置密码，以及改角色菜单 / 改 roleKey /
     改菜单权限码 / 删菜单（受影响用户，排除 super_admin）时写入毫秒时间点，
     TTL = 30min + 60s；过滤器按 `iatMs < revokeBefore` 拦截该用户此前全部 token；
-  - `jwt:refresh:{jti}` / `jwt:refreshUser:{userType}:{userId}`：双 token 的刷新令牌登记
+  - `jwt:refresh:{jti}`（值 `userType:userId:familyId`）/ `jwt:refreshUser:{userType}:{userId}`：双 token 的刷新令牌登记
     （access 30 分钟、refresh 7 天，一次性 `GETDEL` 轮换；`revokeAll` 连带清空）。
-    续期走 `auth.refresh`（8090）/ `member.refresh`（8089），前端 401 时自动续期并重放请求。
+    续期走 `auth.refresh`（8090）/ `member.refresh`（8089），前端 401 时自动续期并重放请求；
+  - `jwt:refreshUsed:{jti}` / `jwt:refreshFamily:{familyId}`：refresh 复用检测——旧票被消费后留痕，
+    再次出现即判复用 → 撤销整族 + revokeAll 全部会话（见 `docs/refresh复用检测与登录防护改造.md`）；
+- 登录防护补强（2026-12-21）：图形验证码 `captcha:{captchaId}`（TTL 120s，一次性 GETDEL）；
+  IP 维度限流 `login:ipRate:{ip}`（60s 窗口，默认 30 次/分钟）与 `login:fail:ip:{ip}` / `login:lock:ip:{ip}`
+  （窗口内失败默认 15 次封禁该 IP；成功不清零 IP 失败计数）。`AppController` 取 `X-Forwarded-For` 末段写 `ClientIpContext`。
 
 配合过滤器的「每请求状态复核」（member 查本地 `member_user`，admin 在 8090 查
 `sys_user`、在 8089 经内部命令 `system.internal.userState` 回源，回源不可达 fail-open），

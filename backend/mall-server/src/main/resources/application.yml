@@ -89,6 +89,13 @@ mall:
     max-failures: 5
     lock-minutes: 5
     fail-window-minutes: 10
+    # IP 维度：每分钟最多登录请求数（成功失败都计）；窗口内累计失败达到 ip-max-failures 封禁该 IP
+    ip-limit-per-minute: 30
+    ip-max-failures: 15
+  # 图形验证码：ttl 秒内有效且一次性（GETDEL）；账号失败达到 required-after-failures 次后登录必须带
+  captcha:
+    ttl-seconds: 120
+    required-after-failures: 2
   # ============================================================
   # 第 12 期：后台负载（MQ 消费 + 对账 + 补偿）已搬到 mall-job-server（8091）。
   # 下面两个开关默认 true，是为了让"单进程跑法"和既有集成测试保持原样；

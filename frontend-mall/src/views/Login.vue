@@ -13,6 +13,15 @@
           <el-input v-model="password" type="password" placeholder="密码"
                     prefix-icon="Lock" size="large" show-password />
         </el-form-item>
+        <!-- 图形验证码：后端 member.captcha 生成（SVG），一次性校验；点击图片换一张 -->
+        <el-form-item>
+          <div class="captcha-row">
+            <el-input v-model="captchaCode" placeholder="验证码" prefix-icon="Key" size="large"
+                      maxlength="4" autocomplete="off" />
+            <img v-if="captchaImage" :src="captchaImage" alt="验证码" title="点击刷新"
+                 class="captcha-img" @click="loadCaptcha" />
+          </div>
+        </el-form-item>
         <el-button type="primary" size="large" style="width:100%"
                    :loading="loading" @click="handleLogin">登录</el-button>
       </el-form>
@@ -24,11 +33,11 @@
 </template>
 
 <script setup>
-import { ref } from 'vue'
+import { ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { useUserStore } from '../store/user.js'
-import { memberRegister } from '../api/member.js'
+import { memberRegister, memberCaptcha } from '../api/member.js'
 
 const username = ref('')
 const password = ref('')
@@ -37,12 +46,34 @@ const loading = ref(false)
 const router = useRouter()
 const userStore = useUserStore()
 
+// 验证码：captchaId 存服务端随机 id，captchaImage 是 SVG data URI（点击图片刷新）
+const captchaId = ref('')
+const captchaCode = ref('')
+const captchaImage = ref('')
+
+async function loadCaptcha() {
+  captchaCode.value = ''
+  try {
+    const data = await memberCaptcha()
+    captchaId.value = data.captchaId
+    captchaImage.value = data.image
+  } catch (e) {
+    // 获取失败拦截器已提示，可点击重试（登录失败后会再自动拉一次）
+  }
+}
+
+onMounted(loadCaptcha)
+
 async function handleLogin() {
   loading.value = true
   try {
-    await userStore.login(username.value, password.value, tenantId.value)
+    await userStore.login(username.value, password.value, tenantId.value,
+      captchaId.value, captchaCode.value)
     ElMessage.success('业主登录成功')
     router.push('/mall/home')
+  } catch (e) {
+    // 验证码一次性：登录失败后换一张
+    await loadCaptcha()
   } finally {
     loading.value = false
   }
@@ -65,4 +96,7 @@ async function handleRegister() {
 .login-card { width:420px; padding:20px; }
 h2 { text-align:center; margin:0 0 4px; font-size:22px; }
 .hint { text-align:center; color:#a8abb2; font-size:12px; margin:16px 0 0; line-height:1.6; }
+.captcha-row { display:flex; gap:8px; width:100%; align-items:center; }
+.captcha-img { height:40px; width:120px; flex-shrink:0; cursor:pointer; border-radius:4px;
+  border:1px solid #dcdfe6; background:#f2f5fa; }
 </style>

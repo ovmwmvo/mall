@@ -107,7 +107,7 @@ GET /app/system:user:list    → {"code":401,"msg":"请先登录"}            �
 | 2 | 默认允许 | 确认，且比原文描述更严重（见上 P0）；**已修 12-09**：两个 AppController 的 dispatch 加 `allowAnonymous` 闸门，默认必须登录；三个匿名命令显式开白名单。实测匿名调 seckill:compensate 从 200 变 401，带 token 恢复 200 | ✅ 已修 P0（文档 12-11 订正漏写的状态） |
 | 3 | 异常回显 | 确认过；**已修 12-09**：真正的收口点是两个 `AppController.dispatch()` 的兜底 catch（比 GlobalExceptionHandler 更靠前，异常到不了它）—— `GlobalExceptionHandler` 也同步改了。日志记全文 + traceId，前端只回固定文案。实测超长 pageSize 返回 `系统异常，请联系管理员（traceId: xxxx）`，不再泄露 `For input string: "..."` | ✅ 已修 P1 |
 | 4 | 明文硬编码口令 | **已修**（12-08 改强口令 + Nacos 配置中心 + `.env.local`） | 文档过时，关闭 |
-| 5 | 登录可爆破 | **已修 12-11**：新增 `LoginGuardService`（两进程各一份），Redis 失败计数 + 临时锁定——连续错 N 次锁 M 分钟（默认 5 次/5 分钟，`mall.login.*` 可配）。锁定期内直接拒绝、不查库不比 BCrypt；登录成功清零；账号维度隔离（C 端 `tenantId:username`，后台 `username`）。接入 `auth.login` + `member.login`。未做验证码/IP 限流（后者可用现成令牌桶 `RateLimitService` 补）。测试 7 例 | ✅ 已修 P2 |
+| 5 | 登录可爆破 | **已修 12-11**：新增 `LoginGuardService`（两进程各一份），Redis 失败计数 + 临时锁定——连续错 N 次锁 M 分钟（默认 5 次/5 分钟，`mall.login.*` 可配）。锁定期内直接拒绝、不查库不比 BCrypt；登录成功清零；账号维度隔离（C 端 `tenantId:username`，后台 `username`）。接入 `auth.login` + `member.login`。**12-21 补完**：图形验证码（`auth.captcha`/`member.captcha`，SVG 零依赖，失败 2 次后必须带）+ IP 维度限流（`login:ipRate:{ip}` 30 次/分钟；`login:lock:ip:{ip}` 失败 15 次封禁；`ClientIpContext` 取 XFF 末段）；见 `docs/refresh复用检测与登录防护改造.md`。测试 7 + 7 例 | ✅ 已修 P2 |
 | 6 | JWT 24h 无 refresh | 确认 `expiration-ms: 86400000`；**已修 12-21**：access 30 分钟 + refresh 7 天一次性轮换（`auth.refresh` / `member.refresh`，Redis `jwt:refresh:*`），前端 401 静默续期；见 `docs/双token与refresh轮换改造.md` | ✅ 已修 P2 |
 | 7 | 参数校验弱 | **已修 12-11**：新增 `ParamValidator` 桥接（两个进程各一份），用 `DataBinder` 把 Map 绑到带 `jakarta.validation` 注解的 Req DTO，`BaseCmd.checkBean()` 一行调用。迁移了 CartAddReq（数量 1~999，堵住负数）、PageReq（pageSize 1~100，堵住超大分页撑爆）、MemberRegisterReq（@Pattern/@Size/@NotBlank）；违规统一 `BizException(400, 文案)` 走既有脱敏链路。DTO 放 server 模块，api 保持零依赖。测试 10 例 | ✅ 已修 P2 |
 | 8 | StdOutImpl | 确认过；**已修 12-09**：三个服务的 yml 都改成 `Slf4jImpl`，需要看 SQL 时用 `--logging.level.com.mallpro.mapper=debug` 临时打开 | ✅ 已修 P1 |
@@ -163,7 +163,7 @@ GET /app/system:user:list    → {"code":401,"msg":"请先登录"}            �
 | 手段 | 防什么 | 落地点 | 阶段 |
 |---|---|---|---|
 | BCrypt/Argon2 + 独立 salt | 拖库后口令被还原 | ✅ 已有 | — |
-| 登录失败锁定 + 验证码 + 渐进延迟 | 暴力破解、撞库 | `LoginCmd` + Redis 计数 | M2 |
+| 登录失败锁定 + 验证码 + 渐进延迟 | 暴力破解、撞库 | ✅ `LoginGuardService`（账号/IP 双维度 + IP 速率）+ `CaptchaService`（2026-12-21） | 已完成 |
 | 短时 JWT + refresh 轮换 + `jti` 黑名单 | token 泄露、无法登出 | `JwtUtil` / `JwtAuthFilter` | M2 |
 | 密钥外置 + 定期轮换 | 源码泄露导致全量伪造 token | `application.yml` → 环境变量 | M2 / M3 |
 | 敏感操作二次验证（改密、支付、提现） | 会话被劫持后的高危操作 | 新增 Cmd 时 | M1 |
@@ -298,7 +298,7 @@ GET /app/system:user:list    → {"code":401,"msg":"请先登录"}            �
 ### M2 — 功能完工后集中加（外层壳，零返工）
 
 - [ ] `RequestSignFilter`（HMAC-SHA256 + timestamp ±5min + Redis nonce `SETEX`）+ 前端 `request.js` 签名拦截器
-- [ ] 登录失败锁定 / 验证码；JWT 缩短 + refresh + `jti` 黑名单
+- [x] 登录失败锁定 / 验证码 / IP 维度限流；JWT 缩短 + refresh + `jti` 黑名单（2026-12-21 完成，学习版）
 - [ ] 用户维度 + 设备维度限流（复用 Redis Lua 令牌桶）
 - [ ] HTTPS + HSTS + 安全响应头复核；`useSSL=true`
 - [ ] 密钥全部外置并轮换；关 `StdOutImpl`；关生产 Actuator/Swagger

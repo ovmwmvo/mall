@@ -28,6 +28,8 @@ import java.util.Map;
  *     3) Redis `jwt:refresh:{jti}` 必须存在且归属该 userId（登出/禁用/改权限/已被用过 → 401）
  *     4) 账号当前状态、租户状态复核（与过滤器同一套 guard）
  *     5) 一次性消费旧 refresh（GETDEL）→ 签新 access + 新 refresh（轮换，旧 refresh 复用即 401）
+ *     6) 复用检测：已消费过的旧 refresh 再次出现（jwt:refreshUsed:{jti} 留痕命中）
+ *        → 撤销整族 refresh + revokeAll 该用户（保守止损，access 也立刻失效），返回 REUSE_MSG
  *   权限重新查库：即使改了角色/菜单没触发撤销，续出来的新 access 也是最新权限。
  *
  * 返回结构与 auth.login 对齐（token / refreshToken / userId / tenantId / nickname / permissions / roles），
@@ -36,6 +38,9 @@ import java.util.Map;
 @Component
 @MiniCmd(serviceCode = ServiceCodes.AUTH_REFRESH, allowAnonymous = true)
 public class RefreshCmd extends BaseCmd {
+
+    /** 复用检测命中的统一文案（与前端提示直接对应） */
+    static final String REUSE_MSG = "检测到刷新令牌被重复使用，已撤销全部登录会话，请重新登录";
 
     private final JwtUtil jwtUtil;
     private final TokenGuardService tokenGuard;
@@ -84,8 +89,13 @@ public class RefreshCmd extends BaseCmd {
         String username = claims.getSubject();
         String jti = claims.getId();
 
-        // 先只读校验，再做状态复核，最后才一次性消费（避免状态不对时白白把令牌消费掉）
+        // 先只读校验，再做状态复核，最后才一次性消费（避免状态不对时白白把令牌消费掉）。
+        // 预检失败时先分辨「复用」还是「普通失效」：
+        //   用过的旧 refresh 再次出现（jwt:refreshUsed 留痕命中）→ 复用检测，撤销整族 + 全部会话
         if (!tokenGuard.isRefreshActive(jti, "admin", userId)) {
+            if (tokenGuard.detectReuse(jti, "admin", userId)) {
+                throw new BizException(401, REUSE_MSG);
+            }
             throw new BizException(401, "登录已失效，请重新登录");
         }
         if (!userStateGuard.isActive(userId)) {
@@ -94,8 +104,12 @@ public class RefreshCmd extends BaseCmd {
         if (!tenantGuard.isActive(tenantId)) {
             throw new BizException(403, "租户已停用，请联系平台管理员");
         }
-        // 一次性消费（GETDEL）：并发双刷只有一个请求能成功
-        if (!tokenGuard.consumeRefresh(jti, "admin", userId)) {
+        // 一次性消费（GETDEL）：并发双刷只有一个请求能成功；顺带完成复用判定
+        TokenGuardService.RefreshConsumeResult consumed = tokenGuard.consumeRefresh(jti, "admin", userId);
+        if (consumed.getStatus() == TokenGuardService.RefreshStatus.REUSED) {
+            throw new BizException(401, REUSE_MSG);
+        }
+        if (consumed.getStatus() != TokenGuardService.RefreshStatus.OK) {
             throw new BizException(401, "登录已失效，请重新登录");
         }
 
@@ -108,8 +122,11 @@ public class RefreshCmd extends BaseCmd {
 
         String token = jwtUtil.generate(userId, tenantId, username, permissions, roles);
         String refreshToken = jwtUtil.generateRefresh(userId, tenantId, username, null);
+        // 轮换出来的新 refresh 续同族（familyId 来自刚消费的旧票）；老数据没有族就新开一族
+        String familyId = consumed.getFamilyId() == null
+                ? java.util.UUID.randomUUID().toString() : consumed.getFamilyId();
         tokenGuard.storeRefresh(jwtUtil.parse(refreshToken).getId(), "admin",
-                userId, jwtUtil.getRefreshExpirationMs() / 1000);
+                userId, jwtUtil.getRefreshExpirationMs() / 1000, familyId);
 
         Map<String, Object> result = new HashMap<>();
         result.put("token", token);

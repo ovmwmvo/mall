@@ -29,17 +29,20 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 /**
  * 【双 token · member.refresh 验收】mall-server 侧
  *
- * 覆盖四个场景：
+ * 覆盖场景：
  *   1. 业主登录返回 token + refreshToken；member.refresh 换新的一对，新 access 能调白名单命令；
- *      旧 refresh 复用 401（一次性轮换）
+ *      旧 refresh 复用 → 401 复用文案，并且整族撤销（轮换出的新 refresh / 新 access 立刻失效）
  *   2. 后台 refresh（userType 非 member）不能走 member.refresh；业主 refresh 不能当 access 用
- *   3. member.logout 带 refreshToken → refresh 立刻失效
+ *   3. member.logout 带 refreshToken → refresh 立刻失效（普通失效文案）
  *   4. 直接 SQL 禁用业主 → refresh 401 账号已停用
  */
 @SpringBootTest
 @AutoConfigureMockMvc
 @TestPropertySource(properties = "mall.system-server.base-url=http://127.0.0.1:1")
 class MemberRefreshTest {
+
+    /** 与 MemberRefreshCmd.REUSE_MSG 一致 */
+    private static final String REUSE_MSG = "检测到刷新令牌被重复使用，已撤销全部登录会话，请重新登录";
 
     private static final String USERNAME = "refresh-" + System.currentTimeMillis();
 
@@ -66,8 +69,11 @@ class MemberRefreshTest {
     void tearDown() {
         jdbcTemplate.update("DELETE FROM member_user WHERE username = ?", USERNAME);
         for (String jti : jtis) {
+            String family = redis.opsForValue().get("jwt:refreshUsed:" + jti);
+            if (family != null && !"legacy".equals(family)) redis.delete("jwt:refreshFamily:" + family);
             redis.delete("jwt:blacklist:" + jti);
             redis.delete("jwt:refresh:" + jti);
+            redis.delete("jwt:refreshUsed:" + jti);
         }
         redis.delete("jwt:refreshUser:member:" + memberId);
         redis.delete("jwt:revokeBefore:member:" + memberId);
@@ -76,7 +82,7 @@ class MemberRefreshTest {
     }
 
     @Test
-    void memberRefreshRotatesAndRejectsReuse() throws Exception {
+    void memberRefreshRotatesAndReplayRevokesFamily() throws Exception {
         Map<?, ?> login = doLogin();
         String access = track((String) login.get("token"));
         String refresh = track((String) login.get("refreshToken"));
@@ -97,12 +103,23 @@ class MemberRefreshTest {
         mvc.perform(get("/app/address:list").header("Authorization", "Bearer " + newAccess))
                 .andExpect(jsonPath("$.code").value(200));
 
-        // 旧 refresh 复用 → 401
+        // 【复用检测】旧 refresh 再次出现 → 401 复用文案
         mvc.perform(post("/app/member.refresh").param("refreshToken", refresh))
+                .andExpect(jsonPath("$.code").value(401))
+                .andExpect(jsonPath("$.msg").value(REUSE_MSG));
+
+        // 整族撤销：轮换出来的新 refresh 失效；revokeAll 让新 access 也立刻失效
+        mvc.perform(post("/app/member.refresh").param("refreshToken", newRefresh))
+                .andExpect(jsonPath("$.code").value(401))
+                .andExpect(jsonPath("$.msg").value("登录已失效，请重新登录"));
+        mvc.perform(get("/app/address:list").header("Authorization", "Bearer " + newAccess))
                 .andExpect(jsonPath("$.code").value(401))
                 .andExpect(jsonPath("$.msg").value("登录已失效，请重新登录"));
 
-        mvc.perform(post("/app/member.refresh").param("refreshToken", newRefresh))
+        // 重新登录后恢复正常
+        Map<?, ?> fresh = doLogin();
+        String freshRefresh = track((String) fresh.get("refreshToken"));
+        mvc.perform(post("/app/member.refresh").param("refreshToken", freshRefresh))
                 .andExpect(jsonPath("$.code").value(200));
     }
 
@@ -136,8 +153,10 @@ class MemberRefreshTest {
                         .param("refreshToken", refresh))
                 .andExpect(jsonPath("$.code").value(200));
 
+        // 登出是主动撤销，不是复用：普通失效文案
         mvc.perform(post("/app/member.refresh").param("refreshToken", refresh))
-                .andExpect(jsonPath("$.code").value(401));
+                .andExpect(jsonPath("$.code").value(401))
+                .andExpect(jsonPath("$.msg").value("登录已失效，请重新登录"));
     }
 
     @Test

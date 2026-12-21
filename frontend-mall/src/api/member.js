@@ -7,8 +7,14 @@ import { call } from './request'
 // 注意：token 同样存 localStorage 的 mall_token，因为 request.js 拦截器只读这一个 key，
 // 买家端页面（/mall/*）才能复用。三端隔离靠后端 JWT 的 userType + 命令白名单。
 
-export function memberLogin(username, password, tenantId) {
-  return call(CODES.MEMBER_LOGIN, { username, password, tenantId }, 'post')
+// 登录：captchaId / captchaCode 来自验证码接口（member.captcha）与用户输入
+export function memberLogin(username, password, tenantId, captchaId, captchaCode) {
+  return call(CODES.MEMBER_LOGIN, { username, password, tenantId, captchaId, captchaCode }, 'post')
+}
+
+// C 端图形验证码：返回 { captchaId, image(data:image/svg+xml;base64), expireIn }，一次性
+export function memberCaptcha() {
+  return call(CODES.MEMBER_CAPTCHA, {}, 'post')
 }
 
 export function memberRegister(username, password, tenantId, nickname) {

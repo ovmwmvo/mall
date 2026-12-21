@@ -13,8 +13,8 @@ export const useUserStore = defineStore('user', {
         })()
     }),
     actions: {
-        async login(username, password, tenantId) {
-            const data = await memberLogin(username, password, Number(tenantId))
+        async login(username, password, tenantId, captchaId = '', captchaCode = '') {
+            const data = await memberLogin(username, password, Number(tenantId), captchaId, captchaCode)
             this.token = data.token
             this.info = {
                 userId: data.userId,

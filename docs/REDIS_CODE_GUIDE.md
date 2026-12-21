@@ -384,9 +384,15 @@ curl -s localhost:8091/job/health | python -c \
   `jwt:blacklist:{jti}`（登出，TTL=剩余有效期）与
   `jwt:revokeBefore:{userType}:{userId}`（禁用/删除/重置密码/权限变更，毫秒时间点，TTL=30min+60s），
   见 `docs/token撤销与登出失效改造.md`；
-- 双 token 续期：`jwt:refresh:{jti}`（一次性 `GETDEL` 轮换，TTL=7 天）与
+- 双 token 续期：`jwt:refresh:{jti}`（值 `userType:userId:familyId`，一次性 `GETDEL` 轮换，TTL=7 天）与
   `jwt:refreshUser:{userType}:{userId}`（SET，`revokeAll` 一键清空），
-  见 `docs/双token与refresh轮换改造.md`
+  见 `docs/双token与refresh轮换改造.md`；
+- refresh 复用检测：`jwt:refreshUsed:{jti}`（已消费留痕，TTL=7 天）与 `jwt:refreshFamily:{familyId}`
+  （同一次登录的整族票），旧票重放 → 撤销整族 + `revokeAll`；
+- 图形验证码：`captcha:{captchaId}` = 4 位明文（TTL=120s，一次性 `GETDEL`），`auth.captcha` / `member.captcha` 签发；
+- IP 维度登录限流：`login:ipRate:{ip}`（60s 固定窗口，默认 30 次/分钟）、
+  `login:fail:ip:{ip}` / `login:lock:ip:{ip}`（窗口内失败默认 15 次封禁该 IP）；
+  见 `docs/refresh复用检测与登录防护改造.md`
 - `mall-system-server` 也真正用上了 Redis（登录锁定 + token 撤销），不再是「配了没用」
 
 **另一处同类错位**（本次未改，属于安全文档体系）：`docs/M2_CHECKLIST.md` 第 ② 项标「已验收」，

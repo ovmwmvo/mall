@@ -10,8 +10,8 @@ export const useUserStore = defineStore('user', {
         info:null
     }),
     actions: {
-        async login(username, password) {
-            const data = await login(username, password)    //调 api/auth.js
+        async login(username, password, captchaId = '', captchaCode = '') {
+            const data = await login(username, password, captchaId, captchaCode)    //调 api/auth.js
             this.token = data.token
             //注意：await 等接口返回；this 就是 state；字段对应后端 LoginCmd 返回的 6 个值
             this.info = {userId:data.userId,tenantId:data.tenantId,nickname:data.nickname,
