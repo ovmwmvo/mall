@@ -108,6 +108,18 @@
                     <failBuildOnCVSS>7</failBuildOnCVSS>
                     <skipTestScope>true</skipTestScope>
                     <formats>HTML,JSON</formats>
+                    <!-- 漏洞库缓存固定目录：CI 缓存这个目录即可，避免每次重拉 NVD 全量 -->
+                    <dataDirectory>${user.home}/.m2/repository/org/owasp/dependency-check-data</dataDirectory>
+                    <nvdValidForHours>168</nvdValidForHours>
+                    <!-- 有 NVD API key 时从环境变量读（无 key 时限流 6s/请求，首次拉取会很久） -->
+                    <nvdApiKeyEnvironmentVariable>NVD_API_KEY</nvdApiKeyEnvironmentVariable>
+                    <!-- NVD 无 key 时限流 6s/请求；每页 2000（API 上限）减少请求数。
+                         有 key 时可用 -DnvdApiKey=... 或 NVD_API_KEY 环境变量提速 -->
+                    <nvdApiDelay>6000</nvdApiDelay>
+                    <nvdApiResultsPerPage>2000</nvdApiResultsPerPage>
+                    <connectionTimeout>30000</connectionTimeout>
+                    <readTimeout>120000</readTimeout>
+                    <nvdMaxRetryCount>5</nvdMaxRetryCount>
                 </configuration>
             </plugin>
         </plugins>

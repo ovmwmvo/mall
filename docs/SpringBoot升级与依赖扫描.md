@@ -50,10 +50,23 @@ mvn org.owasp:dependency-check-maven:13.1.0:check
 配置 `failBuildOnCVSS=7`（高危及以上直接失败）、`skipTestScope=true`、报告 HTML + JSON 落在各模块 `target/`。
 首次运行会拉 NVD 漏洞库（几百 MB），CI 里应缓存 `~/.m2/repository/org/owasp`。
 
-**本轮实测状态**：前端基线已跑（`npm audit --omit=dev` 两端均 0 漏洞）；后端插件已接入并验证命令可调用，
-但首次 `mvn org.owasp:dependency-check-maven:13.1.0:check` 在 NVD 数据拉取阶段 17 分钟无进展，
-未产出基线报告，已终止后台任务并确认无残留进程。生产/CI 要出后端基线，需配 NVD API key
-（`-DnvdApiKey=...`）并缓存漏洞库，或改走离线 NVD 镜像；**不能把"已接入"当成"已扫出 0 漏洞"**。
+**诊断与调参（2026-12-22 续）**：首次扫描失败根因是 `NvdApiException: NVD Returned Status Code: 521`
+（Cloudflare 源站临时故障），不是本地网络；NVD JSON API 直接探测小/大请求都返回 200。
+插件已调成：
+- `dataDirectory` 固定到 `~/.m2/repository/org/owasp/dependency-check-data`，`nvdValidForHours=168`（缓存 7 天，CI 缓存这个目录即可）；
+- `nvdApiKeyEnvironmentVariable=NVD_API_KEY`（有 key 才不会被 6s/请求限流拖死）；
+- `nvdApiDelay=6000`、`nvdApiResultsPerPage=2000`（API 上限，减少请求数）；
+- `connectionTimeout/readTimeout/nvdMaxRetryCount` 放大。
+
+**OSV 快速基线（补充，已出报告）**：`docs/deploy/osv-baseline.py` 从打包好的
+`mall-server` / `mall-system-server` fat jar 的 `BOOT-INF/lib/` 提取**真实运行时依赖**
+（比本地仓库全量扫描准确得多），调用 OSV.dev API 批量查询。
+本次扫描 **106 个运行时依赖，命中 84 条漏洞、涉及 21 个依赖**（如 jackson 2.19.2、logback-core 1.5.20
+等新披露的 CVE，多数是 DoS/反序列化类），报告见 `docs/deploy/osv-baseline-report.md`。
+**不要把它读成"已清零"**——基线的作用是记录当前状态、后续升级时逐条消化。
+
+一键脚本：`docs/deploy/dependency-scan.ps1`（`-OsvOnly` 只跑快速基线，`-OwaspOnly` 只跑正式）。
+CI 建议先设 `NVD_API_KEY` 环境变量，再缓存 `~/.m2/repository/org/owasp/dependency-check-data`。
 
 前端两端基线：
 
@@ -71,12 +84,14 @@ cd frontend-mall  && npm audit --omit=dev   # found 0 vulnerabilities
 - 经网关 48080 冒烟：`login 200`（`mustChangePassword=false`，开关仍关）、`whoami 200`、
   `goods:list 200`、`order:list 200`、`refresh 200`、**旧 refresh 复用 401**——Nacos 配置读取、
   Redis 会话、JWT 双 token、网关路由在升级后均正常。
-- 前端 `npm audit --omit=dev` 两端 0 漏洞；后端 OWASP 首次扫描未完成（见 §三），待 CI 配 NVD API key 后补基线。
+- 前端 `npm audit --omit=dev` 两端 0 漏洞；OSV 快速基线已产出（106 依赖 / 84 条命中，见 `docs/deploy/osv-baseline-report.md`）；后端 OWASP 正式基线已调参并重新拉 NVD 数据中。
 
 ## 五、已知边界
 
 - Boot 3.5.x 本身按公开资料在 2026-11 停止免费支持，本轮只是从明显过旧的 3.2.5 升到该分支最后一版；
   真正上 Boot 4 需 Cloud 2025.1.x + Alibaba 2025.1.0.0 整套再升，另行安排。
-- OWASP 扫描依赖 NVD 在线数据；本机首次拉取 17 分钟无进展（NVD API 本身可达），
-  未产出后端基线报告；离线环境/CI 需提前缓存数据库、配 NVD API key 或用离线 NVD 镜像。
+- OWASP 扫描依赖 NVD 在线数据；本机首次遇到 521（Cloudflare 源站临时故障），调参后重试中；
+  CI 必须配 NVD API key 并缓存漏洞库目录，否则首次拉取会非常久。
+- OSV 基线的 CVSS 字段是原始向量（如 `CVSS:3.1/AV:N/...`），未换算成数字分数；
+  本地仓库未映射的 jar（如 spring-boot-jarmode-tools）会跳过。
 - 升级后未改业务代码语义；`@MockitoSpyBean` 与 `getStatusCode().value()` 是 API 迁移，非功能变更。
