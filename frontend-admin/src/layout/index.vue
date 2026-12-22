@@ -61,7 +61,17 @@
     </el-container>
 
     <!-- 自助改密弹窗：成功后后端撤销全部会话，这里清本地并回登录页 -->
-    <el-dialog v-model="pwdVisible" title="修改密码" width="420px">
+    <el-dialog v-model="pwdVisible"
+               :title="sessionFlags.mustChangePassword ? '请先修改默认口令' : '修改密码'"
+               width="420px"
+               :show-close="!sessionFlags.mustChangePassword"
+               :close-on-click-modal="!sessionFlags.mustChangePassword"
+               :close-on-press-escape="!sessionFlags.mustChangePassword">
+      <!-- 强制改密：不可关闭、遮罩点击/ESC 都无效；后端闸门也会拒绝其它业务命令 -->
+      <el-alert v-if="sessionFlags.mustChangePassword" type="warning" :closable="false"
+                title="当前账号仍在使用默认口令"
+                description="请先修改密码，完成后需重新登录；修改前无法使用业务功能。"
+                show-icon style="margin-bottom:12px" />
       <el-form label-width="92px">
         <el-form-item label="原密码">
           <el-input v-model="pwdForm.oldPassword" type="password" show-password placeholder="请输入当前密码" />
@@ -74,7 +84,7 @@
         </el-form-item>
       </el-form>
       <template #footer>
-        <el-button @click="pwdVisible = false">取消</el-button>
+        <el-button v-if="!sessionFlags.mustChangePassword" @click="pwdVisible = false">取消</el-button>
         <el-button type="primary" :loading="pwdLoading" @click="submitPwd">确定</el-button>
       </template>
     </el-dialog>
@@ -84,9 +94,10 @@
 <script setup>
 import {useRoute,useRouter}from 'vue-router'
 import {useUserStore} from "../store/user.js";
-import {onMounted,reactive,ref}from 'vue'
+import {onMounted,reactive,ref,watch}from 'vue'
 import {ElMessage} from 'element-plus'
 import {changePassword} from '../api/auth'
+import { sessionFlags } from '../store/sessionFlags'
 import {DataBoard} from "@element-plus/icons-vue";
 const route = useRoute();
 const router = useRouter();
@@ -101,6 +112,14 @@ async function logout() {
 const pwdVisible = ref(false)
 const pwdLoading = ref(false)
 const pwdForm = reactive({ oldPassword: '', newPassword: '', confirmPassword: '' })
+// 【默认口令强制修改】标记为真时自动弹出且不允许关闭；
+// immediate 保证刷新页面后（标记从 localStorage 恢复）也立刻弹窗。
+watch(() => sessionFlags.mustChangePassword, v => {
+  if (v) {
+    Object.assign(pwdForm, { oldPassword: '', newPassword: '', confirmPassword: '' })
+    pwdVisible.value = true
+  }
+}, { immediate: true })
 function openPwdDialog() {
   Object.assign(pwdForm, { oldPassword: '', newPassword: '', confirmPassword: '' })
   pwdVisible.value = true

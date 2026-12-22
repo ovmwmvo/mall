@@ -7,6 +7,7 @@ import com.mallpro.common.ClientIpContext;
 import com.mallpro.common.ServiceCodes;
 import com.mallpro.entity.MemberUser;
 import com.mallpro.mapper.MemberUserMapper;
+import com.mallpro.security.DefaultPasswordGuard;
 import com.mallpro.security.JwtUtil;
 import com.mallpro.service.CaptchaService;
 import com.mallpro.service.LoginGuardService;
@@ -44,6 +45,7 @@ public class MemberLoginCmd extends BaseCmd {
     private final LoginGuardService loginGuard;
     private final TokenGuardService tokenGuard;
     private final CaptchaService captchaService;
+    private final DefaultPasswordGuard passwordGuard;
     private final BCryptPasswordEncoder encoder = new BCryptPasswordEncoder();
 
     /** 账号失败次数达到该值后，登录必须带图形验证码 */
@@ -52,13 +54,14 @@ public class MemberLoginCmd extends BaseCmd {
 
     public MemberLoginCmd(MemberUserMapper mapper, JwtUtil jwtUtil, TenantAccessGuard tenantGuard,
                           LoginGuardService loginGuard, TokenGuardService tokenGuard,
-                          CaptchaService captchaService) {
+                          CaptchaService captchaService, DefaultPasswordGuard passwordGuard) {
         this.mapper = mapper;
         this.jwtUtil = jwtUtil;
         this.tenantGuard = tenantGuard;
         this.loginGuard = loginGuard;
         this.tokenGuard = tokenGuard;
         this.captchaService = captchaService;
+        this.passwordGuard = passwordGuard;
     }
 
     @Override
@@ -120,8 +123,10 @@ public class MemberLoginCmd extends BaseCmd {
         // 密码验证通过 → 只清账号维度失败计数（IP 维度不清：防止用正常账号洗白 IP 失败账）
         loginGuard.clear("member", account);
 
+        // 【默认口令强制修改】同后台：明文命中默认口令则签受限 access（开关默认关）
+        boolean mustChange = passwordGuard.isDefaultPassword(params.get("password"));
         String token = jwtUtil.generateMember(user.getId(), user.getTenantId(),
-                user.getUsername(), USER_TYPE);
+                user.getUsername(), USER_TYPE, mustChange);
         // 【双 token】access 短效 + refresh 长效（Redis 登记、一次性轮换）
         String refreshToken = jwtUtil.generateRefresh(user.getId(), user.getTenantId(),
                 user.getUsername(), USER_TYPE);
@@ -135,6 +140,7 @@ public class MemberLoginCmd extends BaseCmd {
         result.put("tenantId", user.getTenantId());
         result.put("nickname", user.getNickname());
         result.put("userType", USER_TYPE);
+        result.put("mustChangePassword", mustChange);   // 前端据此弹出不可关闭的改密对话框
         return result;
     }
 

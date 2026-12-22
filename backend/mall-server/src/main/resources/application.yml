@@ -98,6 +98,11 @@ mall:
   captcha:
     ttl-seconds: 120
     required-after-failures: 2
+  # 【默认口令强制修改 · M3 闭环】默认关（开发照常用种子口令 123456），prod profile 打开：
+  # 登录后签发 mustChangePassword claim，业务入口只放行改密/登出/whoami/续期
+  password:
+    force-change:
+      enabled: ${MALL_FORCE_CHANGE_PASSWORD:false}
   # ============================================================
   # 第 12 期：后台负载（MQ 消费 + 对账 + 补偿）已搬到 mall-job-server（8091）。
   # 下面两个开关默认 true，是为了让"单进程跑法"和既有集成测试保持原样；

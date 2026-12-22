@@ -8,7 +8,7 @@
           <el-input v-model="query.roleName" placeholder="搜索角色名" style="width:180px;margin-right:8px"
                     clearable @keyup.enter="loadData" />
           <el-button type="primary" @click="loadData">查询</el-button>
-          <el-button type="success" @click="openAdd">新增角色</el-button>
+          <el-button type="success" v-permission="'system:role:list'" @click="openAdd">新增角色</el-button>
         </div>
       </div>
     </template>
@@ -27,8 +27,8 @@
       </el-table-column>
       <el-table-column label="操作" width="240">
         <template #default="{ row }">
-          <el-button size="small" @click="openEdit(row)">编辑</el-button>
-          <el-button size="small" type="primary" @click="openAssign(row)">分配权限</el-button>
+          <el-button size="small" v-permission.disable="'system:role:list'" @click="openEdit(row)">编辑</el-button>
+          <el-button size="small" type="primary" v-permission.disable="'system:role:list'" @click="openAssign(row)">分配权限</el-button>
         </template>
       </el-table-column>
     </el-table>

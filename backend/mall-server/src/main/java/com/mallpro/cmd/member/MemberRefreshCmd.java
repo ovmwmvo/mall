@@ -6,6 +6,7 @@ import com.mallpro.common.BizException;
 import com.mallpro.common.ServiceCodes;
 import com.mallpro.entity.MemberUser;
 import com.mallpro.mapper.MemberUserMapper;
+import com.mallpro.security.DefaultPasswordGuard;
 import com.mallpro.security.JwtUtil;
 import com.mallpro.service.MemberStateGuard;
 import com.mallpro.service.TenantAccessGuard;
@@ -38,15 +39,18 @@ public class MemberRefreshCmd extends BaseCmd {
     private final MemberUserMapper memberUserMapper;
     private final MemberStateGuard memberStateGuard;
     private final TenantAccessGuard tenantGuard;
+    private final DefaultPasswordGuard passwordGuard;
 
     public MemberRefreshCmd(JwtUtil jwtUtil, TokenGuardService tokenGuard,
                             MemberUserMapper memberUserMapper, MemberStateGuard memberStateGuard,
-                            TenantAccessGuard tenantGuard) {
+                            TenantAccessGuard tenantGuard,
+                            DefaultPasswordGuard passwordGuard) {
         this.jwtUtil = jwtUtil;
         this.tokenGuard = tokenGuard;
         this.memberUserMapper = memberUserMapper;
         this.memberStateGuard = memberStateGuard;
         this.tenantGuard = tenantGuard;
+        this.passwordGuard = passwordGuard;
     }
 
     @Override
@@ -104,8 +108,10 @@ public class MemberRefreshCmd extends BaseCmd {
             throw new BizException(401, "登录已失效，请重新登录");
         }
 
+        // 【默认口令强制修改】续期重查库重判，防止刷新绕过闸门
+        boolean mustChange = passwordGuard.isDefaultHash(user.getPassword());
         String token = jwtUtil.generateMember(user.getId(), user.getTenantId(),
-                user.getUsername(), MemberLoginCmd.USER_TYPE);
+                user.getUsername(), MemberLoginCmd.USER_TYPE, mustChange);
         String refreshToken = jwtUtil.generateRefresh(user.getId(), user.getTenantId(),
                 user.getUsername(), MemberLoginCmd.USER_TYPE);
         // 新 refresh 续同族（familyId 来自刚消费的旧票）；老数据没有族就新开一族
@@ -122,6 +128,7 @@ public class MemberRefreshCmd extends BaseCmd {
         result.put("tenantId", user.getTenantId());
         result.put("nickname", user.getNickname());
         result.put("userType", MemberLoginCmd.USER_TYPE);
+        result.put("mustChangePassword", mustChange);
         return result;
     }
 }

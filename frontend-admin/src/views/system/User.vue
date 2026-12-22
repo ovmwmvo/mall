@@ -8,7 +8,7 @@
           <el-input v-model="query.username" placeholder="搜索用户名" style="width:180px;margin-right:8px"
                     clearable @keyup.enter="loadData" />
           <el-button type="primary" @click="loadData">查询</el-button>
-          <el-button type="success" @click="openAdd">新增用户</el-button>
+          <el-button type="success" v-permission="'system:user:list'" @click="openAdd">新增用户</el-button>
         </div>
       </div>
     </template>
@@ -29,9 +29,9 @@
       </el-table-column>
       <el-table-column label="操作" width="220">
         <template #default="{ row }">
-          <el-button size="small" @click="openEdit(row)">编辑</el-button>
-          <el-button size="small" type="warning" @click="handleResetPwd(row)">重置密码</el-button>
-          <el-button size="small" type="danger" @click="handleDelete(row)">删除</el-button>
+          <el-button size="small" v-permission.disable="'system:user:list'" @click="openEdit(row)">编辑</el-button>
+          <el-button size="small" type="warning" v-permission.disable="'system:user:list'" @click="handleResetPwd(row)">重置密码</el-button>
+          <el-button size="small" type="danger" v-permission.disable="'system:user:list'" @click="handleDelete(row)">删除</el-button>
         </template>
       </el-table-column>
     </el-table>

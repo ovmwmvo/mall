@@ -112,7 +112,7 @@ GET /app/system:user:list    → {"code":401,"msg":"请先登录"}            �
 | 7 | 参数校验弱 | **已修 12-11**：新增 `ParamValidator` 桥接（两个进程各一份），用 `DataBinder` 把 Map 绑到带 `jakarta.validation` 注解的 Req DTO，`BaseCmd.checkBean()` 一行调用。迁移了 CartAddReq（数量 1~999，堵住负数）、PageReq（pageSize 1~100，堵住超大分页撑爆）、MemberRegisterReq（@Pattern/@Size/@NotBlank）；违规统一 `BizException(400, 文案)` 走既有脱敏链路。DTO 放 server 模块，api 保持零依赖。测试 10 例 | ✅ 已修 P2 |
 | 8 | StdOutImpl | 确认过；**已修 12-09**：三个服务的 yml 都改成 `Slf4jImpl`，需要看 SQL 时用 `--logging.level.com.mallpro.mapper=debug` 临时打开 | ✅ 已修 P1 |
 | 9 | `useSSL=false` | 确认，本地内网链路 | 未修 P3（生产改） |
-| 10 | data.sql 共用 hash + 默认口令 | 业务测试口令 `123456` **有意保留**（不是连接口令）；`DefaultPasswordGuard` 已强制首登改密 | 文档过时，关闭 |
+| 10 | data.sql 共用 hash + 默认口令 | 业务测试口令 `123456` **有意保留**（不是连接口令）；**已闭环 12-22**：两进程 `DefaultPasswordGuard` + claim + 入口闸门 + 续期重判（开关默认关、prod 打开），见 `docs/默认口令强制改密与按钮级权限改造.md` | ✅ 已闭环 |
 | 11 | `csrf.disable()` | 确认合理（无状态 JWT） | 维持 |
 | 12 | traceId / 依赖扫描 | 确认无；三个 pom 均无 `dependency-check` / `spotbugs` / `snyk` | 未修 P2 |
 
@@ -308,7 +308,7 @@ GET /app/system:user:list    → {"code":401,"msg":"请先登录"}            �
 ### M3 — 部署上线前
 
 - [ ] 证书、最小权限 DB 账号、非 root 容器、备份与恢复演练
-- [ ] 默认口令**强制首登**修改（`DefaultPasswordGuard` / `mustChangePassword` 仍未移植；自助改密 `auth.changePassword` / `member.changePassword` 已于 2026-12-21 完成，见 `docs/自助改密与验证码频控改造.md`）、内部令牌轮换（2026-12-03 已演练平滑轮换）
+- [x] 默认口令**强制首登**修改（2026-12-22 已完成：`DefaultPasswordGuard` / `mustChangePassword` claim / 两进程前置闸门 / 续期重判 / 前端不可关闭弹窗，见 `docs/默认口令强制改密与按钮级权限改造.md`）、内部令牌轮换（2026-12-03 已演练平滑轮换）
 - [ ] 渗透自查（重点：越权、改价、重放、上传）+ 应急预案
 
 ---

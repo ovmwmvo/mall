@@ -7,6 +7,7 @@ import com.mallpro.common.ClientIpContext;
 import com.mallpro.common.ServiceCodes;
 import com.mallpro.entity.SysUser;
 import com.mallpro.mapper.system.SysUserMapper;
+import com.mallpro.security.DefaultPasswordGuard;
 import com.mallpro.security.JwtUtil;
 import com.mallpro.service.CaptchaService;
 import com.mallpro.service.LoginGuardService;
@@ -48,6 +49,7 @@ public class LoginCmd extends BaseCmd {
     private final LoginGuardService loginGuard;
     private final TokenGuardService tokenGuard;
     private final CaptchaService captchaService;
+    private final DefaultPasswordGuard passwordGuard;
     private final BCryptPasswordEncoder encoder = new BCryptPasswordEncoder();
 
     /** 账号失败次数达到该值后，登录必须带图形验证码 */
@@ -56,13 +58,14 @@ public class LoginCmd extends BaseCmd {
 
     public LoginCmd(SysUserMapper userMapper, JwtUtil jwtUtil, TenantAccessGuard tenantGuard,
                     LoginGuardService loginGuard, TokenGuardService tokenGuard,
-                    CaptchaService captchaService) {
+                    CaptchaService captchaService, DefaultPasswordGuard passwordGuard) {
         this.userMapper = userMapper;
         this.jwtUtil = jwtUtil;
         this.tenantGuard = tenantGuard;
         this.loginGuard = loginGuard;
         this.tokenGuard = tokenGuard;
         this.captchaService = captchaService;
+        this.passwordGuard = passwordGuard;
     }
 
     @Override
@@ -131,7 +134,11 @@ public class LoginCmd extends BaseCmd {
         List<String> permissions = userMapper.queryPermissions(user.getId());
         List<String> roles = userMapper.queryRoles(user.getId());
 
-        String token = jwtUtil.generate(user.getId(), user.getTenantId(), username, permissions, roles);
+        // 【默认口令强制修改】登录用的明文就是库里哈希对应的口令，据此签受限 access；
+        // 开关关闭时 isDefaultPassword 恒 false，行为与改造前完全一致。
+        boolean mustChange = passwordGuard.isDefaultPassword(password);
+        String token = jwtUtil.generate(user.getId(), user.getTenantId(), username,
+                permissions, roles, mustChange);
         // 【双 token】access 有效期短（默认 30 分钟），另发一张 refresh（默认 7 天）登记在 Redis；
         // 前端 access 过期 401 时用 refresh 换新的一对，用户不用重新输密码。
         String refreshToken = jwtUtil.generateRefresh(user.getId(), user.getTenantId(), username, null);
@@ -147,6 +154,7 @@ public class LoginCmd extends BaseCmd {
         result.put("nickname",user.getNickname());
         result.put("permissions",permissions);
         result.put("roles",roles);
+        result.put("mustChangePassword", mustChange);   // 前端据此弹出不可关闭的改密对话框
         return result;
     }
 

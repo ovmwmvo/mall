@@ -87,6 +87,11 @@ mall:
   captcha:
     ttl-seconds: 120
     required-after-failures: 2
+  # 【默认口令强制修改 · M3 闭环】默认关（开发照常用种子口令 123456），prod profile 打开：
+  # 登录后签发 mustChangePassword claim，业务入口只放行改密/登出/whoami/续期
+  password:
+    force-change:
+      enabled: ${MALL_FORCE_CHANGE_PASSWORD:false}
   internal:
     # 必须与主服务一致——网关转发时注入的令牌，本服务校验
     token: ${MALL_INTERNAL_TOKEN:learn-dev-internal-token-change-me}

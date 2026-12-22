@@ -5,7 +5,7 @@
       <template #header>
         <div class="card-header">
           <span>菜单管理</span>
-          <el-button type="primary" size="small" @click="openAdd()">新增菜单</el-button>
+          <el-button type="primary" size="small" v-permission="'system:menu:list'" @click="openAdd()">新增菜单</el-button>
         </div>
       </template>
 
@@ -29,8 +29,8 @@
         <el-table-column prop="sort" label="排序" width="70" />
         <el-table-column label="操作" width="160" fixed="right">
           <template #default="{ row }">
-            <el-button link type="primary" size="small" @click="openEdit(row)">编辑</el-button>
-            <el-button link type="danger" size="small" @click="handleDelete(row)">删除</el-button>
+            <el-button link type="primary" size="small" v-permission.disable="'system:menu:list'" @click="openEdit(row)">编辑</el-button>
+            <el-button link type="danger" size="small" v-permission.disable="'system:menu:list'" @click="handleDelete(row)">删除</el-button>
           </template>
         </el-table-column>
       </el-table>

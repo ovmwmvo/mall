@@ -57,7 +57,12 @@ Redis(6379)  限流 / 秒杀守卫 / 抢购消息 Stream / 登录锁定 / token 
   （窗口内失败默认 15 次封禁该 IP；成功不清零 IP 失败计数）。`AppController` 取 `X-Forwarded-For` 末段写 `ClientIpContext`；
 - 验证码发图频控（2026-12-21）：`login:captchaRate:{ip}`（60s 窗口，默认 60 次/分钟，与登录速率分开计数）；
 - 自助改密（2026-12-21）：`auth.changePassword`（8090）/ `member.changePassword`（8089），
-  成功即 `revokeAll` 撤销全部 access+refresh；见 `docs/自助改密与验证码频控改造.md`。
+  成功即 `revokeAll` 撤销全部 access+refresh；见 `docs/自助改密与验证码频控改造.md`；
+- 默认口令强制改密（2026-12-22）：`mall.password.force-change.enabled` / 环境变量
+  `MALL_FORCE_CHANGE_PASSWORD`（默认 `false`，生产置 `true`）——打开后用 `123456` 登录会签发
+  `mustChangePassword` claim，业务命令 403「请先修改默认口令」，只放行改密/登出/whoami/续期；
+  续期重判哈希、改密后 `revokeAll`，见 `docs/默认口令强制改密与按钮级权限改造.md`。
+  本地端到端验证可用 `$env:MALL_FORCE_CHANGE_PASSWORD='true'` 后再调 `start-all.ps1`（子进程继承环境）。
 
 配合过滤器的「每请求状态复核」（member 查本地 `member_user`，admin 在 8090 查
 `sys_user`、在 8089 经内部命令 `system.internal.userState` 回源，回源不可达 fail-open），

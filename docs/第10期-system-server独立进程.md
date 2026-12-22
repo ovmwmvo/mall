@@ -132,8 +132,10 @@ system-server 复制了一份 `security/*`、`tenant/*`、`service/TenantAccessG
 
 1. **真分库未做**：两个进程共享同一物理库，靠账号权限隔离。第 11 期 Gateway+Nacos 时再分库。
 2. **租户停用缓存不同步**：`TenantAccessGuard` 的 5s 缓存两个 JVM 各自独立，主服务最多 5 秒软失效。
-3. **`system:user:list` 返回了 password 哈希**（本次发现，非本次引入）：`UserListCmd` 未做响应脱敏。
-   属于既有 M1 检查表的漏项，建议下一轮补。
+3. ~~**`system:user:list` 返回了 password 哈希**（本次发现，非本次引入）：`UserListCmd` 未做响应脱敏。
+   属于既有 M1 检查表的漏项，建议下一轮补。~~ → **已修（第 11 期）**：`SysUser.password` 加 `@JsonIgnore`
+   （只影响 JSON 输出，不影响 MyBatis 读写与登录验密）；2026-12-22 补 `UserListPasswordMaskTest` 回归用例，
+   见 `docs/默认口令强制改密与按钮级权限改造.md` §五。
 4. **8090 不应对外暴露**：目前靠内部令牌防伪造，但部署时应加网络策略只让 8089 访问。
 5. **共享代码双份要同步**：`ContextPropagation` 等改一处必须同步另一处。
 

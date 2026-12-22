@@ -6,6 +6,7 @@ import com.mallpro.common.BizException;
 import com.mallpro.common.ServiceCodes;
 import com.mallpro.entity.SysUser;
 import com.mallpro.mapper.system.SysUserMapper;
+import com.mallpro.security.DefaultPasswordGuard;
 import com.mallpro.security.JwtUtil;
 import com.mallpro.service.TenantAccessGuard;
 import com.mallpro.service.TokenGuardService;
@@ -47,14 +48,17 @@ public class RefreshCmd extends BaseCmd {
     private final SysUserMapper userMapper;
     private final UserStateGuard userStateGuard;
     private final TenantAccessGuard tenantGuard;
+    private final DefaultPasswordGuard passwordGuard;
 
     public RefreshCmd(JwtUtil jwtUtil, TokenGuardService tokenGuard, SysUserMapper userMapper,
-                      UserStateGuard userStateGuard, TenantAccessGuard tenantGuard) {
+                      UserStateGuard userStateGuard, TenantAccessGuard tenantGuard,
+                      DefaultPasswordGuard passwordGuard) {
         this.jwtUtil = jwtUtil;
         this.tokenGuard = tokenGuard;
         this.userMapper = userMapper;
         this.userStateGuard = userStateGuard;
         this.tenantGuard = tenantGuard;
+        this.passwordGuard = passwordGuard;
     }
 
     @Override
@@ -120,7 +124,9 @@ public class RefreshCmd extends BaseCmd {
         List<String> permissions = userMapper.queryPermissions(userId);
         List<String> roles = userMapper.queryRoles(userId);
 
-        String token = jwtUtil.generate(userId, tenantId, username, permissions, roles);
+        // 【默认口令强制修改】续期必须重查库重判：否则旧 refresh 能换出干净的令牌绕过闸门。
+        boolean mustChange = passwordGuard.isDefaultHash(user.getPassword());
+        String token = jwtUtil.generate(userId, tenantId, username, permissions, roles, mustChange);
         String refreshToken = jwtUtil.generateRefresh(userId, tenantId, username, null);
         // 轮换出来的新 refresh 续同族（familyId 来自刚消费的旧票）；老数据没有族就新开一族
         String familyId = consumed.getFamilyId() == null
@@ -137,6 +143,7 @@ public class RefreshCmd extends BaseCmd {
         result.put("nickname", user.getNickname());
         result.put("permissions", permissions);
         result.put("roles", roles);
+        result.put("mustChangePassword", mustChange);
         return result;
     }
 }

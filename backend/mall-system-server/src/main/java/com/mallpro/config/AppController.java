@@ -6,6 +6,7 @@ import com.mallpro.cmd.MiniCmd;
 import com.mallpro.common.BizException;
 import com.mallpro.common.R;
 import com.mallpro.event.RequestEvent;
+import com.mallpro.security.DefaultPasswordGuard;
 import com.mallpro.security.UserContext;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.extern.slf4j.Slf4j;
@@ -36,10 +37,17 @@ public class AppController {
 
     private final CmdRegistry registry;
     private final ApplicationEventPublisher publisher;
+    private final DefaultPasswordGuard passwordGuard;
 
-    public AppController(CmdRegistry registry, ApplicationEventPublisher publisher) {
+    /** 【默认口令强制修改】仍带 mustChangePassword 标记的 token 只放行这些命令。 */
+    private static final java.util.Set<String> ALLOW_WHEN_MUST_CHANGE = java.util.Set.of(
+            "auth.changePassword", "auth.logout", "auth.whoami", "auth.refresh");
+
+    public AppController(CmdRegistry registry, ApplicationEventPublisher publisher,
+                         DefaultPasswordGuard passwordGuard) {
         this.registry = registry;
         this.publisher = publisher;
+        this.passwordGuard = passwordGuard;
     }
 
     @GetMapping("/app/{serviceCode}")
@@ -71,6 +79,15 @@ public class AppController {
             if (meta == null || !meta.allowAnonymous()) {
                 if (!UserContext.isLogin()) throw new BizException(401, "请先登录");
             }
+            // 【默认口令强制修改 · 2026-12-22】闸门在统一入口、权限校验之前：
+            // 未改密时统一提示，绕过前端直接 curl 也调不通业务命令。标记来自 JWT claim；
+            // 放行 auth.refresh 是因为续期会重查库重判，签出来的仍是带标记的受限令牌。
+            if (passwordGuard.isEnabled() && UserContext.get() != null
+                    && UserContext.get().isMustChangePassword()
+                    && !ALLOW_WHEN_MUST_CHANGE.contains(serviceCode)) {
+                throw new BizException(403, "请先修改默认口令");
+            }
+
             if (meta != null && !meta.permission().isEmpty()) {
                 if (!UserContext.isLogin()) throw new BizException(401, "请先登录");
                 var roles = UserContext.get().getRoles();

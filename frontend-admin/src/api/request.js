@@ -2,6 +2,7 @@ import axios from 'axios'
 import { ElMessage } from 'element-plus'
 import router from '../router'
 import { CODES } from './codes'
+import { setMustChangePassword } from '../store/sessionFlags'
 
 // 【第 3 步 · 统一请求管道】★ 前端最值得细读的文件
 //
@@ -30,6 +31,9 @@ function refreshAccessToken() {
                 if (body.data.refreshToken) {
                     localStorage.setItem('mall_refresh_token', body.data.refreshToken)   // 轮换：旧 refresh 已作废
                 }
+                // 【默认口令强制修改】续期时后端重查库重判，标记可能变化：
+                // 同步会话标记，防止刷新一次就绕过前端的强制改密提示
+                setMustChangePassword(body.data.mustChangePassword)
                 return body.data.token
             })
             .finally(() => { refreshPromise = null })

@@ -21,6 +21,9 @@ import java.util.Map;
 
 @Component
 public class JwtUtil {
+    /** 自定义 claim：登录时仍在使用默认口令，业务入口要求先改密 */
+    public static final String CLAIM_MUST_CHANGE = "mustChangePassword";
+
     //两个配置字段（从 application.yml 的 mall.jwt.* 读，这就是 @Value 的用法）：
     @Value("${mall.jwt.secret}")
     private String secret;
@@ -37,6 +40,13 @@ public class JwtUtil {
 
     public String generate(Long userId, Long tenantId, String username,
                            java.util.List<String> permissions, java.util.List<String> roles){
+        return generate(userId, tenantId, username, permissions, roles, false);
+    }
+
+    /** 【默认口令强制修改】带 mustChangePassword 标记的 access：入口闸门只允许改密/登出/whoami/续期。 */
+    public String generate(Long userId, Long tenantId, String username,
+                           java.util.List<String> permissions, java.util.List<String> roles,
+                           boolean mustChangePassword){
         Map<String, Object> claims = new HashMap<>();
         claims.put("userId", userId);
         claims.put("tenantId", tenantId);
@@ -45,6 +55,7 @@ public class JwtUtil {
         claims.put("roles", roles);
         claims.put("typ", "access");                      // 访问令牌标记：过滤器拒绝把 refresh 当 access 用
         claims.put("iatMs", System.currentTimeMillis());   // 毫秒签发时间：用户级撤销按毫秒比较，避免同秒误伤新 token
+        if (mustChangePassword) claims.put(CLAIM_MUST_CHANGE, true);
         return Jwts.builder()
                 // jti：每个 token 唯一编号，登出时按它写入 Redis 黑名单
                 .claims(claims).id(java.util.UUID.randomUUID().toString())
@@ -54,6 +65,12 @@ public class JwtUtil {
     }
     /** C 端业主专用：多带一个 userType claim，后台命令据此拒绝。 *///（密钥至少 32 字符，yml 里已经配够了）
     public String generateMember(Long userId, Long tenantId, String username, String userType){
+        return generateMember(userId, tenantId, username, userType, false);
+    }
+
+    /** 同上，业主端也支持默认口令强制改密标记。 */
+    public String generateMember(Long userId, Long tenantId, String username, String userType,
+                                 boolean mustChangePassword){
         Map<String, Object> claims = new HashMap<>();
         claims.put("userId", userId);
         claims.put("tenantId", tenantId);
@@ -63,6 +80,7 @@ public class JwtUtil {
         claims.put("roles", java.util.List.of("member"));
         claims.put("typ", "access");                      // 访问令牌标记：过滤器拒绝把 refresh 当 access 用
         claims.put("iatMs", System.currentTimeMillis());
+        if (mustChangePassword) claims.put(CLAIM_MUST_CHANGE, true);
         return Jwts.builder()
                 // jti：每个 token 唯一编号，登出时按它写入 Redis 黑名单
                 .claims(claims).id(java.util.UUID.randomUUID().toString())

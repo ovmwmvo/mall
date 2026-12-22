@@ -1,5 +1,6 @@
 import { defineStore } from 'pinia'
 import { login, whoami, logout as logoutApi } from '../api/auth'
+import { setMustChangePassword } from './sessionFlags'
 
 // 【第 3 步 · 用户状态管理】
 // 任务：管登录态这一件事——state（数据）+ actions（改数据的方法）
@@ -19,6 +20,8 @@ export const useUserStore = defineStore('user', {
             localStorage.setItem('mall_token',data.token)
             localStorage.setItem('mall_refresh_token',data.refreshToken || '')   // 双 token：续期用
             localStorage.setItem('mall_user',JSON.stringify(this.info))
+            // 【默认口令强制修改】后端判定后写会话标记，布局据此弹不可关闭的改密框
+            setMustChangePassword(data.mustChangePassword)
             return data
         },
 
@@ -53,6 +56,7 @@ export const useUserStore = defineStore('user', {
             localStorage.removeItem('mall_user')
             // 三端隔离：退出必须清身份标记，否则业主退出后登后台会被路由守卫仍当业主
             localStorage.removeItem('mall_user_type')
+            setMustChangePassword(false)   // 清内存标记（本地已清，不会写回幽灵缓存）
         },
         //退出：先通知后端把当前 token 拉黑（旧 token 立刻失效），失败也照样清本地
         async logout() {

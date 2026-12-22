@@ -20,7 +20,9 @@
 >    别把它当成 learn 已有防护；要做请单列任务。
 >    （2026-12-21 补：**自助改密**通道已实现 `auth.changePassword` / `member.changePassword`——验原密码、
 >    6~50 位、改后 `revokeAll` 撤销全部 access+refresh，两前端顶栏「修改密码」入口；
->    但 `DefaultPasswordGuard` / `mustChangePassword` **强制首登改密**仍未移植，见 `docs/自助改密与验证码频控改造.md`。）
+>    **2026-12-22 已移植完成**：两进程 `DefaultPasswordGuard` + `mustChangePassword` claim + 入口前置闸门 +
+>    续期重判，两端强制改密弹窗；开关 `mall.password.force-change.enabled` 默认关、prod 打开。
+>    见 `docs/默认口令强制改密与按钮级权限改造.md`。）
 
 ---
 
@@ -95,10 +97,12 @@
 **系统域**
 - ✅ 2026-12-05 补齐用户 CRUD / 重置密码 / 角色 CRUD / 菜单权限分配（见 §2.1、§2.3）
 - ⚠️ ~~2026-12-05 默认口令强制修改：`DefaultPasswordGuard` + JWT claim + 入口闸门 + `auth.changePassword` 自助改密；dev 默认关、prod profile 强制开~~
-  —— **本条属于本体 `mall-pro`，`mall-pro-learn` 未移植**（无 `DefaultPasswordGuard` / `mustChangePassword` / `auth.changePassword` / `auth.refresh`）。learn 侧认证会话能力见 `docs/token撤销与登出失效改造.md`（登出失效、禁用/删除/重置密码撤销、权限变更即时撤销）
+  —— **原属本体 `mall-pro`，2026-12-22 已移植到 learn**：`DefaultPasswordGuard` / `mustChangePassword` claim /
+  两进程入口前置闸门 / 续期重判全部落地（自助改密与双 token 分别于 12-21 完成），见
+  `docs/默认口令强制改密与按钮级权限改造.md`。learn 侧认证会话能力见 `docs/token撤销与登出失效改造.md`
 - ✅ 2026-12-05 补齐菜单自身 CRUD：`system:menu:save/delete` + `Menu.vue` 树形管理页；平台超管专属（`requirePlatformAdmin`），防环/权限码唯一/有子菜单禁删/删时清角色关联
 
-> **（以下为「本体 mall-pro」的实现，learn 未移植——别当已有防护）**
+> **（以下原为「本体 mall-pro」的实现，2026-12-22 已移植到 learn；差异见 `docs/默认口令强制改密与按钮级权限改造.md`）**
 > **M3 默认口令闭环**：`ProductionPreflight` 原来只检查并拒绝启动（fail-fast 但不修复）。
 > 现在登录/续期时用 `DefaultPasswordGuard` 判定 `123456`，写进 JWT claim `mustChangePassword`；
 > `AppController` 在权限校验**之前**拦截，只放行 `auth.changePassword / auth.logout / auth.whoami`；

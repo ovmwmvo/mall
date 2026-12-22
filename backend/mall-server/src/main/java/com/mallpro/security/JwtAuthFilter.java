@@ -86,6 +86,8 @@ public class JwtAuthFilter extends OncePerRequestFilter {//OncePerRequestFilter�
                 user.setRoles((java.util.List<String>) claims.get("roles"));
                 Object userType = claims.get("userType");
                 user.setUserType(userType == null ? null : userType.toString());
+                // 【默认口令强制修改】标记来自 JWT claim，入口闸门据此拦截业务命令
+                user.setMustChangePassword(Boolean.TRUE.equals(claims.get(JwtUtil.CLAIM_MUST_CHANGE)));
                 // jti / iatMs / exp 供登出与撤销复核使用
                 user.setJti(claims.getId());
                 user.setExpiresAt(claims.getExpiration() == null ? null : claims.getExpiration().getTime() / 1000);

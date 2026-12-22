@@ -30,4 +30,6 @@ public class LoginUser {
     private Long issuedAtMs;
     /** 过期时间（epoch 秒）：登出写黑名单时算 TTL（token 剩余有效期） */
     private Long expiresAt;
+    /** 【默认口令强制修改】仍在使用默认口令：业务入口只允许改密/登出/whoami/续期 */
+    private boolean mustChangePassword;
 }

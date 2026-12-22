@@ -3,7 +3,7 @@
     <template #header>
       <div style="display:flex;justify-content:space-between;align-items:center">
         <span>审计日志（平台 admin）</span>
-        <el-button @click="loadData">刷新</el-button>
+        <el-button v-permission.disable="'system:audit:list'" @click="loadData">刷新</el-button>
       </div>
     </template>
 

@@ -11,7 +11,7 @@
             <el-option label="停用" :value="0" />
           </el-select>
           <el-button type="primary" @click="loadData">查询</el-button>
-          <el-button type="success" @click="openAdd">新建租户</el-button>
+          <el-button type="success" v-permission="'system:tenant:create'" @click="openAdd">新建租户</el-button>
         </div>
       </div>
     </template>
@@ -39,10 +39,10 @@
       <el-table-column prop="createdAt" label="创建时间" width="170" />
       <el-table-column label="操作" width="220">
         <template #default="{ row }">
-          <el-button size="small" @click="openEdit(row)">改名</el-button>
-          <el-button v-if="row.status === 1" size="small" type="warning"
+          <el-button size="small" v-permission.disable="'system:tenant:update'" @click="openEdit(row)">改名</el-button>
+          <el-button v-if="row.status === 1" size="small" type="warning" v-permission.disable="'system:tenant:disable'"
                      @click="handleStatus(row, 'disable')">停用</el-button>
-          <el-button v-else size="small" type="success"
+          <el-button v-else size="small" type="success" v-permission.disable="'system:tenant:enable'"
                      @click="handleStatus(row, 'enable')">启用</el-button>
         </template>
       </el-table-column>

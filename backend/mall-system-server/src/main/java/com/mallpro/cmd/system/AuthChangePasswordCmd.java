@@ -6,6 +6,7 @@ import com.mallpro.common.BizException;
 import com.mallpro.common.ServiceCodes;
 import com.mallpro.entity.SysUser;
 import com.mallpro.mapper.system.SysUserMapper;
+import com.mallpro.security.DefaultPasswordGuard;
 import com.mallpro.security.LoginUser;
 import com.mallpro.security.UserContext;
 import com.mallpro.service.TokenGuardService;
@@ -44,10 +45,13 @@ public class AuthChangePasswordCmd extends BaseCmd {
     private final SysUserMapper userMapper;
     private final TokenGuardService tokenGuard;
     private final BCryptPasswordEncoder encoder = new BCryptPasswordEncoder();
+    private final DefaultPasswordGuard passwordGuard;
 
-    public AuthChangePasswordCmd(SysUserMapper userMapper, TokenGuardService tokenGuard) {
+    public AuthChangePasswordCmd(SysUserMapper userMapper, TokenGuardService tokenGuard,
+                                DefaultPasswordGuard passwordGuard) {
         this.userMapper = userMapper;
         this.tokenGuard = tokenGuard;
+        this.passwordGuard = passwordGuard;
     }
 
     @Override
@@ -68,6 +72,8 @@ public class AuthChangePasswordCmd extends BaseCmd {
         if (newPassword.equals(params.get("oldPassword"))) {
             throw new BizException(400, "新密码不能与原密码相同");
         }
+        // 开关打开时，新口令不能还是默认口令（否则改了等于没改），长度口径也统一由 guard 管
+        passwordGuard.validateNewPassword(newPassword);
     }
 
     @Override

@@ -6,6 +6,7 @@ import com.mallpro.cmd.MiniCmd;
 import com.mallpro.common.BizException;
 import com.mallpro.common.R;
 import com.mallpro.event.RequestEvent;
+import com.mallpro.security.DefaultPasswordGuard;
 import com.mallpro.security.UserContext;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.extern.slf4j.Slf4j;
@@ -35,6 +36,11 @@ import java.util.Map;
 public class AppController {
     private final CmdRegistry registry;
     private final ApplicationEventPublisher publisher;
+    private final DefaultPasswordGuard passwordGuard;
+
+    /** 【默认口令强制修改】仍带 mustChangePassword 标记的 token 只放行这些命令（业主侧）。 */
+    private static final java.util.Set<String> ALLOW_WHEN_MUST_CHANGE = java.util.Set.of(
+            "member.changePassword", "member.logout", "auth.whoami", "member.refresh");
     // 第 11 期：SystemGateway 已下线。Gateway（48080）按 serviceCode 前缀
     // 直接用 lb:// 路由到 system-server，主服务不再承担二跳转发职责。
 
@@ -54,9 +60,11 @@ public class AppController {
             "address:add", "address:list", "address:detail", "address:update",
             "address:delete", "address:setDefault",
             "seckill:activity", "seckill:do");
-    public AppController(CmdRegistry registry, ApplicationEventPublisher publisher) {
+    public AppController(CmdRegistry registry, ApplicationEventPublisher publisher,
+                         DefaultPasswordGuard passwordGuard) {
         this.registry = registry;
         this.publisher = publisher;
+        this.passwordGuard = passwordGuard;
     }
 
     @GetMapping("/app/{serviceCode}")
@@ -101,6 +109,14 @@ public class AppController {
                     && "member".equals(UserContext.get().getUserType())
                     && !MEMBER_ALLOWED.contains(serviceCode)) {
                 throw new BizException(403, "业主账号无权访问：" + serviceCode);
+            }
+
+            // 【默认口令强制修改 · 2026-12-22】与 system 进程同款前置闸门；
+            // 放行 member.refresh 是因为续期会重查库重判，签出来的仍是受限令牌。
+            if (passwordGuard.isEnabled() && UserContext.get() != null
+                    && UserContext.get().isMustChangePassword()
+                    && !ALLOW_WHEN_MUST_CHANGE.contains(serviceCode)) {
+                throw new BizException(403, "请先修改默认口令");
             }
 
             boolean memberCall = UserContext.get() != null
