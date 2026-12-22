@@ -84,14 +84,19 @@ cd frontend-mall  && npm audit --omit=dev   # found 0 vulnerabilities
 - 经网关 48080 冒烟：`login 200`（`mustChangePassword=false`，开关仍关）、`whoami 200`、
   `goods:list 200`、`order:list 200`、`refresh 200`、**旧 refresh 复用 401**——Nacos 配置读取、
   Redis 会话、JWT 双 token、网关路由在升级后均正常。
-- 前端 `npm audit --omit=dev` 两端 0 漏洞；OSV 快速基线已产出（106 依赖 / 84 条命中，见 `docs/deploy/osv-baseline-report.md`）；后端 OWASP 正式基线已调参并重新拉 NVD 数据中。
+- 前端 `npm audit --omit=dev` 两端 0 漏洞；OSV 快速基线已产出（106 依赖 / 84 条命中，见 `docs/deploy/osv-baseline-report.md`）；
+- **OWASP 正式基线已全模块落地**：`mall-server` / `mall-system-server` / `mall-job-server` 各 170 条漏洞
+  （CRITICAL 32 / HIGH 73 / MEDIUM 58 / LOW 7），`mall-gateway` 148 条（CRITICAL 22 / HIGH 66）；
+  完整数据与后续消化路径见 `docs/deploy/owasp-baseline-report.md`。
 
 ## 五、已知边界
 
 - Boot 3.5.x 本身按公开资料在 2026-11 停止免费支持，本轮只是从明显过旧的 3.2.5 升到该分支最后一版；
   真正上 Boot 4 需 Cloud 2025.1.x + Alibaba 2025.1.0.0 整套再升，另行安排。
-- OWASP 扫描依赖 NVD 在线数据；本机首次遇到 521（Cloudflare 源站临时故障），调参后重试中；
-  CI 必须配 NVD API key 并缓存漏洞库目录，否则首次拉取会非常久。
+- OWASP 扫描依赖 NVD 在线数据；本机首次遇到 521（Cloudflare 源站临时故障），调参后重跑成功；
+  CI 必须配 NVD API key 并缓存漏洞库目录，否则首次拉取会非常久（本次无 key 拉 45 万条用了约 26 分钟）。
+- `failBuildOnCVSS=7` 命中大量 CRITICAL/HIGH 会导致构建失败（预期行为）；本次为生成全模块报告，
+  临时把 pom 改成 11 跑完再恢复 7，命令行 `-DfailBuildOnCVSS=11` 因 pom 显式配置优先级更高而不生效。
 - OSV 基线的 CVSS 字段是原始向量（如 `CVSS:3.1/AV:N/...`），未换算成数字分数；
   本地仓库未映射的 jar（如 spring-boot-jarmode-tools）会跳过。
 - 升级后未改业务代码语义；`@MockitoSpyBean` 与 `getStatusCode().value()` 是 API 迁移，非功能变更。
