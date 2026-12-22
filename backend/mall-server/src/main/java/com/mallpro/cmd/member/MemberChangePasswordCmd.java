@@ -9,6 +9,7 @@ import com.mallpro.mapper.MemberUserMapper;
 import com.mallpro.security.DefaultPasswordGuard;
 import com.mallpro.security.LoginUser;
 import com.mallpro.security.UserContext;
+import com.mallpro.service.ChangePasswordGuardService;
 import com.mallpro.service.TokenGuardService;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Component;
@@ -35,12 +36,15 @@ public class MemberChangePasswordCmd extends BaseCmd {
     private final TokenGuardService tokenGuard;
     private final BCryptPasswordEncoder encoder = new BCryptPasswordEncoder();
     private final DefaultPasswordGuard passwordGuard;
+    private final ChangePasswordGuardService changeGuard;
 
     public MemberChangePasswordCmd(MemberUserMapper memberUserMapper, TokenGuardService tokenGuard,
-                                   DefaultPasswordGuard passwordGuard) {
+                                   DefaultPasswordGuard passwordGuard,
+                                   ChangePasswordGuardService changeGuard) {
         this.memberUserMapper = memberUserMapper;
         this.tokenGuard = tokenGuard;
         this.passwordGuard = passwordGuard;
+        this.changeGuard = changeGuard;
     }
 
     @Override
@@ -66,7 +70,12 @@ public class MemberChangePasswordCmd extends BaseCmd {
         if (user == null) {
             throw new BizException(401, "登录已失效，请重新登录");
         }
+        long locked = changeGuard.lockedSeconds(MemberLoginCmd.USER_TYPE, current.getUserId());
+        if (locked > 0) {
+            throw new BizException(429, "旧密码错误次数过多，请 " + (locked + 59) / 60 + " 分钟后再试");
+        }
         if (!encoder.matches(params.get("oldPassword"), user.getPassword())) {
+            changeGuard.recordFailure(MemberLoginCmd.USER_TYPE, current.getUserId());
             throw new BizException(400, "原密码不正确");
         }
 
@@ -77,6 +86,7 @@ public class MemberChangePasswordCmd extends BaseCmd {
 
         // 撤销全部会话：当前 access / 其它设备 access / 全部 refresh
         tokenGuard.revokeAll(MemberLoginCmd.USER_TYPE, user.getId());
+        changeGuard.clear(MemberLoginCmd.USER_TYPE, user.getId());
 
         Map<String, Object> result = new HashMap<>();
         result.put("changed", true);

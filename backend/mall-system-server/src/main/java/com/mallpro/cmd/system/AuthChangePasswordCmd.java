@@ -9,6 +9,7 @@ import com.mallpro.mapper.system.SysUserMapper;
 import com.mallpro.security.DefaultPasswordGuard;
 import com.mallpro.security.LoginUser;
 import com.mallpro.security.UserContext;
+import com.mallpro.service.ChangePasswordGuardService;
 import com.mallpro.service.TokenGuardService;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Component;
@@ -46,12 +47,15 @@ public class AuthChangePasswordCmd extends BaseCmd {
     private final TokenGuardService tokenGuard;
     private final BCryptPasswordEncoder encoder = new BCryptPasswordEncoder();
     private final DefaultPasswordGuard passwordGuard;
+    private final ChangePasswordGuardService changeGuard;
 
     public AuthChangePasswordCmd(SysUserMapper userMapper, TokenGuardService tokenGuard,
-                                DefaultPasswordGuard passwordGuard) {
+                                DefaultPasswordGuard passwordGuard,
+                                ChangePasswordGuardService changeGuard) {
         this.userMapper = userMapper;
         this.tokenGuard = tokenGuard;
         this.passwordGuard = passwordGuard;
+        this.changeGuard = changeGuard;
     }
 
     @Override
@@ -83,8 +87,14 @@ public class AuthChangePasswordCmd extends BaseCmd {
         if (user == null) {
             throw new BizException(401, "登录已失效，请重新登录");
         }
-        // 原密码错：文案明确（已登录用户不是枚举风险），不记登录失败次数
+        // 锁定检查：连续猜错旧密码达阈值后临时锁定，防止拿受限 token 无限爆破
+        long locked = changeGuard.lockedSeconds("admin", current.getUserId());
+        if (locked > 0) {
+            throw new BizException(429, "旧密码错误次数过多，请 " + (locked + 59) / 60 + " 分钟后再试");
+        }
+        // 原密码错：记入改密专用失败计数（与登录失败计数分开，不影响登录锁定）
         if (!encoder.matches(params.get("oldPassword"), user.getPassword())) {
+            changeGuard.recordFailure("admin", current.getUserId());
             throw new BizException(400, "原密码不正确");
         }
 
@@ -95,6 +105,7 @@ public class AuthChangePasswordCmd extends BaseCmd {
 
         // 撤销全部会话：当前 access、其它设备 access、全部 refresh 一并失效
         tokenGuard.revokeAll("admin", user.getId());
+        changeGuard.clear("admin", user.getId());   // 改密成功清零失败计数与锁定
 
         Map<String, Object> result = new HashMap<>();
         result.put("changed", true);

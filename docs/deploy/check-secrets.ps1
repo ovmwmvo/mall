@@ -87,6 +87,21 @@ foreach ($r in $required) {
 }
 
 Write-Host ' ' -ForegroundColor Cyan
+Write-Host '强制改密闸门（启动自检配套）' -ForegroundColor Cyan
+
+# 生产必须开 MALL_FORCE_CHANGE_PASSWORD=true；本地开发用 MALL_ALLOW_DEV_WEAK_PASSWORD=true 显式豁免。
+# 两个都没设 → 启动自检会扫库：若还有 123456 哈希则 fail-fast，这里提前提示。
+$forcePwd = if ($envMap.ContainsKey('MALL_FORCE_CHANGE_PASSWORD')) { $envMap['MALL_FORCE_CHANGE_PASSWORD'] } else { '' }
+$devExempt = if ($envMap.ContainsKey('MALL_ALLOW_DEV_WEAK_PASSWORD')) { $envMap['MALL_ALLOW_DEV_WEAK_PASSWORD'] } else { '' }
+if ($forcePwd -eq 'true') {
+    New-Result 'OK' 'MALL_FORCE_CHANGE_PASSWORD' 'true（闸门生效，生产要求）' 'Green'
+} elseif ($devExempt -eq 'true') {
+    New-Result 'WARN' 'MALL_ALLOW_DEV_WEAK_PASSWORD' 'true（开发豁免；生产禁止设置，且闸门关闭）' 'Yellow'
+} else {
+    New-Result 'WARN' 'MALL_FORCE_CHANGE_PASSWORD' '未设置，闸门关闭；若库仍有 123456 哈希，启动会 fail-fast' 'Yellow'
+}
+
+Write-Host ' ' -ForegroundColor Cyan
 Write-Host '仓库卫生' -ForegroundColor Cyan
 
 # 1) .env.local 是否被 git 跟踪

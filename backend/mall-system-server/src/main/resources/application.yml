@@ -92,6 +92,13 @@ mall:
   password:
     force-change:
       enabled: ${MALL_FORCE_CHANGE_PASSWORD:false}
+      # 启动自检豁免读环境变量 MALL_ALLOW_DEV_WEAK_PASSWORD（见 ForceChangePreflight）。
+      # 仅本地开发用；生产禁止设置；check-secrets.ps1 会检查这个组合。
+      # 改密接口防爆破：连续猜错旧密码 3 次锁定 5 分钟（防拿受限 token 爆破）
+      change:
+        max-failures: ${MALL_CHANGE_MAX_FAILURES:3}
+        lock-minutes: ${MALL_CHANGE_LOCK_MINUTES:5}
+        fail-window-minutes: ${MALL_CHANGE_FAIL_WINDOW_MINUTES:10}
   internal:
     # 必须与主服务一致——网关转发时注入的令牌，本服务校验
     token: ${MALL_INTERNAL_TOKEN:learn-dev-internal-token-change-me}

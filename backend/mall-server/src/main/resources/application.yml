@@ -103,6 +103,13 @@ mall:
   password:
     force-change:
       enabled: ${MALL_FORCE_CHANGE_PASSWORD:false}
+      # 启动自检豁免读环境变量 MALL_ALLOW_DEV_WEAK_PASSWORD（见 ForceChangePreflight）。
+      # 仅本地开发用；生产禁止设置；check-secrets.ps1 会检查这个组合。
+      # 改密接口防爆破：连续猜错旧密码 3 次锁定 5 分钟（防拿受限 token 爆破）
+      change:
+        max-failures: ${MALL_CHANGE_MAX_FAILURES:3}
+        lock-minutes: ${MALL_CHANGE_LOCK_MINUTES:5}
+        fail-window-minutes: ${MALL_CHANGE_FAIL_WINDOW_MINUTES:10}
   # ============================================================
   # 第 12 期：后台负载（MQ 消费 + 对账 + 补偿）已搬到 mall-job-server（8091）。
   # 下面两个开关默认 true，是为了让"单进程跑法"和既有集成测试保持原样；
