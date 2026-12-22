@@ -19,6 +19,9 @@ public class MemberUser {
     /** BCrypt 哈希绝不随实体序列化返回（同 SysUser）；@JsonIgnore 只影响 JSON 输出，不影响 MyBatis 读写 */
     @JsonIgnore
     private String password;
+    /** 1=仍是默认口令（登录/改密时维护，启动自检用）。不对外序列化。 */
+    @JsonIgnore
+    private Integer weakPassword;
     private String nickname;
     private String phone;
     private Integer status;

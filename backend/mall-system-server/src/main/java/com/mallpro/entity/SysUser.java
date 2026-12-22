@@ -24,6 +24,9 @@ public class SysUser {
      *  @JsonIgnore 只影响 JSON 输出，不影响 MyBatis 读写数据库，也不影响登录验密。 */
     @JsonIgnore
     private String password;
+    /** 1=仍是默认口令（登录/改密时维护，启动自检用）。不对外序列化。 */
+    @JsonIgnore
+    private Integer weakPassword;
     private String nickname;
     private String phone;
     private String email;

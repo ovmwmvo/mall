@@ -100,7 +100,8 @@ public class AuthChangePasswordCmd extends BaseCmd {
 
         SysUser patch = new SysUser();
         patch.setId(user.getId());
-        patch.setPassword(encoder.encode(params.get("newPassword")));   // 只更新 password 列
+        patch.setPassword(encoder.encode(params.get("newPassword")));
+        patch.setWeakPassword(0);   // 改密成功 → 清掉默认口令标记
         userMapper.updateById(patch);
 
         // 撤销全部会话：当前 access、其它设备 access、全部 refresh 一并失效

@@ -5,6 +5,7 @@ import com.mallpro.cmd.MiniCmd;
 import com.mallpro.common.ServiceCodes;
 import com.mallpro.entity.SysUser;
 import com.mallpro.mapper.system.SysUserMapper;
+import com.mallpro.security.DefaultPasswordGuard;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Component;
 
@@ -34,6 +35,7 @@ public class UserResetPwdCmd extends BaseCmd{
         SysUser user = new SysUser();
         user.setId(Long.parseLong(params.get("id")));
         user.setPassword(encoder.encode(params.get("newPassword")));// 重置成默认密码，仍要 BCrypt 加密
+        user.setWeakPassword(DefaultPasswordGuard.DEFAULT_PASSWORD.equals(params.get("newPassword")) ? 1 : 0);
         userMapper.updateById(user);
         // 【token 撤销】重置密码后旧 token 作废：拿到旧 token 的人不能继续用，必须用新口令重新登录
         tokenGuard.revokeAll("admin", user.getId());

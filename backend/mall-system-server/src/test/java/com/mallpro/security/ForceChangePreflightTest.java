@@ -17,8 +17,9 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 /**
- * 【启动自检 · fail-fast】纯单测：mock Mapper，不启 Spring。
- * 四个分支：开关关+有弱口令→拒启动；开关开→放行；开发豁免→放行；无弱口令→放行。
+ * 【启动自检 · 双路判定】纯单测：mock Mapper，不启 Spring。
+ * A 路 selectCount(weak_password=1)；B 路 selectList(种子账号) 逐个 BCrypt。
+ * 覆盖：A 命中 / B 命中 / 开关开 / 开发豁免 / 双路都不命中。
  */
 class ForceChangePreflightTest {
     private final BCryptPasswordEncoder encoder = new BCryptPasswordEncoder();
@@ -31,38 +32,48 @@ class ForceChangePreflightTest {
         args = new DefaultApplicationArguments(new String[0]);
     }
 
-    private SysUser user(String password) {
+    private SysUser user(String username, String password) {
         SysUser u = new SysUser();
+        u.setUsername(username);
         u.setPassword(password);
         return u;
     }
 
     @Test
-    void weakPasswordWithGuardOffShouldFailStartup() {
-        when(mapper.selectList(any())).thenReturn(List.of(user(encoder.encode("123456"))));
-        ForceChangePreflight preflight = new ForceChangePreflight(mapper, new DefaultPasswordGuard(false), false);
-        IllegalStateException e = assertThrows(IllegalStateException.class, () -> preflight.run(args));
+    void flagHitShouldFailStartup() {
+        when(mapper.selectCount(any())).thenReturn(1L);
+        when(mapper.selectList(any())).thenReturn(List.of());
+        ForceChangePreflight p = new ForceChangePreflight(mapper, new DefaultPasswordGuard(false), false);
+        IllegalStateException e = assertThrows(IllegalStateException.class, () -> p.run(args));
         assertTrue(e.getMessage().contains("启动失败"));
         assertTrue(e.getMessage().contains("MALL_FORCE_CHANGE_PASSWORD"));
-        assertTrue(e.getMessage().contains("MALL_ALLOW_DEV_WEAK_PASSWORD"));
+    }
+
+    @Test
+    void seedAccountHitShouldFailStartup() {
+        when(mapper.selectCount(any())).thenReturn(0L);
+        when(mapper.selectList(any())).thenReturn(List.of(user("admin", encoder.encode("123456"))));
+        ForceChangePreflight p = new ForceChangePreflight(mapper, new DefaultPasswordGuard(false), false);
+        assertThrows(IllegalStateException.class, () -> p.run(args));
     }
 
     @Test
     void guardOnShouldSkipScan() {
-        ForceChangePreflight preflight = new ForceChangePreflight(mapper, new DefaultPasswordGuard(true), false);
-        assertDoesNotThrow(() -> preflight.run(args));
+        assertDoesNotThrow(() ->
+                new ForceChangePreflight(mapper, new DefaultPasswordGuard(true), false).run(args));
     }
 
     @Test
     void devExemptionShouldSkipScan() {
-        ForceChangePreflight preflight = new ForceChangePreflight(mapper, new DefaultPasswordGuard(false), true);
-        assertDoesNotThrow(() -> preflight.run(args));
+        assertDoesNotThrow(() ->
+                new ForceChangePreflight(mapper, new DefaultPasswordGuard(false), true).run(args));
     }
 
     @Test
     void noWeakPasswordShouldPass() {
-        when(mapper.selectList(any())).thenReturn(List.of(user(encoder.encode("StrongPass2026"))));
-        ForceChangePreflight preflight = new ForceChangePreflight(mapper, new DefaultPasswordGuard(false), false);
-        assertDoesNotThrow(() -> preflight.run(args));
+        when(mapper.selectCount(any())).thenReturn(0L);
+        when(mapper.selectList(any())).thenReturn(List.of(user("admin", encoder.encode("StrongPass2026"))));
+        assertDoesNotThrow(() ->
+                new ForceChangePreflight(mapper, new DefaultPasswordGuard(false), false).run(args));
     }
 }

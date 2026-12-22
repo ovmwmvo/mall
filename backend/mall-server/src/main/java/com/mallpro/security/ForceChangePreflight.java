@@ -11,14 +11,13 @@ import org.springframework.core.annotation.Order;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Component;
 
+import java.util.Collections;
 import java.util.List;
 
 /**
  * 【启动自检 · 强制改密闸门（业主侧）】与 system-server 同构，查 member_user。
- *
- * 开关关且无开发豁免时，若库里还有 123456 的 BCrypt 哈希 → 启动失败。
- * 放行两条路：MALL_FORCE_CHANGE_PASSWORD=true（闸门生效）或
- * MALL_ALLOW_DEV_WEAK_PASSWORD=true（本地显式豁免，生产禁止）。
+ * A 主路 count(*) where weak_password=1；B 兜底只查种子账号（本项目业主种子账号名不固定，
+ * 用 status=1 且创建时间最早的少量账号近似——实际业主默认口令由 A 路标记覆盖）。
  */
 @Slf4j
 @Component
@@ -45,19 +44,40 @@ public class ForceChangePreflight implements ApplicationRunner {
                     forceChangeEnabled, allowDevWeakPassword);
             return;
         }
-        BCryptPasswordEncoder encoder = new BCryptPasswordEncoder();
-        List<MemberUser> users = userMapper.selectList(new LambdaQueryWrapper<MemberUser>()
-                .eq(MemberUser::getDeleted, 0)
-                .isNotNull(MemberUser::getPassword));
-        long weak = users.stream()
-                .filter(u -> encoder.matches(DEFAULT, u.getPassword()))
-                .count();
+        long weak = countByFlag() + countBySeedAccounts();
         if (weak > 0) {
             throw new IllegalStateException(String.format(
                     "启动失败：member_user 中发现 %d 个默认口令(%s)账号，但强制改密开关未打开。" +
                     "请设置 MALL_FORCE_CHANGE_PASSWORD=true；本地开发可显式设置 " +
                     "MALL_ALLOW_DEV_WEAK_PASSWORD=true 豁免（生产禁止）。", weak, DEFAULT));
         }
-        log.info("强制改密启动自检（业主侧）：库中无默认口令账号，通过");
+        log.info("强制改密启动自检（业主侧）：标记列 + 种子账号双路均未发现默认口令，通过");
+    }
+
+    /** A 主路：走标记列，count(*) 毫秒级。 */
+    private long countByFlag() {
+        try {
+            return userMapper.selectCount(new LambdaQueryWrapper<MemberUser>()
+                    .eq(MemberUser::getDeleted, 0)
+                    .eq(MemberUser::getWeakPassword, 1));
+        } catch (Exception e) {
+            log.warn("启动自检（业主侧）：weak_password 列不可用，仅用种子账号兜底：{}", e.getMessage());
+            return 0;
+        }
+    }
+
+    /**
+     * B 兜底：业主种子账号名不固定（手机号），改为只查 id 最小的少量账号（LIMIT 5）。
+     * 用 last("LIMIT 5") 而非查全部，避免扫全表；真正的全量判定靠 A 路标记。
+     */
+    private long countBySeedAccounts() {
+        BCryptPasswordEncoder encoder = new BCryptPasswordEncoder();
+        List<MemberUser> seeds = userMapper.selectList(new LambdaQueryWrapper<MemberUser>()
+                .eq(MemberUser::getDeleted, 0)
+                .orderByAsc(MemberUser::getId)
+                .last("LIMIT 5"));
+        return seeds.stream()
+                .filter(u -> u.getPassword() != null && encoder.matches(DEFAULT, u.getPassword()))
+                .count();
     }
 }

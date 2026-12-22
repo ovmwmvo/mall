@@ -125,6 +125,15 @@ public class MemberLoginCmd extends BaseCmd {
 
         // 【默认口令强制修改】同后台：明文命中默认口令则签受限 access（开关默认关）
         boolean mustChange = passwordGuard.isDefaultPassword(params.get("password"));
+        // 【启动自检优化】维护 weak_password 标记（独立于 guard 开关，直接判明文）
+        String rawPwd = params.get("password");
+        int weakFlag = DefaultPasswordGuard.DEFAULT_PASSWORD.equals(rawPwd) ? 1 : 0;
+        if (!Integer.valueOf(weakFlag).equals(user.getWeakPassword())) {
+            MemberUser flagPatch = new MemberUser();
+            flagPatch.setId(user.getId());
+            flagPatch.setWeakPassword(weakFlag);
+            mapper.updateById(flagPatch);
+        }
         String token = jwtUtil.generateMember(user.getId(), user.getTenantId(),
                 user.getUsername(), USER_TYPE, mustChange);
         // 【双 token】access 短效 + refresh 长效（Redis 登记、一次性轮换）

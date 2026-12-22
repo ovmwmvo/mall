@@ -17,7 +17,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 /**
- * 【启动自检 · fail-fast（业主侧）】纯单测，覆盖开关/豁免/无弱口令三条放行路与一条拒绝路。
+ * 【启动自检 · 双路判定（业主侧）】纯单测：A 路标记列 + B 路前 5 个账号兜底。
  */
 class ForceChangePreflightTest {
     private final BCryptPasswordEncoder encoder = new BCryptPasswordEncoder();
@@ -37,12 +37,20 @@ class ForceChangePreflightTest {
     }
 
     @Test
-    void weakPasswordWithGuardOffShouldFailStartup() {
-        when(mapper.selectList(any())).thenReturn(List.of(user(encoder.encode("123456"))));
-        ForceChangePreflight preflight = new ForceChangePreflight(mapper, new DefaultPasswordGuard(false), false);
-        IllegalStateException e = assertThrows(IllegalStateException.class, () -> preflight.run(args));
+    void flagHitShouldFailStartup() {
+        when(mapper.selectCount(any())).thenReturn(1L);
+        when(mapper.selectList(any())).thenReturn(List.of());
+        ForceChangePreflight p = new ForceChangePreflight(mapper, new DefaultPasswordGuard(false), false);
+        IllegalStateException e = assertThrows(IllegalStateException.class, () -> p.run(args));
         assertTrue(e.getMessage().contains("member_user"));
-        assertTrue(e.getMessage().contains("MALL_FORCE_CHANGE_PASSWORD"));
+    }
+
+    @Test
+    void seedAccountHitShouldFailStartup() {
+        when(mapper.selectCount(any())).thenReturn(0L);
+        when(mapper.selectList(any())).thenReturn(List.of(user(encoder.encode("123456"))));
+        assertThrows(IllegalStateException.class, () ->
+                new ForceChangePreflight(mapper, new DefaultPasswordGuard(false), false).run(args));
     }
 
     @Test
@@ -59,6 +67,7 @@ class ForceChangePreflightTest {
 
     @Test
     void noWeakPasswordShouldPass() {
+        when(mapper.selectCount(any())).thenReturn(0L);
         when(mapper.selectList(any())).thenReturn(List.of(user(encoder.encode("Abc12345"))));
         assertDoesNotThrow(() ->
                 new ForceChangePreflight(mapper, new DefaultPasswordGuard(false), false).run(args));

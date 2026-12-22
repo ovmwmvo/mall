@@ -137,6 +137,15 @@ public class LoginCmd extends BaseCmd {
         // 【默认口令强制修改】登录用的明文就是库里哈希对应的口令，据此签受限 access；
         // 开关关闭时 isDefaultPassword 恒 false，行为与改造前完全一致。
         boolean mustChange = passwordGuard.isDefaultPassword(password);
+        // 【启动自检优化】维护 weak_password 标记：独立于 guard 开关，直接判明文。
+        // 这样本地开发（开关关）也能标上，启动自检用 count(*) 即可毫秒级判定。
+        int weakFlag = DefaultPasswordGuard.DEFAULT_PASSWORD.equals(password) ? 1 : 0;
+        if (!Integer.valueOf(weakFlag).equals(user.getWeakPassword())) {
+            SysUser flagPatch = new SysUser();
+            flagPatch.setId(user.getId());
+            flagPatch.setWeakPassword(weakFlag);
+            userMapper.updateById(flagPatch);
+        }
         String token = jwtUtil.generate(user.getId(), user.getTenantId(), username,
                 permissions, roles, mustChange);
         // 【双 token】access 有效期短（默认 30 分钟），另发一张 refresh（默认 7 天）登记在 Redis；

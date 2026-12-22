@@ -14,27 +14,26 @@ import org.springframework.stereotype.Component;
 import java.util.List;
 
 /**
- * 【启动自检 · 强制改密闸门】生产环境忘了开开关就拒绝启动。
+ * 【启动自检 · 强制改密闸门】生产忘了开开关就拒绝启动。
  *
- * 背景：force-change 开关默认 false（本地开发照常用种子口令 123456），
- * 但生产如果忘记注入 MALL_FORCE_CHANGE_PASSWORD=true，整个闸门就是摆设——
- * 这比"闸门被刷"严重得多。启动期查一次库：如果 sys_user 里还有 123456 的
- * BCrypt 哈希、而开关又是关的，直接抛异常让进程起不来（fail-fast）。
+ * 双路判定（2026-12-22 优化，取代原来的全表 BCrypt 扫描）：
+ *   A 主路：SELECT COUNT(*) WHERE weak_password=1 —— 毫秒级，标记由登录/改密/重置三处维护。
+ *   B 兜底：只查已知种子账号（admin/shopadmin），逐个 BCrypt 比对 —— 防标记漏维护/老库没迁移。
+ * 两路任一命中即拒启动。B 路只有几个账号，成本可忽略。
  *
- * 本地开发两种放行方式（任选其一）：
- *   1. 打开开关：MALL_FORCE_CHANGE_PASSWORD=true（此时闸门生效，不影响验证）
- *   2. 显式豁免：MALL_ALLOW_DEV_WEAK_PASSWORD=true（明确声明"我知道库里有弱口令"）
- * 生产绝不应设置豁免；体检脚本 check-secrets.ps1 会检查这个组合。
+ * 为什么还要 B 路：weak_password 是"写入时记"的派生数据，若某条写路径漏维护、
+ * 或老库没跑 weak-password-flag.sql，单靠 A 路会假阴性。种子账号是默认口令的
+ * 主要来源，兜底查它们成本极低、收益明确。
  *
- * 为什么放在 ApplicationRunner 而不是 @PostConstruct：
- *   数据源与 Mapper 必须就绪后才能查库；ApplicationRunner 在 context 刷新完成后执行，
- *   此时双数据源已装配好。@Order(1) 让它早于其它 runner。
+ * 放行两条路：MALL_FORCE_CHANGE_PASSWORD=true（闸门生效）或
+ * MALL_ALLOW_DEV_WEAK_PASSWORD=true（本地显式豁免，生产禁止）。
  */
 @Slf4j
 @Component
 @Order(1)
 public class ForceChangePreflight implements ApplicationRunner {
     private static final String DEFAULT = "123456";
+    private static final List<String> SEED_ACCOUNTS = List.of("admin", "shopadmin");
 
     private final SysUserMapper userMapper;
     private final boolean forceChangeEnabled;
@@ -54,20 +53,36 @@ public class ForceChangePreflight implements ApplicationRunner {
             log.info("强制改密启动自检：开关={} 开发豁免={}，跳过弱口令扫描", forceChangeEnabled, allowDevWeakPassword);
             return;
         }
-        // 开关关且无豁免 → 查库里还有多少个 123456 的哈希
-        BCryptPasswordEncoder encoder = new BCryptPasswordEncoder();
-        List<SysUser> users = userMapper.selectList(new LambdaQueryWrapper<SysUser>()
-                .eq(SysUser::getDeleted, 0)
-                .isNotNull(SysUser::getPassword));
-        long weak = users.stream()
-                .filter(u -> encoder.matches(DEFAULT, u.getPassword()))
-                .count();
+        long weak = countByFlag() + countBySeedAccounts();
         if (weak > 0) {
             throw new IllegalStateException(String.format(
                     "启动失败：sys_user 中发现 %d 个默认口令(%s)账号，但强制改密开关未打开。" +
                     "请设置 MALL_FORCE_CHANGE_PASSWORD=true；本地开发可显式设置 " +
                     "MALL_ALLOW_DEV_WEAK_PASSWORD=true 豁免（生产禁止）。", weak, DEFAULT));
         }
-        log.info("强制改密启动自检：库中无默认口令账号，通过");
+        log.info("强制改密启动自检：标记列 + 种子账号双路均未发现默认口令，通过");
+    }
+
+    /** A 主路：走标记列，count(*) 毫秒级。老库没这列时返回 0，由 B 路兜底。 */
+    private long countByFlag() {
+        try {
+            return userMapper.selectCount(new LambdaQueryWrapper<SysUser>()
+                    .eq(SysUser::getDeleted, 0)
+                    .eq(SysUser::getWeakPassword, 1));
+        } catch (Exception e) {
+            log.warn("启动自检：weak_password 列不可用（未执行迁移？），仅用种子账号兜底：{}", e.getMessage());
+            return 0;
+        }
+    }
+
+    /** B 兜底：只查已知种子账号，逐个 BCrypt 比对（只在开关关闭时执行，账号数固定）。 */
+    private long countBySeedAccounts() {
+        BCryptPasswordEncoder encoder = new BCryptPasswordEncoder();
+        List<SysUser> seeds = userMapper.selectList(new LambdaQueryWrapper<SysUser>()
+                .in(SysUser::getUsername, SEED_ACCOUNTS)
+                .eq(SysUser::getDeleted, 0));
+        return seeds.stream()
+                .filter(u -> u.getPassword() != null && encoder.matches(DEFAULT, u.getPassword()))
+                .count();
     }
 }
