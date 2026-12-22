@@ -33,11 +33,11 @@
       <!-- 状态机按钮：不同状态显示不同操作，非法操作在 UI 层就不出现 -->
       <el-table-column label="操作" width="280">
         <template #default="{ row }">
-          <el-button v-if="row.state === '1000'" size="small" type="primary" @click="handlePay(row)">支付</el-button>
-          <el-button v-if="row.state === '1000'" size="small" type="danger" @click="handleCancel(row)">取消</el-button>
-          <el-button v-if="row.state === '2000'" size="small" @click="handleDeliver(row)">发货</el-button>
-          <el-button v-if="row.state === '3000'" size="small" @click="handleFinish(row)">完成</el-button>
-          <el-button size="small" @click="showItems(row)">明细</el-button>
+          <el-button v-if="row.state === '1000'" size="small" type="primary" v-permission.disable="'order:list'" @click="handlePay(row)">支付</el-button>
+          <el-button v-if="row.state === '1000'" size="small" type="danger" v-permission.disable="'order:list'" @click="handleCancel(row)">取消</el-button>
+          <el-button v-if="row.state === '2000'" size="small" v-permission.disable="'order:list'" @click="handleDeliver(row)">发货</el-button>
+          <el-button v-if="row.state === '3000'" size="small" v-permission.disable="'order:list'" @click="handleFinish(row)">完成</el-button>
+          <el-button size="small" v-permission.disable="'order:list'" @click="showItems(row)">明细</el-button>
         </template>
       </el-table-column>
     </el-table>

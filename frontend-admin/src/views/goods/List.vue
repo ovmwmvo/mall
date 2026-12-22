@@ -7,17 +7,17 @@
         <div>
           <el-input v-model="query.name" placeholder="搜索商品" style="width:180px;margin-right:8px"
                     clearable @keyup.enter="loadData" />
-          <el-button type="primary" @click="loadData">查询</el-button>
+          <el-button type="primary" v-permission="'goods:list'" @click="loadData">查询</el-button>
           <el-popover placement="bottom" width="400" trigger="click" v-model:visible="cartVisible">
             <template #reference>
-              <el-button type="warning">购物车 ({{ cartCount }})</el-button>
+              <el-button type="warning" v-permission.disable="'goods:list'">购物车 ({{ cartCount }})</el-button>
             </template>
             <div v-if="cart.length === 0" style="color:#909399;text-align:center;padding:20px">购物车是空的</div>
             <div v-for="item in cart" :key="item.spuId" style="padding:8px 0;border-bottom:1px solid #eee">
               {{ item.name }} × {{ item.quantity }} —— ¥{{ item.price }}
             </div>
             <div style="margin-top:12px;text-align:right">
-              <el-button type="primary" size="small" :loading="orderLoading" @click="handleCheckout">
+              <el-button type="primary" size="small" v-permission.disable="'goods:list'" :loading="orderLoading" @click="handleCheckout">
                 下单（¥{{ cartTotal }}）
               </el-button>
             </div>
@@ -35,7 +35,7 @@
         <div class="goods-stock">库存 {{ g.stock }}</div>
         <div style="margin-top:12px;display:flex;gap:8px">
           <el-input-number v-model="quantities[g.id]" :min="1" :max="g.stock" size="small" style="width:110px" />
-          <el-button type="primary" size="small" @click="handleAdd(g)">加入购物车</el-button>
+          <el-button type="primary" size="small" v-permission.disable="'goods:list'" @click="handleAdd(g)">加入购物车</el-button>
         </div>
       </el-card>
     </div>

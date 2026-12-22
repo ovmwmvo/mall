@@ -4,9 +4,9 @@
       <div class="header">
         <span>秒杀配置 · 手机专享</span>
         <div>
-          <el-button size="small" @click="loadActivity">刷新</el-button>
-          <el-button size="small" type="info" :loading="warmLoading" @click="handleWarmUp">预热库存</el-button>
-          <el-button size="small" type="warning" @click="handleReconcile">对账</el-button>
+          <el-button size="small" v-permission.disable="'seckill:config:list'" @click="loadActivity">刷新</el-button>
+          <el-button size="small" type="info" v-permission.disable="'seckill:config:list'" :loading="warmLoading" @click="handleWarmUp">预热库存</el-button>
+          <el-button size="small" type="warning" v-permission.disable="'seckill:config:list'" @click="handleReconcile">对账</el-button>
         </div>
       </div>
     </template>
@@ -31,7 +31,7 @@
           距活动结束：<b>{{ countdownText }}</b>
         </div>
         <div class="actions">
-          <el-button type="danger" size="large" :loading="grabbing" :disabled="!canGrab" @click="handleGrab">
+          <el-button type="danger" size="large" v-permission.disable="'seckill:config:list'" :loading="grabbing" :disabled="!canGrab" @click="handleGrab">
             {{ grabButtonText }}
           </el-button>
           <span class="hint">{{ hintText }}</span>

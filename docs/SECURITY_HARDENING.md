@@ -114,7 +114,7 @@ GET /app/system:user:list    → {"code":401,"msg":"请先登录"}            �
 | 9 | `useSSL=false` | 确认，本地内网链路 | 未修 P3（生产改） |
 | 10 | data.sql 共用 hash + 默认口令 | 业务测试口令 `123456` **有意保留**（不是连接口令）；**已闭环 12-22**：两进程 `DefaultPasswordGuard` + claim + 入口闸门 + 续期重判（开关默认关、prod 打开），见 `docs/默认口令强制改密与按钮级权限改造.md` | ✅ 已闭环 |
 | 11 | `csrf.disable()` | 确认合理（无状态 JWT） | 维持 |
-| 12 | traceId / 依赖扫描 | 确认无；三个 pom 均无 `dependency-check` / `spotbugs` / `snyk` | 未修 P2 |
+| 12 | traceId / 依赖扫描 | traceId 已修 12-09；**依赖扫描 2026-12-22 已补**：父 pom 加 OWASP Dependency-Check 13.1.0（手动跑、failBuildOnCVSS=7），两端 `npm audit --omit=dev` 基线 0 漏洞，见 `docs/SpringBoot升级与依赖扫描.md` | ✅ 已修 P2 |
 
 #### P1 修复时的补充发现（2026-12-09 当天）
 
@@ -248,7 +248,7 @@ GET /app/system:user:list    → {"code":401,"msg":"请先登录"}            �
 | A03 | 注入 | ✅ 参数绑定为主，但 `${}` 需持续自查 | D，M0 + M1 |
 | A04 | 不安全设计 | ⚠️ 默认允许、无威胁建模 | C / E，M0 |
 | A05 | 安全配置错误 | ⚠️ **问题最集中**：CORS 通配、异常回显、SQL 日志、默认口令 | §1.2 前 10 条，M0 + M2 |
-| A06 | 自带组件有漏洞 | ⚠️ 未做扫描 | G，M2 |
+| A06 | 自带组件有漏洞 | ✅ 2026-12-22 已接 OWASP Dependency-Check + npm audit（基线 0 漏洞） | G，已完成 |
 | A07 | 身份识别与认证失效 | ✅ 失败锁定 + 验证码 + IP 维度限流；access 30min + refresh 7d 轮换 + 撤销；自助改密（2026-12-21） | B，已完成 |
 | A08 | 软件与数据完整性失效 | ⚠️ 无签名、无依赖校验 | E 签名 / G，M2 |
 | A09 | 安全日志与监测失效 | ⚠️ 有审计但无告警、无 traceId | H，M0 + M2 |
@@ -302,7 +302,7 @@ GET /app/system:user:list    → {"code":401,"msg":"请先登录"}            �
 - [ ] 用户维度 + 设备维度限流（复用 Redis Lua 令牌桶）
 - [ ] HTTPS + HSTS + 安全响应头复核；`useSSL=true`
 - [ ] 密钥全部外置并轮换；关 `StdOutImpl`；关生产 Actuator/Swagger
-- [ ] `mvn org.owasp:dependency-check-maven:check` + `npm audit --omit=dev`
+- [x] `mvn org.owasp:dependency-check-maven:check`（父 pom 已配 13.1.0，按需手动跑）+ `npm audit --omit=dev`（两端基线 0 漏洞，2026-12-22）
 - [ ] 安全事件告警规则
 
 ### M3 — 部署上线前
@@ -325,7 +325,7 @@ GET /app/system:user:list    → {"code":401,"msg":"请先登录"}            �
 - [ ] 登录连错 5 次 → 锁定
 - [ ] 登出后旧 token → 失效
 - [ ] `curl -I` 能看到 HSTS 与安全响应头
-- [ ] 依赖扫描无高危 CVE
+- [x] 依赖扫描无高危 CVE（2026-12-22 前端基线 0；后端 OWASP 报告见 `backend/*/target/dependency-check-report.*`）
 - [ ] 源码 / 前端 bundle 里搜不到真实密钥
 
 ---

@@ -141,6 +141,7 @@ docker compose -f docs/deploy/docker-compose.yml --env-file .env.local up -d --b
 三个前置条件（容器起不来几乎都是这三条）：
 
 1. **MySQL / Redis / Nacos 不进 compose**，跑在宿主机上。容器里的 `localhost` 是容器自己，所以统一用 `host.docker.internal`；Linux 上靠 `extra_hosts: host-gateway` 映射。
+   另外 `x-common-env` 现在强制显式声明 `MALL_FORCE_CHANGE_PASSWORD`（生产 `true`，本地 `false` + 豁免），漏设会在 `docker compose config` 阶段报错——详见 `docs/强制改密闸门防御与兜底.md` §3.1。
 2. **`NACOS_ADDR` 不能沿用 `.env.local` 里的 `127.0.0.1:8848`**——那是宿主机视角，进容器就指向容器自己了。compose 里写死 `host.docker.internal:8848`。
 3. **证书以只读 volume 挂到 `/app/certs`**，`ro` 能挡住"改证书"这个攻击面。
 

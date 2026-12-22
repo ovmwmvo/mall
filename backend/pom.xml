@@ -16,7 +16,7 @@
     <parent>
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-starter-parent</artifactId>
-        <version>3.2.5</version>
+        <version>3.5.7</version>
         <relativePath/>
     </parent>
 
@@ -39,11 +39,12 @@
         <java.version>21</java.version>
         <mybatis-plus.version>3.5.7</mybatis-plus.version>
         <jjwt.version>0.12.5</jjwt.version>
-        <!-- 第 11 期：Spring Cloud 版本仲裁。
-             Boot 3.2.5 → Spring Cloud 2023.0.1 → Alibaba 2023.0.1.0
-             （官方文档：该版对应 Boot 3.2.4 / Nacos client 2.3.2，3.2.x 内兼容） -->
-        <spring-cloud.version>2023.0.1</spring-cloud.version>
-        <spring-cloud-alibaba.version>2023.0.1.0</spring-cloud-alibaba.version>
+        <!-- 【2026-12-22 升级】Boot 3.5.7 → Spring Cloud 2025.0.0 → Alibaba 2025.0.0.0
+             （试过 Boot 4.0.5：Alibaba 2025.0.0.0 的 NacosConfigDataLocationResolver
+              仍调用 Boot 3.x 的 ConfigDataLocationResolverContext.getBootstrapContext()，
+              Boot 4 移除该方法 → NoSuchMethodError。正确矩阵是 Boot 3.5.x + Cloud 2025.0.x） -->
+        <spring-cloud.version>2025.0.0</spring-cloud.version>
+        <spring-cloud-alibaba.version>2025.0.0.0</spring-cloud-alibaba.version>
     </properties>
 
     <!-- 版本仲裁：只声明版本不引入依赖（子模块引入时才真正拉包）。
@@ -93,6 +94,20 @@
                     <systemPropertyVariables>
                         <MALL_ALLOW_DEV_WEAK_PASSWORD>true</MALL_ALLOW_DEV_WEAK_PASSWORD>
                     </systemPropertyVariables>
+                </configuration>
+            </plugin>
+            <!-- 【依赖漏洞扫描 · 2026-12-22】不绑定生命周期，按需手动跑：
+                   cd backend && mvn org.owasp:dependency-check-maven:check
+                 首次会拉 NVD 漏洞库（几百 MB），CI 里建议缓存 ~/.m2/repository/org/owasp。
+                 前端另跑 npm audit（omit dev，两端基线均 0 漏洞）。 -->
+            <plugin>
+                <groupId>org.owasp</groupId>
+                <artifactId>dependency-check-maven</artifactId>
+                <version>13.1.0</version>
+                <configuration>
+                    <failBuildOnCVSS>7</failBuildOnCVSS>
+                    <skipTestScope>true</skipTestScope>
+                    <formats>HTML,JSON</formats>
                 </configuration>
             </plugin>
         </plugins>

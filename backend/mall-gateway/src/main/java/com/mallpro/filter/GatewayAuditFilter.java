@@ -36,7 +36,9 @@ public class GatewayAuditFilter implements WebFilter {
         String serviceCode = uri.startsWith("/app/") ? uri.substring("/app/".length()) : "-";
 
         return chain.filter(exchange).doFinally(signal -> {
-            Integer status = exchange.getResponse().getRawStatusCode();
+            // Spring Framework 7 移除了 getRawStatusCode()，改用 getStatusCode().value()
+            Integer status = exchange.getResponse().getStatusCode() == null
+                    ? null : exchange.getResponse().getStatusCode().value();
             log.info("GATEWAY_AUDIT source=proxy serviceCode={} method={} status={} costMs={} uri={}",
                     serviceCode, method, status, System.currentTimeMillis() - start, uri);
         });
