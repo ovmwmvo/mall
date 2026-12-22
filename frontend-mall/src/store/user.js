@@ -26,7 +26,6 @@ export const useUserStore = defineStore('user', {
                 permissions: []
             }
             localStorage.setItem('mall_token', data.token)
-            localStorage.setItem('mall_refresh_token', data.refreshToken || '')   // 双 token：续期用
             localStorage.setItem('mall_user', JSON.stringify(this.info))
             localStorage.setItem('mall_user_type', 'member')
             // 【默认口令强制修改】后端判定后写会话标记，布局据此弹不可关闭的改密框
@@ -46,7 +45,7 @@ export const useUserStore = defineStore('user', {
             this.token = ''
             this.info = null
             localStorage.removeItem('mall_token')
-            localStorage.removeItem('mall_refresh_token')
+            localStorage.removeItem('mall_refresh_token')   // 清历史遗留（新机制用 httpOnly Cookie，JS 读不到）
             localStorage.removeItem('mall_user')
             localStorage.removeItem('mall_user_type')
             setMustChangePassword(false)   // 清内存标记（本地已清，不会写回幽灵缓存）

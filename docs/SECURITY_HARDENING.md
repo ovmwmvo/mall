@@ -251,7 +251,7 @@ GET /app/system:user:list    → {"code":401,"msg":"请先登录"}            �
 | A04 | 不安全设计 | ⚠️ 默认允许、无威胁建模 | C / E，M0 |
 | A05 | 安全配置错误 | ⚠️ **问题最集中**：CORS 通配、异常回显、SQL 日志、默认口令 | §1.2 前 10 条，M0 + M2 |
 | A06 | 自带组件有漏洞 | ✅ 2026-12-22 已接 OWASP Dependency-Check（后端插件，首次 NVD 拉取未完成，待 CI 配 API key 补基线）+ npm audit（前端两端基线 0 漏洞） | G，已接入，后端基线待补 |
-| A07 | 身份识别与认证失效 | ✅ 失败锁定 + 验证码 + IP 维度限流；access 30min + refresh 7d 轮换 + 撤销；自助改密（2026-12-21） | B，已完成 |
+| A07 | 身份识别与认证失效 | ✅ 失败锁定 + 验证码 + IP 维度限流；access 30min + refresh 7d 轮换 + 撤销 + 强制改密；refresh 改 httpOnly Cookie（2026-12-22） | B，已完成 |
 | A08 | 软件与数据完整性失效 | ⚠️ 无签名、无依赖校验 | E 签名 / G，M2 |
 | A09 | 安全日志与监测失效 | ⚠️ 有审计但无告警、无 traceId | H，M0 + M2 |
 | A10 | SSRF | ✅ 当前无外链拉取功能；拆微服务/加支付回调后要防 | D，M1 |
@@ -300,7 +300,7 @@ GET /app/system:user:list    → {"code":401,"msg":"请先登录"}            �
 ### M2 — 功能完工后集中加（外层壳，零返工）
 
 - [ ] `RequestSignFilter`（HMAC-SHA256 + timestamp ±5min + Redis nonce `SETEX`）+ 前端 `request.js` 签名拦截器
-- [x] 登录失败锁定 / 验证码 / IP 维度限流；JWT 缩短 + refresh + `jti` 黑名单（2026-12-21 完成，学习版）
+- [x] 登录失败锁定 / 验证码 / IP 维度限流；JWT 缩短 + refresh + `jti` 黑名单 + refresh httpOnly Cookie（2026-12-21~22 完成，学习版）
 - [ ] 用户维度 + 设备维度限流（复用 Redis Lua 令牌桶）
 - [ ] HTTPS + HSTS + 安全响应头复核；`useSSL=true`
 - [ ] 密钥全部外置并轮换；关 `StdOutImpl`；关生产 Actuator/Swagger

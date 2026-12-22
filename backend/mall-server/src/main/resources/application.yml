@@ -81,6 +81,11 @@ mall:
     expiration-ms: 1800000
     # refresh 有效期 7 天（一次性轮换，存 Redis jwt:refresh:{jti}，登出/禁用/改权限即失效）
     refresh-expiration-ms: 604800000
+  # 【refresh httpOnly Cookie · 2026-12-22】生产 HTTPS 时把 secure 置 true
+  refresh:
+    cookie:
+      secure: ${MALL_REFRESH_COOKIE_SECURE:false}
+      same-site: Strict
   tenant:
     enabled: true             # 多租户总开关
   # 【P2-5 登录防爆破】连续失败达到 max-failures 次 → 锁定 lock-minutes 分钟。

@@ -162,8 +162,10 @@ docs/deploy/run-tests.ps1：三模块全绿
 
 ## 8. 已知边界与后续
 
-- **refresh 存在 localStorage**：XSS 可偷。生产更稳是 httpOnly + SameSite Cookie 或
-  BFF 模式；教学项目沿用 localStorage 以与现有拦截器一致，风险点在此记录。
+- ~~**refresh 存在 localStorage**：XSS 可偷。生产更稳是 httpOnly + SameSite Cookie 或
+  BFF 模式；教学项目沿用 localStorage 以与现有拦截器一致，风险点在此记录。~~
+  → **2026-12-22 已改 httpOnly Cookie**：`mall_refresh`，入口层统一 Set-Cookie / Cookie 补参 /
+  登出清除，前端不再落 localStorage；见 `docs/refresh令牌改httpOnlyCookie改造.md`。
 - **reuse-detection 整族撤销（2026-12-21 已完成）**：旧 refresh 复用 → 撤销整族 + `revokeAll`
   该用户全部会话（保守：其它设备也下线），文案「检测到刷新令牌被重复使用…」。
   详见 `docs/refresh复用检测与登录防护改造.md` §1；残留边界（非原子微秒窗口、7 天留痕 TTL）见该文档 §7。

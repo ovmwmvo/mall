@@ -18,6 +18,9 @@ public final class AuditMaskUtil {
     /** 按 key 名打码：新增敏感字段只改这一处，两边同时生效。 */
     private static final Set<String> SENSITIVE_KEYS = Set.of(
             "password", "newPassword", "oldPassword", "token",
+            // 2026-12-22：refresh 改 httpOnly Cookie 后，入口会把 Cookie 里的值补进 params，
+            // 不打码就会把 7 天有效的刷新令牌明文写进审计表
+            "refreshToken", "captchaCode",
             "secret", "accessKey", "idCard");
 
     private AuditMaskUtil() {}

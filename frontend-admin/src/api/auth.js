@@ -14,13 +14,11 @@ export function captcha(){return call(CODES.AUTH_CAPTCHA, {}, 'post')}
 
 export function whoami(){return call(CODES.AUTH_WHOAMI)}
 
-export function refreshToken(refreshToken){return call(CODES.AUTH_REFRESH, { refreshToken }, 'post')}
+// 续期凭证在 httpOnly Cookie 里，浏览器自动携带；前端不再传 refreshToken 参数
+export function refreshToken(){return call(CODES.AUTH_REFRESH, {}, 'post')}
 
-// 登出：后端把当前 access 的 jti 写进黑名单，并撤销 refresh（旧的不再能续期）
-export function logout(){
-  const rt = localStorage.getItem('mall_refresh_token') || ''
-  return call(CODES.AUTH_LOGOUT, { refreshToken: rt }, 'post')
-}
+// 登出：后端把当前 access 的 jti 写进黑名单、撤销 refresh 并清除 httpOnly Cookie
+export function logout(){return call(CODES.AUTH_LOGOUT, {}, 'post')}
 
 // 自助改密：验原密码 → 改密 → 后端撤销全部会话（含 refresh），成功后必须重新登录
 export function changePassword(oldPassword, newPassword){

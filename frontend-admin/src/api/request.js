@@ -12,25 +12,22 @@ import { setMustChangePassword } from '../store/sessionFlags'
 //   收到 401 时先用 localStorage 的 refreshToken 调 auth.refresh 换新的一对，
 //   换成功后把原请求带上新 token 重放（业务代码无感）；
 //   续期也失败（refresh 过期/已登出/被禁用/权限被撤销）才清本地并跳登录。
-//   refresh 用裸 axios 发，不走本实例拦截器，避免 401 → refresh → 401 递归。
+//   refresh 用裸 axios 发，不走本实例拦截器，避免 401 → refresh → 401 递归；
+//   Cookie 由浏览器自动带上，前端不再读写 localStorage 的 refresh token。
 
 const request = axios.create({ baseURL: '/app', timeout: 10000 })
 
 // 并发多个请求同时 401 时只发一次 refresh：其他请求等同同一个 Promise 的结果
 let refreshPromise = null
 function refreshAccessToken() {
-    const refreshToken = localStorage.getItem('mall_refresh_token')
-    if (!refreshToken) return Promise.reject(new Error('no refresh token'))
     if (!refreshPromise) {
         refreshPromise = axios
-            .post('/app/' + CODES.AUTH_REFRESH, new URLSearchParams({ refreshToken }))
+            .post('/app/' + CODES.AUTH_REFRESH)
             .then(res => {
                 const body = res.data
                 if (body.code !== 200 || !body.data || !body.data.token) throw body
                 localStorage.setItem('mall_token', body.data.token)
-                if (body.data.refreshToken) {
-                    localStorage.setItem('mall_refresh_token', body.data.refreshToken)   // 轮换：旧 refresh 已作废
-                }
+                // 新 refresh 由后端 Set-Cookie 轮换，前端不再落盘
                 // 【默认口令强制修改】续期时后端重查库重判，标记可能变化：
                 // 同步会话标记，防止刷新一次就绕过前端的强制改密提示
                 setMustChangePassword(body.data.mustChangePassword)
@@ -43,7 +40,7 @@ function refreshAccessToken() {
 
 function clearAuthAndToLogin() {
     localStorage.removeItem('mall_token')
-    localStorage.removeItem('mall_refresh_token')
+    localStorage.removeItem('mall_refresh_token')   // 清历史遗留
     localStorage.removeItem('mall_user_type')   // 三端隔离：token 失效一并清身份标记
     router.push('/login')
 }
@@ -61,8 +58,8 @@ request.interceptors.response.use(res => {
     if (body.code === 200) return body.data// 成功：直接给 data
     if (body.code === 401) {
         const config = res.config
-        // 只自动续期一次（_retried），且必须有 refreshToken；否则走清登录态
-        if (!config._retried && localStorage.getItem('mall_refresh_token')) {
+        // 只自动续期一次（_retried）；Cookie 失效时续期会失败并清登录态
+        if (!config._retried) {
             config._retried = true
             return refreshAccessToken()
                 .then(newToken => {

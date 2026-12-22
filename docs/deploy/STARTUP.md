@@ -50,6 +50,9 @@ Redis(6379)  限流 / 秒杀守卫 / 抢购消息 Stream / 登录锁定 / token 
   - `jwt:refresh:{jti}`（值 `userType:userId:familyId`）/ `jwt:refreshUser:{userType}:{userId}`：双 token 的刷新令牌登记
     （access 30 分钟、refresh 7 天，一次性 `GETDEL` 轮换；`revokeAll` 连带清空）。
     续期走 `auth.refresh`（8090）/ `member.refresh`（8089），前端 401 时自动续期并重放请求；
+  refresh 本身不再落 localStorage——登录/续期由入口层下发 httpOnly Cookie `mall_refresh`
+  （`SameSite=Strict`、`Path=/app`，生产置 `MALL_REFRESH_COOKIE_SECURE=true`），
+  续期请求由浏览器自动携带、入口层补进 params，见 `docs/refresh令牌改httpOnlyCookie改造.md`；
   - `jwt:refreshUsed:{jti}` / `jwt:refreshFamily:{familyId}`：refresh 复用检测——旧票被消费后留痕，
     再次出现即判复用 → 撤销整族 + revokeAll 全部会话（见 `docs/refresh复用检测与登录防护改造.md`）；
 - 登录防护补强（2026-12-21）：图形验证码 `captcha:{captchaId}`（TTL 120s，一次性 GETDEL）；

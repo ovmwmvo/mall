@@ -63,11 +63,11 @@ function tokenUsable(token, expectMember) {
 // 被后端撤销（登出/禁用）但尚未过期的 token 仍会进来，下一接口 401 由 request.js 兜底。
 router.beforeEach((to, from, next) => {
   if (to.meta.public) { next(); return }
-  // 双 token：access 有效 → 放行；access 过期但 refresh 仍有效 → 也放行，
-  // 页面首个接口会 401，由 api/request.js 拦截器静默续期并重放（用户无感）。
-  const accessOk = tokenUsable(localStorage.getItem('mall_token'), true)
-  const refreshOk = tokenUsable(localStorage.getItem('mall_refresh_token'), true)
-  if (!accessOk && !refreshOk) {
+  // refresh 在 httpOnly Cookie 里，JS 读不到也无法预判有效性。
+  // 只要本地 access 能解析且是业主身份就放行；过期由 request.js 拦截器静默续期，
+  // 续期失败再清本地跳登录。
+  const payload = parseJwtPayload(localStorage.getItem('mall_token'))
+  if (!payload || payload.userType !== 'member') {
     clearLocalAuth()
     next('/login')
     return

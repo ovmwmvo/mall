@@ -8,7 +8,9 @@ import com.mallpro.common.R;
 import com.mallpro.event.RequestEvent;
 import com.mallpro.security.DefaultPasswordGuard;
 import com.mallpro.security.UserContext;
+import com.mallpro.service.RefreshCookieService;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -38,33 +40,36 @@ public class AppController {
     private final CmdRegistry registry;
     private final ApplicationEventPublisher publisher;
     private final DefaultPasswordGuard passwordGuard;
+    private final RefreshCookieService refreshCookie;
 
     /** 【默认口令强制修改】仍带 mustChangePassword 标记的 token 只放行这些命令。 */
     private static final java.util.Set<String> ALLOW_WHEN_MUST_CHANGE = java.util.Set.of(
             "auth.changePassword", "auth.logout", "auth.whoami", "auth.refresh");
 
     public AppController(CmdRegistry registry, ApplicationEventPublisher publisher,
-                         DefaultPasswordGuard passwordGuard) {
+                         DefaultPasswordGuard passwordGuard, RefreshCookieService refreshCookie) {
         this.registry = registry;
         this.publisher = publisher;
         this.passwordGuard = passwordGuard;
+        this.refreshCookie = refreshCookie;
     }
 
     @GetMapping("/app/{serviceCode}")
     public R<?> get(@PathVariable String serviceCode,
                     @RequestParam Map<String, String> params,
-                    HttpServletRequest request) {
-        return dispatch(serviceCode, params, request);
+                    HttpServletRequest request, HttpServletResponse response) {
+        return dispatch(serviceCode, params, request, response);
     }
 
     @PostMapping("/app/{serviceCode}")
     public R<?> post(@PathVariable String serviceCode,
                      @RequestParam Map<String, String> params,
-                     HttpServletRequest request) {
-        return dispatch(serviceCode, params, request);
+                     HttpServletRequest request, HttpServletResponse response) {
+        return dispatch(serviceCode, params, request, response);
     }
 
-    private R<?> dispatch(String serviceCode, Map<String, String> params, HttpServletRequest request) {
+    private R<?> dispatch(String serviceCode, Map<String, String> params,
+                          HttpServletRequest request, HttpServletResponse response) {
         long start = System.currentTimeMillis();
         // 【IP 维度限流】唯一入口在这里解析客户端 IP 放进 ThreadLocal，登录命令只读不写
         com.mallpro.common.ClientIpContext.set(com.mallpro.common.ClientIpContext.extract(
@@ -104,8 +109,15 @@ public class AppController {
                     com.mallpro.common.AuditMaskUtil.mask(params), start,
                     tenantId, userId, username));   // 默认 source=local
 
+            // 【refresh httpOnly Cookie】参数优先，缺省时从 Cookie 补入（双轨兼容）
+            String refreshFromCookie = refreshCookie.resolve(request, params);
+            if (refreshFromCookie != null) params.put("refreshToken", refreshFromCookie);
+
             cmd.validate(params);
             Object data = cmd.doCmd(params);
+            if (data instanceof Map<?, ?> map && map.get("refreshToken") instanceof String rt) {
+                refreshCookie.write(response, rt);
+            }
             return R.ok(data);
         } catch (BizException e) {
             return R.fail(e.getCode(), e.getMessage());
@@ -116,6 +128,7 @@ public class AppController {
             log.error("system-server 命令执行异常 {} traceId={}：{}", serviceCode, traceId, e.getMessage(), e);
             return R.fail(500, "系统异常，请联系管理员（traceId: " + traceId + "）");
         } finally {
+            if ("auth.logout".equals(serviceCode)) refreshCookie.clear(response);
             com.mallpro.common.ClientIpContext.clear();   // 线程池复用：必须清，否则下一个请求读到上个 IP
         }
     }

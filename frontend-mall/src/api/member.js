@@ -22,15 +22,14 @@ export function memberRegister(username, password, tenantId, nickname) {
     { username, password, tenantId, nickname }, 'post')
 }
 
-// 业主刷新令牌（一般由 request.js 拦截器自动调用，页面代码无需直接用）
-export function memberRefresh(refreshToken) {
-  return call(CODES.MEMBER_REFRESH, { refreshToken }, 'post')
+// 业主刷新令牌（一般由 request.js 拦截器自动调用）：凭证在 httpOnly Cookie 里，前端不传参
+export function memberRefresh() {
+  return call(CODES.MEMBER_REFRESH, {}, 'post')
 }
 
-// 业主登出：后端拉黑当前 access 的 jti，并撤销 refresh（旧的不再能续期）
+// 业主登出：后端拉黑 access、撤销 refresh 并清除 httpOnly Cookie
 export function memberLogout() {
-  const rt = localStorage.getItem('mall_refresh_token') || ''
-  return call(CODES.MEMBER_LOGOUT, { refreshToken: rt }, 'post')
+  return call(CODES.MEMBER_LOGOUT, {}, 'post')
 }
 
 // 业主自助改密：验原密码 → 改密 → 后端撤销全部会话（含 refresh），成功后必须重新登录
