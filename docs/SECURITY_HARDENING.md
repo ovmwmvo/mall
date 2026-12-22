@@ -139,7 +139,9 @@ GET /app/system:user:list    → {"code":401,"msg":"请先登录"}            �
   ③ system 域 5 个（`TenantDisable/Enable/Update`、`UserDelete/ResetPwd`、`MenuDelete`）是平台级操作，
      用 `requirePlatformAdmin()` 而非 user_id，符合权限模型。
   审计时 grep 单文件看到 `AddressDeleteCmd` 归属计数为 0 是假警报——校验在父类，子类只调 `findOwned(id)`。
-- **A06「依赖漏洞扫描未做」确认属实**：三个 pom 均无相关插件。
+- **A06「依赖漏洞扫描未做」确认属实**（2026-12-09 当时）：三个 pom 均无相关插件。
+  → **2026-12-22 已补**：父 pom 加 OWASP Dependency-Check 13.1.0，前端 `npm audit` 基线 0 漏洞；
+  后端首次 NVD 拉取未完成，待 CI 配 API key 补基线，见 `docs/SpringBoot升级与依赖扫描.md`。
 
 ---
 
