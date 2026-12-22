@@ -248,7 +248,7 @@ GET /app/system:user:list    → {"code":401,"msg":"请先登录"}            �
 | A03 | 注入 | ✅ 参数绑定为主，但 `${}` 需持续自查 | D，M0 + M1 |
 | A04 | 不安全设计 | ⚠️ 默认允许、无威胁建模 | C / E，M0 |
 | A05 | 安全配置错误 | ⚠️ **问题最集中**：CORS 通配、异常回显、SQL 日志、默认口令 | §1.2 前 10 条，M0 + M2 |
-| A06 | 自带组件有漏洞 | ✅ 2026-12-22 已接 OWASP Dependency-Check + npm audit（基线 0 漏洞） | G，已完成 |
+| A06 | 自带组件有漏洞 | ✅ 2026-12-22 已接 OWASP Dependency-Check（后端插件，首次 NVD 拉取未完成，待 CI 配 API key 补基线）+ npm audit（前端两端基线 0 漏洞） | G，已接入，后端基线待补 |
 | A07 | 身份识别与认证失效 | ✅ 失败锁定 + 验证码 + IP 维度限流；access 30min + refresh 7d 轮换 + 撤销；自助改密（2026-12-21） | B，已完成 |
 | A08 | 软件与数据完整性失效 | ⚠️ 无签名、无依赖校验 | E 签名 / G，M2 |
 | A09 | 安全日志与监测失效 | ⚠️ 有审计但无告警、无 traceId | H，M0 + M2 |
@@ -325,7 +325,7 @@ GET /app/system:user:list    → {"code":401,"msg":"请先登录"}            �
 - [ ] 登录连错 5 次 → 锁定
 - [ ] 登出后旧 token → 失效
 - [ ] `curl -I` 能看到 HSTS 与安全响应头
-- [x] 依赖扫描无高危 CVE（2026-12-22 前端基线 0；后端 OWASP 报告见 `backend/*/target/dependency-check-report.*`）
+- [ ] 依赖扫描无高危 CVE（2026-12-22 前端 `npm audit` 基线 0；后端 OWASP 插件已接入但首次 NVD 拉取未完成、未出报告，待 CI 配 NVD API key 后补）
 - [ ] 源码 / 前端 bundle 里搜不到真实密钥
 
 ---

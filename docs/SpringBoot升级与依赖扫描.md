@@ -50,6 +50,11 @@ mvn org.owasp:dependency-check-maven:13.1.0:check
 配置 `failBuildOnCVSS=7`（高危及以上直接失败）、`skipTestScope=true`、报告 HTML + JSON 落在各模块 `target/`。
 首次运行会拉 NVD 漏洞库（几百 MB），CI 里应缓存 `~/.m2/repository/org/owasp`。
 
+**本轮实测状态**：前端基线已跑（`npm audit --omit=dev` 两端均 0 漏洞）；后端插件已接入并验证命令可调用，
+但首次 `mvn org.owasp:dependency-check-maven:13.1.0:check` 在 NVD 数据拉取阶段 17 分钟无进展，
+未产出基线报告，已终止后台任务并确认无残留进程。生产/CI 要出后端基线，需配 NVD API key
+（`-DnvdApiKey=...`）并缓存漏洞库，或改走离线 NVD 镜像；**不能把"已接入"当成"已扫出 0 漏洞"**。
+
 前端两端基线：
 
 ```bash
@@ -66,10 +71,12 @@ cd frontend-mall  && npm audit --omit=dev   # found 0 vulnerabilities
 - 经网关 48080 冒烟：`login 200`（`mustChangePassword=false`，开关仍关）、`whoami 200`、
   `goods:list 200`、`order:list 200`、`refresh 200`、**旧 refresh 复用 401**——Nacos 配置读取、
   Redis 会话、JWT 双 token、网关路由在升级后均正常。
+- 前端 `npm audit --omit=dev` 两端 0 漏洞；后端 OWASP 首次扫描未完成（见 §三），待 CI 配 NVD API key 后补基线。
 
 ## 五、已知边界
 
 - Boot 3.5.x 本身按公开资料在 2026-11 停止免费支持，本轮只是从明显过旧的 3.2.5 升到该分支最后一版；
   真正上 Boot 4 需 Cloud 2025.1.x + Alibaba 2025.1.0.0 整套再升，另行安排。
-- OWASP 扫描依赖 NVD 在线数据；离线环境需提前缓存数据库或用离线 NVD 镜像。
+- OWASP 扫描依赖 NVD 在线数据；本机首次拉取 17 分钟无进展（NVD API 本身可达），
+  未产出后端基线报告；离线环境/CI 需提前缓存数据库、配 NVD API key 或用离线 NVD 镜像。
 - 升级后未改业务代码语义；`@MockitoSpyBean` 与 `getStatusCode().value()` 是 API 迁移，非功能变更。
