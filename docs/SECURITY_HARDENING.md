@@ -204,7 +204,7 @@ GET /app/system:user:list    → {"code":401,"msg":"请先登录"}            �
 |---|---|---|---|
 | 幂等：唯一索引 / 幂等 token | 重复下单、重复支付 | ✅ `uk_order_seckill` 已验证 | M1 |
 | 防重放：timestamp + nonce + 签名 | 抓包重放 | 新增 `RequestSignFilter` + Redis | M2 |
-| 限流：全局令牌桶 / 用户维度 / 设备维度 | 刷接口、CC | ✅ Redis Lua 令牌桶已有（在 mini-mall） | M2 |
+| 限流：全局令牌桶 / 用户维度 / 设备维度 | 刷接口、CC | ✅ 用户维度限流 2026-12-23 完成（`UserRateLimitFilter` 两进程同构 + Lua 桶 TTL，fail-open）；设备维度未做 | M2 |
 | **服务端定价**：绝不信任前端传的 `price` | 改价漏洞 | 订单/结算 Cmd | **M1** |
 | 库存原子扣减 + 锁 + 看门狗续期 | 超卖 | ✅ 已有 | — |
 | 订单状态机合法性 | 跳过支付、重复退款 | 订单 Cmd | M1 |
@@ -302,7 +302,7 @@ GET /app/system:user:list    → {"code":401,"msg":"请先登录"}            �
 
 - [x] `RequestSignFilter`（HMAC-SHA256 + timestamp ±5min + Redis nonce `SETNX`）+ 两端 `request.js` 签名拦截器（2026-12-23 移植到 learn，开关 `MALL_SIGN_ENABLED` 默认关、生产开，见 `docs/请求签名与nonce防重放改造.md`）
 - [x] 登录失败锁定 / 验证码 / IP 维度限流；JWT 缩短 + refresh + `jti` 黑名单 + refresh httpOnly Cookie（2026-12-21~22 完成，学习版）
-- [ ] 用户维度 + 设备维度限流（复用 Redis Lua 令牌桶）
+- [x] 用户维度限流（2026-12-23：`UserRateLimitFilter` 两进程同构，按「用户 + 命令」Lua 令牌桶，见 `docs/用户维度限流改造.md`）；- [ ] 设备维度限流（前端未生成 `X-Device-Id`，暂缓）
 - [ ] HTTPS + HSTS + 安全响应头复核；`useSSL=true`
 - [ ] 密钥全部外置并轮换；关 `StdOutImpl`；关生产 Actuator/Swagger
 - [x] `mvn org.owasp:dependency-check-maven:check`（父 pom 已配 13.1.0，按需手动跑）+ `npm audit --omit=dev`（两端基线 0 漏洞，2026-12-22）

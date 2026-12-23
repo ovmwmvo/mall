@@ -54,10 +54,16 @@ public class RateLimitService {
         script.setResultType(Long.class);
 
     }
-    // TODO: ② 写 tryAcquire
+    /** 旧签名（秒杀等既有调用方）：桶空闲 TTL 默认 3600s。 */
     public Long tryAcquire(String key, int capacity,double rate){
+        return tryAcquire(key, capacity, rate, 3600L);
+    }
+
+    /** 【2026-12-23 用户维度限流】带桶 TTL 的重载，防冷 key 常驻 Redis。 */
+    public Long tryAcquire(String key, int capacity, double rate, long ttlSeconds){
         List<String> keys = Collections.singletonList(key);
         long now = System.currentTimeMillis();
-        return redisTemplate.execute(script,keys,String.valueOf(capacity),String.valueOf(rate),String.valueOf(now));
+        return redisTemplate.execute(script, keys,
+                String.valueOf(capacity), String.valueOf(rate), String.valueOf(now), String.valueOf(ttlSeconds));
     }
 }

@@ -394,7 +394,9 @@ curl -s localhost:8091/job/health | python -c \
   `login:fail:ip:{ip}` / `login:lock:ip:{ip}`（窗口内失败默认 15 次封禁该 IP）；
   见 `docs/refresh复用检测与登录防护改造.md`；
 - 验证码发图频控：`login:captchaRate:{ip}`（60s 固定窗口，默认 60 次/分钟，与登录速率分开计数），
-  见 `docs/自助改密与验证码频控改造.md`
+  见 `docs/自助改密与验证码频控改造.md`；
+- 用户维度限流：`rate:user:{userId}:{serviceCode}` / `rate:user:anon-{ip}:{serviceCode}`
+  （Hash `{tokens, ts}`，Redis Lua 令牌桶，TTL 3600s，fail-open），见 `docs/用户维度限流改造.md`
 - `mall-system-server` 也真正用上了 Redis（登录锁定 + token 撤销），不再是「配了没用」
 
 **另一处同类错位**（本次未改，属于安全文档体系）：`docs/M2_CHECKLIST.md` 第 ② 项标「已验收」，

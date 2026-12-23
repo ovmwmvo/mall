@@ -75,6 +75,14 @@ mall:
     # 【双 token · 2026-12-21】access 30 分钟（与 mall-server 必须一致），refresh 7 天
     expiration-ms: 1800000
     refresh-expiration-ms: 604800000
+  # 【M2-③ 用户维度限流 · 2026-12-23】按「用户 + 命令」Redis Lua 令牌桶；
+  # 压测可用 MALL_USER_RATE_LIMIT_ENABLED=false 临时关闭；Redis 异常时 fail-open
+  ratelimit:
+    user:
+      enabled: ${MALL_USER_RATE_LIMIT_ENABLED:true}
+      capacity: ${MALL_USER_RATE_LIMIT_CAPACITY:120}
+      refill-per-second: ${MALL_USER_RATE_LIMIT_REFILL_PER_SECOND:40}
+      bucket-ttl-seconds: ${MALL_USER_RATE_LIMIT_BUCKET_TTL_SECONDS:3600}
   # 【M2-① 请求签名 + nonce 防重放 · 2026-12-23】默认关（开发/测试照常 curl），
   # 生产用 MALL_SIGN_ENABLED=true 打开；前端始终带签名头，关闭时后端忽略
   sign:

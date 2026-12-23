@@ -2,6 +2,7 @@ package com.mallpro.config;
 
 import com.mallpro.security.JwtAuthFilter;
 import com.mallpro.security.RequestSignFilter;
+import com.mallpro.security.UserRateLimitFilter;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -36,10 +37,13 @@ public class SecurityConfig {
 
     private final JwtAuthFilter jwtAuthFilter;
     private final RequestSignFilter requestSignFilter;
+    private final UserRateLimitFilter userRateLimitFilter;
 
-    public SecurityConfig(JwtAuthFilter jwtAuthFilter, RequestSignFilter requestSignFilter) {
+    public SecurityConfig(JwtAuthFilter jwtAuthFilter, RequestSignFilter requestSignFilter,
+                          UserRateLimitFilter userRateLimitFilter) {
         this.jwtAuthFilter = jwtAuthFilter;
         this.requestSignFilter = requestSignFilter;
+        this.userRateLimitFilter = userRateLimitFilter;
     }
 
     @Bean
@@ -55,7 +59,9 @@ public class SecurityConfig {
                         .anyRequest().permitAll())                    //其余也放行，权限在 Cmd 层按注解校验
                 .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class)
                 // 【M2-①】显式挂入签名过滤器：Boot 4 下仅靠 @Component 不会进 MockMvc/Security 过滤链
-                .addFilterBefore(requestSignFilter, UsernamePasswordAuthenticationFilter.class);//把 JWT 过滤器插进去
+                .addFilterBefore(requestSignFilter, UsernamePasswordAuthenticationFilter.class)
+                // 【M2-③】后添加者更靠前：限流 → 验签 → JWT；洪水请求先用最便宜的 Lua 挡掉
+                .addFilterBefore(userRateLimitFilter, UsernamePasswordAuthenticationFilter.class);//把 JWT 过滤器插进去
         return http.build();
     }
     @Bean
