@@ -107,9 +107,10 @@ tomcat 10.1.48 / netty 4.1.128 的全部告警。
 
 ### 后续（运维侧）
 
-1. CI 里固定跑 `powershell -File docs/deploy/dependency-scan.ps1`，设 `NVD_API_KEY` 并缓存
-   `~/.m2/repository/org/owasp/dependency-check-data`，把 `failBuildOnCVSS=7` 作为发布闸门；
+1. **已落地（2026-12-23）**：`.github/workflows/security-scan.yml` 把 `failBuildOnCVSS=7`、
+   OSV 0 命中、`npm audit` 做成 CI 闸门，配 `NVD_API_KEY` 并缓存 NVD 数据目录；
+   同时 `backend/owasp-suppressions.xml` 已精确抑制 `logback-adapter` 的 4 条 CPE 误报，
+   全 5 模块 `mvn org.owasp:dependency-check-maven:13.1.0:check` 实测 `BUILD SUCCESS`（active=0）。
+   配置与范围见 `docs/SpringBoot升级与依赖扫描.md` §七；
 2. Jackson 2 兼容模块（`spring-boot-jackson2`）是 Boot 4 官方过渡方案，
-   长期可迁到 Jackson 3 (`tools.jackson.JsonMapper`) 后移除该模块与 `preferred-json-mapper` 配置；
-3. `logback-adapter` 的 4 条 CPE 误报可在 OWASP suppression 文件中按 CPE 精确抑制，
-   避免发布闸门被误报卡住。
+   长期可迁到 Jackson 3 (`tools.jackson.JsonMapper`) 后移除该模块与 `preferred-json-mapper` 配置。

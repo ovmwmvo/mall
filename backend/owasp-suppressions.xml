@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<suppressions xmlns="https://jeremylong.github.io/DependencyCheck/dependency-suppression.1.3.xsd">
+    <!--
+      Nacos logback-adapter 的 CPE 误报（2026-12-23 实测确认）。
+
+      该 jar 只是 Nacos client 的 logback 日志桥接适配器，不含 Nacos 服务端
+      认证/HTTP 接口代码。NVD 按 com.alibaba.nacos 厂商前缀把下列 Nacos 服务端
+      认证绕过 CVE 匹配到它，属于 CPE 归属误报——项目实际依赖的 nacos-client
+      已随 Alibaba 2025.1.0.0 升到 3.1.1，且 Nacos 服务端 3.2.4 已开启鉴权。
+
+      抑制范围精确到 groupId/artifactId + 具体 CVE，不影响其它依赖；
+      若未来 Nacos 适配包出现真实漏洞，需重新评估本条目。
+    -->
+    <suppress>
+        <notes><![CDATA[
+            Nacos client logback-adapter is a logging bridge only; these CVEs affect
+            the Nacos server authentication layer and were matched by vendor CPE prefix.
+        ]]></notes>
+        <packageUrl regex="true">^pkg:maven/com\.alibaba\.nacos/logback-adapter@.*$</packageUrl>
+        <cve>CVE-2021-29441</cve>
+        <cve>CVE-2021-29442</cve>
+        <cve>CVE-2021-43116</cve>
+        <cve>CVE-2020-19676</cve>
+    </suppress>
+</suppressions>

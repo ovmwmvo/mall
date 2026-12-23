@@ -127,6 +127,10 @@
                 <configuration>
                     <failBuildOnCVSS>7</failBuildOnCVSS>
                     <skipTestScope>true</skipTestScope>
+                    <!-- 精确抑制 Nacos logback-adapter 的 CPE 误报（见文件内说明） -->
+                    <suppressionFiles>
+                        <suppressionFile>${maven.multiModuleProjectDirectory}/owasp-suppressions.xml</suppressionFile>
+                    </suppressionFiles>
                     <formats>HTML,JSON</formats>
                     <!-- 漏洞库缓存固定目录：CI 缓存这个目录即可，避免每次重拉 NVD 全量 -->
                     <dataDirectory>${user.home}/.m2/repository/org/owasp/dependency-check-data</dataDirectory>

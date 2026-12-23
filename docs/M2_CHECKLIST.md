@@ -2,6 +2,14 @@
 
 > 整理日期：2026-12-03
 > 对应：`SECURITY_HARDENING.md` §5-M2 / §6 自查清单
+>
+> **适用边界（2026-12-23 订正）**：本文是**本体 `mall-pro`** 的 M2 验收记录
+> （`SecurityStore.java`、`application-prod.yml`、`m2-scan` profile、8090/8091 实例），
+> 不是练习版 `mall-pro-learn` 的实现清单。learn 的安全实现走的是另一条线
+> （`TokenGuardService` / `LoginGuardService` / `DefaultPasswordGuard` / Boot 4 + `owasp-suppressions.xml`），
+> **未实现 HSTS**：2026-12-10 本地 HTTPS 演练实测全 `backend/` 搜不到 `Strict-Transport-Security`，
+> 详见 `docs/deploy/本地HTTPS演练.md` 与 `docs/强制改密闸门防御与兜底.md`。
+> 因此下面 §4 验收记录第 99 行「仅 HTTPS 下额外带 HSTS」等结论**不可直接套用到 learn**。
 > 原则：**不改任何业务 Cmd**。全部挂在 Filter 链 / 配置 / 前端拦截器上，Cmd 层零改动（仅 `AppController` 统一入口的匿名集合与告警埋点）。
 > 每个新类的类注释都标了 `M2-①`~`M2-⑦` 条目号，便于对照。
 
@@ -96,7 +104,7 @@ sign     = lowercase_hex( HMAC-SHA256(key, canonical) )
 | M2-② | 登录返回 access(1800s)+refresh；refresh 轮换成功、旧 refresh 复用 → 401；登出后旧 token → 401（黑名单）；refresh 当 access 用 → 401（typ 校验）；admin 连错 5 次 → 429 锁定、正确口令也被拒，清 key 后恢复 200 |
 | 回归 | shopadmin 调 `system.user.list` → 403；塞 `tenantId=2` → 400（M0/M1 未被破坏） |
 | M2-③ | 连打 `auth.whoami` 第 79 次触发 HTTP 429（Redis Lua 令牌桶按 IP/用户/设备三维桶） |
-| M2-④ | HTTP 与 HTTPS 下 Filter 提前拒绝的响应**都带** `X-Trace-Id` / `nosniff` / `X-Frame-Options: DENY` / CSP / `Referrer-Policy` / `Permissions-Policy`；仅 HTTPS 下额外带 `Strict-Transport-Security: max-age=31536000 ; includeSubDomains`；恶意 Origin 预检 403、白名单 Origin 200 且允许 `X-Mall-Sign/Timestamp/Nonce`、`X-Device-Id` |
+| M2-④ | HTTP 与 HTTPS 下 Filter 提前拒绝的响应**都带** `X-Trace-Id` / `nosniff` / `X-Frame-Options: DENY` / CSP / `Referrer-Policy` / `Permissions-Policy`；仅 HTTPS 下额外带 `Strict-Transport-Security: max-age=31536000 ; includeSubDomains`（**本体 mall-pro 口径；learn 未实现 HSTS，见顶部适用边界**）；恶意 Origin 预检 403、白名单 Origin 200 且允许 `X-Mall-Sign/Timestamp/Nonce`、`X-Device-Id` |
 | M2-⑤ | 密钥全改 `${ENV:dev-default}` 占位；`application-prod.yml` 里 `MALL_JWT_SECRET` / `MALL_INTERNAL_TOKEN` / `MALL_CORS_ORIGINS` **无默认值**，缺失即启动失败；前端源码与 bundle 无静态签名密钥（key = access token）；`.gitignore` 排除 `.env`/`*.p12`/`*.jks`/`*.pem`/`*.key` |
 | M2-⑥ | `npm audit --omit=dev` → **found 0 vulnerabilities**；`mvn -Pm2-scan validate` → BUILD SUCCESS（profile 可解析）。完整的 `dependency-check:check` 需联网拉取 NVD 漏洞库（数百 MB，首次较慢），建议放 CI 并配 `NVD_API_KEY`，本轮未实跑 |
 | M2-⑦ | Redis 小时计数里 11 类事件全部落账：SIGN_MISSING / SIGN_MISMATCH / SIGN_TIMESTAMP / SIGN_REPLAY / LOGIN_FAILED / LOGIN_LOCKED / REFRESH_REUSED / TOKEN_TYPE_MISMATCH / TOKEN_BLACKLISTED / PERMISSION_DENIED / RATE_LIMITED；日志统一 `[SECURITY] type=... traceId=... ip=... uri=... userId=... detail=...` |

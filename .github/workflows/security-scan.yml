@@ -1,0 +1,95 @@
+name: Security Scan Gate
+
+# 依赖漏洞闸门：任一环失败即阻断合并/发布。
+# 触发：push 到 main、PR、手动触发。
+# 后端集成测试依赖本机 Redis/Nacos/MySQL，不在此 workflow 内跑；
+# 本闸门专注「依赖漏洞」——OWASP(NVD) + OSV + npm audit。
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  dependency-gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      # 有 secrets 时走 NVD API 高速通道；没配时 dependency-check 会退回限流模式（慢，但可用）
+      NVD_API_KEY: ${{ secrets.NVD_API_KEY }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      - name: Set up Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: |
+            frontend-admin/package-lock.json
+            frontend-mall/package-lock.json
+
+      # NVD 全量库几百 MB，不缓存每次都要重拉；用 run_id 做新 key + 上次 key 做 restore，
+      # 使命中最近一次缓存后写回更新后的快照（固定 key 会导致缓存永不更新）。
+      - name: Cache OWASP NVD data
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository/org/owasp/dependency-check-data
+          key: owasp-nvd-${{ runner.os }}-${{ github.run_id }}
+          restore-keys: |
+            owasp-nvd-${{ runner.os }}-
+
+      - name: Backend compile (skip tests, no Redis/Nacos in CI)
+        working-directory: backend
+        run: mvn -B -DskipTests package
+
+      # pom 里 failBuildOnCVSS=7 + owasp-suppressions.xml 精确抑制 Nacos logback-adapter 误报；
+      # 出现任何 CVSS>=7 真实漏洞即 exit=1，直接阻断。
+      - name: OWASP Dependency-Check gate (CVSS >= 7 fails)
+        working-directory: backend
+        run: mvn -B org.owasp:dependency-check-maven:13.1.0:check
+
+      - name: OSV fast baseline gate
+        run: |
+          cd backend
+          for m in mall-server mall-system-server; do
+            mvn -B -q -pl "$m" help:effective-pom -Doutput=target/effective-pom.xml
+          done
+          cd ..
+          python docs/deploy/osv-baseline.py
+          if grep -q 'OSV 命中漏洞：\*\*0\*\*' docs/deploy/osv-baseline-report.md; then
+            echo "OSV gate passed: 0 hits"
+          else
+            echo "::error::OSV gate failed: non-zero findings, see docs/deploy/osv-baseline-report.md"
+            exit 1
+          fi
+
+      - name: Frontend npm audit gate
+        run: |
+          for app in frontend-admin frontend-mall; do
+            echo "=== $app ==="
+            (cd "$app" && npm ci --omit=dev && npm audit --omit=dev)
+          done
+
+      - name: Upload scan reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: security-scan-reports
+          path: |
+            backend/*/target/dependency-check-report.html
+            backend/*/target/dependency-check-report.json
+            docs/deploy/osv-baseline-report.md
+          if-no-files-found: ignore

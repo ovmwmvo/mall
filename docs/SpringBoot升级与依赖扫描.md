@@ -149,3 +149,26 @@ cd frontend-mall  && npm audit --omit=dev   # found 0 vulnerabilities
 - Gateway 5 下 `/actuator/gateway/routes` 在当前 `management` 暴露配置中未注册（只暴露 health/info），
   不影响路由功能，与 12-16 文档记录一致；
 - 后续若迁 Boot 4.1/4.2，需同步核对 Cloud 2026.0.x 与 Alibaba 对应版本，勿单独升某一项。
+
+## 七、CI 依赖漏洞闸门（2026-12-23）
+
+`.github/workflows/security-scan.yml` 在 push main / PR / 手动触发时执行四道闸门，任一失败即阻断：
+
+| 闸门 | 命令 | 通过条件 |
+|---|---|---|
+| OWASP 正式基线 | `mvn -B org.owasp:dependency-check-maven:13.1.0:check` | pom 的 `failBuildOnCVSS=7` + `owasp-suppressions.xml` 抑制误报，全 5 模块 active=0，exit=0 |
+| OSV 快速基线 | `python docs/deploy/osv-baseline.py` | 报告含 `OSV 命中漏洞：**0**`，否则 `exit 1` |
+| 前端审计 | `npm ci --omit=dev && npm audit --omit=dev`（两端） | 0 vulnerabilities |
+| 报告留档 | `actions/upload-artifact@v4` | 每次上传 HTML/JSON 报告与 OSV 报告 |
+
+**仓库配置**：在 GitHub 仓库 Settings → Secrets and variables → Actions 新增 `NVD_API_KEY`
+（免费申请见 NVD API 文档）。配了走高速通道；没配也能跑，但 NVD 无 key 限流 6s/请求，
+首次拉全量库会非常慢。NVD 数据目录 `~/.m2/repository/org/owasp/dependency-check-data`
+用 `actions/cache@v4` 缓存（以 `run_id` 为新 key、上次 key 为 restore-keys，保证每次写回更新快照）。
+
+**范围说明**：CI 不跑后端集成测试（171 个测试依赖本机 Redis/Nacos/MySQL），
+集成测试与业务链路验收仍按 `docs/deploy/STARTUP.md` 在本地执行。
+
+**误报抑制**：`backend/owasp-suppressions.xml` 仅针对 `com.alibaba.nacos:logback-adapter`
+的 4 条 Nacos 服务端 CVE（CPE 厂商前缀误匹配），精确到 artifactId + CVE 编号，不影响其它依赖。
+若将来 Nacos 适配包出现真实漏洞，需重新评估并移除对应条目。
