@@ -52,11 +52,23 @@
              httpclient5 5.5.2 / httpcore5 5.3.6 仍命中 OSV 4 条，顶到 5.7 / 5.5.1 后清零。 -->
         <httpclient5.version>5.7</httpclient5.version>
         <httpcore5.version>5.5.1</httpcore5.version>
+        <!-- ES 客户端传递引入 opentelemetry-api 1.55.0，命中 GHSA-ccrj-gw8r-854m / GHSA-rcgg-9c38-7xpx
+             （需 >=1.67.0）；用 BOM 统一顶到 1.69.1，避免同族混版 -->
+        <opentelemetry.version>1.69.1</opentelemetry.version>
     </properties>
 
     <!-- 版本仲裁：只声明版本不引入依赖（子模块引入时才真正拉包）。 -->
     <dependencyManagement>
         <dependencies>
+            <!-- 局部覆盖 BOM 最先声明（先声明者优先），压过 ES 客户端传递的旧版 OTel -->
+            <dependency>
+                <groupId>io.opentelemetry</groupId>
+                <artifactId>opentelemetry-bom</artifactId>
+                <version>${opentelemetry.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+
             <!-- BOM：import 进来后，子模块写 starter 不用带 version。
                  注意顺序：Cloud BOM 在前，Alibaba BOM 在后（后者依赖前者的仲裁）。
                  mybatis-spring 也不再仲裁：mybatis-plus-spring-boot4-starter 3.5.19
@@ -127,7 +139,7 @@
                 <configuration>
                     <failBuildOnCVSS>7</failBuildOnCVSS>
                     <skipTestScope>true</skipTestScope>
-                    <!-- 精确抑制 Nacos logback-adapter 的 CPE 误报（见文件内说明） -->
+                    <!-- 精确抑制 Nacos logback-adapter / Elasticsearch 客户端族的 CPE 误报（见文件内说明） -->
                     <suppressionFiles>
                         <suppressionFile>${maven.multiModuleProjectDirectory}/owasp-suppressions.xml</suppressionFile>
                     </suppressionFiles>

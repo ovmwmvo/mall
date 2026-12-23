@@ -77,9 +77,13 @@ public final class ServiceCodes {
     public static final String ADDRESS_DELETE = "address:delete";
     public static final String ADDRESS_SET_DEFAULT = "address:setDefault";
 
-    // ===== goods（商品，2 个）=====
+    // ===== goods（商品，含 ES 搜索与索引同步，4 个）=====
     public static final String GOODS_LIST = "goods:list";
     public static final String GOODS_DETAIL = "goods:detail";
+    /** 新增/更新商品并发送 ES 索引同步事件（写 MySQL 仍是真相源，复用 goods:list 权限码） */
+    public static final String GOODS_SAVE = "goods:save";
+    /** 手动触发 ES 全量索引重建（复用 goods:list 权限码） */
+    public static final String GOODS_SYNC_INDEX = "goods:syncIndex";
 
     // ===== cart（购物车，4 个）=====
     public static final String CART_ADD = "cart:add";

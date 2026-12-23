@@ -22,4 +22,67 @@
         <cve>CVE-2021-43116</cve>
         <cve>CVE-2020-19676</cve>
     </suppress>
+
+    <!--
+      Elasticsearch 客户端族（Java 客户端）的 CPE 误报（2026-12-23 实测确认）。
+
+      `spring-boot-starter-elasticsearch` 传递引入的 `co.elastic.clients:*` 只是 ES 的
+      Java REST 客户端（生成 DSL、序列化请求），不含 Elasticsearch 服务端代码。NVD 按
+      9.2.9 版本号把它们映射成 cpe:2.3:a:elastic:elasticsearch:9.2.9（服务端产品），
+      于是把 37 个 ES 服务端 CVE 挂到客户端 jar 上，其中 4 个 CVSS>=7 会触发
+      failBuildOnCVSS=7 闸门。实测该 CPE 会在客户端族内部漂移：抑制
+      elasticsearch-java 后，同一组 CVE 又落到 elasticsearch-rest5-client，
+      因此按「artifact 名含 elasticsearch」覆盖整族，而不是逐个 artifact 打地鼠。
+
+      这些 CVE 描述的是服务端认证/HTTP/集群问题，修复方式是升级 ES 服务端，
+      与客户端 jar 无关；本机 ES 服务端为 9.2.0 单节点、仅监听 127.0.0.1 且免鉴权，
+      不对外暴露。抑制范围由「artifact 名含 elasticsearch」+ 37 个具体 CVE 双重约束，
+      未来客户端库出现真实漏洞（新 CVE）仍会被闸门拦下。
+    -->
+    <suppress>
+        <notes><![CDATA[
+            The Elasticsearch Java client family is client-side only; NVD matched
+            these jars to the Elasticsearch server CPE (cpe:2.3:a:elastic:elasticsearch:9.2.9).
+            The listed CVEs affect the server product, not the client libraries.
+            Re-evaluate if a client-side CVE is ever published for these artifacts.
+        ]]></notes>
+        <packageUrl regex="true">^pkg:maven/[^/]+/[^@]*elasticsearch[^@]*@.*$</packageUrl>
+        <cve>CVE-2026-72649</cve>
+        <cve>CVE-2026-103007</cve>
+        <cve>CVE-2026-103009</cve>
+        <cve>CVE-2026-78607</cve>
+        <cve>CVE-2026-102404</cve>
+        <cve>CVE-2026-102409</cve>
+        <cve>CVE-2026-102411</cve>
+        <cve>CVE-2026-103005</cve>
+        <cve>CVE-2026-103006</cve>
+        <cve>CVE-2026-103008</cve>
+        <cve>CVE-2026-133981</cve>
+        <cve>CVE-2026-56144</cve>
+        <cve>CVE-2026-56145</cve>
+        <cve>CVE-2026-56148</cve>
+        <cve>CVE-2026-63140</cve>
+        <cve>CVE-2026-63263</cve>
+        <cve>CVE-2026-72636</cve>
+        <cve>CVE-2026-72638</cve>
+        <cve>CVE-2026-72645</cve>
+        <cve>CVE-2026-72647</cve>
+        <cve>CVE-2026-72679</cve>
+        <cve>CVE-2026-72684</cve>
+        <cve>CVE-2026-72686</cve>
+        <cve>CVE-2026-72687</cve>
+        <cve>CVE-2026-82294</cve>
+        <cve>CVE-2026-82300</cve>
+        <cve>CVE-2026-94396</cve>
+        <cve>CVE-2026-94397</cve>
+        <cve>CVE-2026-94398</cve>
+        <cve>CVE-2026-94399</cve>
+        <cve>CVE-2026-78605</cve>
+        <cve>CVE-2026-102407</cve>
+        <cve>CVE-2026-56143</cve>
+        <cve>CVE-2026-56149</cve>
+        <cve>CVE-2026-94408</cve>
+        <cve>CVE-2026-102408</cve>
+        <cve>CVE-2026-72685</cve>
+    </suppress>
 </suppressions>

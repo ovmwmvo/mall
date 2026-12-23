@@ -24,7 +24,8 @@ $ports = @(
     @{ Port = 8091;  Role = 'mall-job-server    任务域';                 Required = $true  },
     @{ Port = 48080; Role = 'mall-gateway      统一入口';                Required = $true  },
     @{ Port = 5174;  Role = 'Vite 管理端 frontend-admin';               Required = $true  },
-    @{ Port = 5175;  Role = 'Vite 商城端 frontend-shop';                Required = $true  }
+    @{ Port = 5175;  Role = 'Vite 商城端 frontend-shop';                Required = $true  },
+    @{ Port = 9200;  Role = 'Elasticsearch  商品搜索（可选，停了自动降级 MySQL）'; Required = $false }
 )
 
 # ---- HTTP 探活 ----
@@ -34,7 +35,8 @@ $httpChecks = @(
     @{ Name = 'admin 前端';         Url = 'http://localhost:5174/';                    Mode = 'Must200'   },
     @{ Name = 'shop 前端';          Url = 'http://localhost:5175/';                    Mode = 'Must200'   },
     @{ Name = 'gateway 匿名闸门';   Url = 'http://localhost:48080/app/auth.whoami';   Mode = 'Reachable' },
-    @{ Name = 'Nacos 控制台';       Url = 'http://localhost:8848/nacos';              Mode = 'Reachable' }
+    @{ Name = 'Nacos 控制台';       Url = 'http://localhost:8848/nacos';              Mode = 'Reachable' },
+    @{ Name = 'ES 集群健康';         Url = 'http://localhost:9200/_cluster/health';     Mode = 'Optional200' }
 )
 
 function Test-PortListening {
@@ -85,6 +87,12 @@ foreach ($h in $httpChecks) {
         if ([string]::IsNullOrEmpty($body)) { $body = [string]$resp.Content }
         $body = ($body -replace '\s+', ' ')
         if ($body.Length -gt 90) { $body = $body.Substring(0, 90) + '...' }
+        if ($h.Mode -eq 'Optional200') {
+            $pass = $true
+            $tag = if ($code -eq 200) { 'OK' } else { '跳过' }
+            Write-Host ("  {0,-4}  {1,-18}  HTTP {2}  {3}" -f $tag, $h.Name, $code, $body) -ForegroundColor Yellow
+            continue
+        }
         $pass = ($h.Mode -ne 'Must200') -or ($code -eq 200)
         if (-not $pass) { $bad++ }
         $color = if ($pass) { 'Green' } else { 'Red' }
@@ -93,7 +101,9 @@ foreach ($h in $httpChecks) {
         $msg = $_.Exception.Message
         $status = ''
         if ($_.Exception.Response) { $status = [int]$_.Exception.Response.StatusCode }
-        if ($status -ne 0 -and $h.Mode -ne 'Must200') {
+        if ($h.Mode -eq 'Optional200') {
+            Write-Host ("  跳过  {0,-18}  ES 未启动，goods:list 自动降级 MySQL" -f $h.Name) -ForegroundColor Yellow
+        } elseif ($status -ne 0 -and $h.Mode -ne 'Must200') {
             # 401/403/404 都是「服务活着且安全规则生效」的证据，不算失败
             Write-Host ("  OK    {0,-18}  HTTP {1}  {2}" -f $h.Name, $status, '有应答（匿名被拒/未登录属预期）') -ForegroundColor Green
         } else {

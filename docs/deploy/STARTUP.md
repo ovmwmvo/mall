@@ -29,6 +29,7 @@ Redis(6379)  限流 / 秒杀守卫 / 抢购消息 Stream / 登录锁定 / token 
 | mall-pro-learn | 8089 | 商品/订单/购物车/秒杀等（**已关闭本地消费与定时任务**） |
 | mall-gateway | 48080 | 统一入口，按 serviceCode 前缀分流 |
 | Vite | 5174 / 5175 | 两个独立应用：`frontend-admin`（管理后台）/ `frontend-shop`（业主商城），均代理 `/app` 到 48080 |
+| Elasticsearch | 9200 | **可选**：`goods:list` ES 搜索与索引（单节点免鉴权，详见 `docs/ES搜索改造.md`）。停掉不影响启动，`goods:list` 自动降级回 MySQL |
 
 > 为什么任务进程要单独一个端口：Nacos 注册需要一个端口，运维也需要一个地方问
 > "你还活着吗、消费了多少条"。它不接任何 `/app` 业务命令。

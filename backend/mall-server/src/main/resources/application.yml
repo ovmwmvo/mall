@@ -14,6 +14,9 @@ spring:
   http:
     converters:
       preferred-json-mapper: jackson2
+  # ES 搜索：Boot 4 自动配置 ElasticsearchClient；连不上不影响启动（goods:list 降级回 MySQL）
+  elasticsearch:
+    uris: ${MALL_ES_URIS:http://127.0.0.1:9200}
   # 第 11 期：配置中心。optional: 前缀保证 Nacos 挂了服务仍能起（降级到本地占位符）。
   # 引导配置（server-addr/账号/namespace）必须留在本地—— chicken-and-egg：
   # 不知道 Nacos 在哪就没法去 Nacos 取配置。
@@ -181,3 +184,10 @@ mall:
         failure-threshold: 3
         cooldown-ms: 10000
         half-open-probes: 1
+  # 【ES 搜索】goods:list 优先走 ES，异常自动降级回 MySQL；
+  # 商品写路径发 Stream 事件，由 mall-job-server 消费同步索引。
+  search:
+    es:
+      enabled: ${MALL_ES_ENABLED:true}
+      index: ${MALL_ES_INDEX:mall_goods_spu}
+      stream-key: ${MALL_ES_STREAM_KEY:goods:index:stream}

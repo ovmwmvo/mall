@@ -114,3 +114,24 @@ tomcat 10.1.48 / netty 4.1.128 的全部告警。
    配置与范围见 `docs/SpringBoot升级与依赖扫描.md` §七；
 2. Jackson 2 兼容模块（`spring-boot-jackson2`）是 Boot 4 官方过渡方案，
    长期可迁到 Jackson 3 (`tools.jackson.JsonMapper`) 后移除该模块与 `preferred-json-mapper` 配置。
+
+## 五、ES 搜索改造后的闸门状态（2026-12-23）
+
+引入 `spring-boot-starter-elasticsearch`（客户端 9.2.9）后重扫，`mall-server` 出现 37 个
+`CVE-2026-*` 告警，4 个 CVSS≥7（8.8 / 7.2 / 7.1 / 7.1）直接把 `failBuildOnCVSS=7` 闸门打红。
+
+原因不是客户端真有漏洞，而是 **NVD 的 CPE 误报**：客户端 jar 被映射成服务端产品
+`cpe:2.3:a:elastic:elasticsearch:9.2.9`，这 37 个 CVE 描述的都是 ES 服务端认证/HTTP/集群
+问题，修复方式是升级 ES 服务端而非客户端库。实测该 CPE 还会在客户端族内部漂移——
+抑制 `elasticsearch-java` 后同一组 CVE 又落到 `elasticsearch-rest5-client`，
+因此 `owasp-suppressions.xml` 采用「artifact 名含 elasticsearch + 37 个具体 CVE」双重约束
+覆盖整族（与 `logback-adapter` 的精确抑制同一口径），不掩盖未来出现的新 CVE。
+
+| 状态 | 结果 |
+|---|---|
+| `mvn org.owasp:dependency-check-maven:13.1.0:check` | 全 5 模块 `BUILD SUCCESS` |
+| OSV 快速基线 | 134 个运行时依赖 / **0 命中** |
+| 残余告警 | `opentelemetry-api:1.69.1` 的 `CVE-2026-54285`（5.3 MEDIUM），mall-server 与 mall-job-server 各 1 条；OSV 未收录，低于 7.0 阈值，保留可见并持续跟踪 |
+
+`opentelemetry-api` 升到 1.69.1 是为了消掉 OSV 的两条 GHSA（1.55.0 命中），
+来源是 ES 客户端传递依赖，父 pom 用 `opentelemetry-bom 1.69.1` 最先声明完成仲裁。

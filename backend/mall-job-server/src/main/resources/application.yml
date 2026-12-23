@@ -15,6 +15,8 @@ server:
 spring:
   application:
     name: mall-job-server
+  elasticsearch:
+    uris: ${MALL_ES_URIS:http://127.0.0.1:9200}
   # 第 11 期：配置中心沿用同一套机制。optional: 保证 Nacos 没建这个 dataId 也能起。
   # 想让本进程也从 Nacos 取配置，就在 dev 命名空间建一个 mall-job-server.yaml，
   # 里面的 key 与 mall-pro-learn.yaml 对齐（尤其 MALL_DB_PASSWORD / MALL_JWT_SECRET 无关，
@@ -105,6 +107,15 @@ mall:
         failure-threshold: 3
         cooldown-ms: 10000
         half-open-probes: 1
+  # 【ES 索引同步】与 mall-server 的 stream-key / index 必须逐字一致
+  search:
+    es:
+      enabled: ${MALL_ES_ENABLED:true}
+      index: ${MALL_ES_INDEX:mall_goods_spu}
+      stream-key: ${MALL_ES_STREAM_KEY:goods:index:stream}
+      consumer-group: ${MALL_ES_CONSUMER_GROUP:goods-index-group}
+      # 启动时是否从 MySQL 全量重建索引（保证初始一致；幂等）
+      bootstrap: ${MALL_ES_BOOTSTRAP:true}
 
 logging:
   level:

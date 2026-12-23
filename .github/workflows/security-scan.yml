@@ -55,7 +55,8 @@ jobs:
         working-directory: backend
         run: mvn -B -DskipTests package
 
-      # pom 里 failBuildOnCVSS=7 + owasp-suppressions.xml 精确抑制 Nacos logback-adapter 误报；
+      # pom 里 failBuildOnCVSS=7 + owasp-suppressions.xml 精确抑制 Nacos logback-adapter
+      # 与 Elasticsearch 客户端族的 CPE 误报；
       # 出现任何 CVSS>=7 真实漏洞即 exit=1，直接阻断。
       - name: OWASP Dependency-Check gate (CVSS >= 7 fails)
         working-directory: backend

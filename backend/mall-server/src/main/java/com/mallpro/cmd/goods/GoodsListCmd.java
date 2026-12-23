@@ -9,6 +9,7 @@ import com.mallpro.common.PageResult;
 import com.mallpro.common.PageResultUtil;
 import com.mallpro.entity.GoodsSpu;
 import com.mallpro.mapper.GoodsSpuMapper;
+import com.mallpro.search.GoodsSearchService;
 import org.springframework.stereotype.Component;
 
 import java.util.Map;
@@ -24,8 +25,13 @@ import java.util.Map;
 @Component
 @MiniCmd(serviceCode = ServiceCodes.GOODS_LIST,permission = "goods:list")
 public class GoodsListCmd extends BaseCmd {
-    private GoodsSpuMapper goodsSpuMapper;
-    public GoodsListCmd(GoodsSpuMapper goodsSpuMapper) {this.goodsSpuMapper=goodsSpuMapper;}
+    private final GoodsSpuMapper goodsSpuMapper;
+    private final GoodsSearchService goodsSearchService;
+
+    public GoodsListCmd(GoodsSpuMapper goodsSpuMapper, GoodsSearchService goodsSearchService) {
+        this.goodsSpuMapper = goodsSpuMapper;
+        this.goodsSearchService = goodsSearchService;
+    }
 
     @Override
     public void validate(Map<String,String>params) {
@@ -37,14 +43,20 @@ public class GoodsListCmd extends BaseCmd {
     public Object doCmd(Map<String,String>params) {
         long pageNum = Long.parseLong(params.getOrDefault("pageNum","1"));
         long pageSize = Long.parseLong(params.getOrDefault("pageSize","10"));
+        String name = params.get("name");
+
+        // 【ES 搜索】优先走 ES；ES 关闭或不可用时自动降级回 MySQL，前端无感知
+        var esResult = goodsSearchService.search(pageNum, pageSize, name);
+        if (esResult.isPresent()) {
+            return esResult.get();
+        }
+
         LambdaQueryWrapper<GoodsSpu> w = new LambdaQueryWrapper<>();
         w.eq(GoodsSpu::getStatus,1);
-        String name = params.get("name");
         if (name != null && !name.isBlank()) {
             w.like(GoodsSpu::getName, name);
         }
         w.orderByAsc(GoodsSpu::getId);
         return PageResultUtil.of(goodsSpuMapper.selectPage(new Page<>(pageNum,pageSize),w));
-
     }
 }
