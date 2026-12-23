@@ -39,8 +39,9 @@ spring:
   datasource:
     # 连业务库（与 mall-server 同一个库）。第 10 期给 mall_server / mall_system 分了账号，
     # 任务进程复用业务账号即可——它写的表（trade_order）本来就归业务域。
+    # 【M2】useSSL=true 与 mall-server 一致（跨进程契约）：本机 MySQL 8 实测 TLSv1.3 可用。
     # 若要做更细的隔离，可以再建一个只有 trade_order / seckill_activity 读写权的 mall_job 账号。
-    url: ${MALL_DB_URL:jdbc:mysql://localhost:3306/mall_pro_learn?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true}
+    url: ${MALL_DB_URL:jdbc:mysql://localhost:3306/mall_pro_learn?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=true&allowPublicKeyRetrieval=true}
     username: ${MALL_DB_USER:mall_server}
     password: ${MALL_DB_PASSWORD:123456}
     driver-class-name: com.mysql.cj.jdbc.Driver

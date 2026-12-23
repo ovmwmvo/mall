@@ -267,6 +267,18 @@ powershell -File docs/deploy/trace-log.ps1 55acacf8            # 按 traceId 捞
 powershell -File docs/deploy/trace-log.ps1 -Keyword "[SECURITY]" -Minutes 60
 ```
 
+安全事件告警（M2 ⑦，按窗口统计 `[SECURITY_EVENT:XXX]` 与网关 status，退出码 1 触发推送）：
+
+```powershell
+powershell -File docs/deploy/security-alert.ps1                  # 默认 60min 窗口
+powershell -File docs/deploy/security-alert.ps1 -ListRules       # 阈值/级别/应急章节
+powershell -File docs/deploy/security-alert.ps1 -Json            # 接采集
+```
+
+> 生产激活 `SPRING_PROFILES_ACTIVE=prod`（可叠加 `prod,ssl`）：四模块 `application-prod.yml`
+> 把 Actuator 收敛为仅 `health`，`SecretPreflight` 会在密钥仍是源码占位弱值或开关漏开时
+> 直接终止启动；`ssl` profile 另开 HSTS。详见 `docs/上线前配置收敛与安全事件告警.md`。
+
 ### 4.1 Nacos 注册（四个实例 healthy）
 
 Nacos 3.2.4 的登录接口要带 `serverIdentity` 头（值在 `D:\nacos-server\nacos324\conf\application.properties` 的 `nacos.core.auth.server.identity.value`），或从控制台登录：
@@ -418,4 +430,6 @@ powershell -File docs/deploy/start-all.ps1 -AutoRollback
 - `恢复演练记录-20261221.md` — backup.sh + restore.sh 两库实测对账记录（本目录）
 - `凭据轮转台账.md` — 密钥/口令/证书的存放位置、轮换周期、到期日与操作手册（本目录）
 - `check-secrets.ps1` — 凭据体检：键齐全/长度/弱值/是否被 git 跟踪/证书有效期（本目录）
+- `security-alert.ps1` — 安全事件告警扫描器：11 类事件阈值、只读统计、退出码 1 触发推送（本目录）
+- `../上线前配置收敛与安全事件告警.md` — M2 收尾三项：生产 fail-fast 自检 / HSTS 与安全响应头 / 告警规则
 - `../运维体系与堡垒机评估.md` — 运维八块知识与本项目对照、堡垒机适配性结论及上服务器后的接入路线

@@ -49,3 +49,11 @@ server:
   # 确认链路干净后再放开：
   # http2:
   #   enabled: true
+
+# 【M2 · HSTS】只在 TLS 生效时打开，SecurityHeadersFilter 据此发
+# Strict-Transport-Security: max-age=31536000; includeSubDomains。
+# 明文开发模式不发 HSTS，避免浏览器把 localhost:48080 缓存成"必须 HTTPS"。
+mall:
+  security:
+    hsts:
+      enabled: true

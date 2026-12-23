@@ -307,10 +307,12 @@ GET /app/system:user:list    → {"code":401,"msg":"请先登录"}            �
 - [x] `RequestSignFilter`（HMAC-SHA256 + timestamp ±5min + Redis nonce `SETNX`）+ 两端 `request.js` 签名拦截器（2026-12-23 移植到 learn，开关 `MALL_SIGN_ENABLED` 默认关、生产开，见 `docs/请求签名与nonce防重放改造.md`）
 - [x] 登录失败锁定 / 验证码 / IP 维度限流；JWT 缩短 + refresh + `jti` 黑名单 + refresh httpOnly Cookie（2026-12-21~22 完成，学习版）
 - [x] 用户维度 + 设备维度限流（2026-12-23：`UserRateLimitFilter` 两进程同构，按「用户 + 命令」与「设备 + 命令」Lua 令牌桶；两端前端生成并持久化 `X-Device-Id`，见 `docs/用户维度限流改造.md`、`docs/A01归属覆盖与设备限流及响应脱敏改造.md` §二）
-- [ ] HTTPS + HSTS + 安全响应头复核；`useSSL=true`
-- [ ] 密钥全部外置并轮换；关 `StdOutImpl`；关生产 Actuator/Swagger
+- [x] HTTPS + HSTS + 安全响应头复核；`useSSL=true`（2026-12-23：`SecurityHeadersFilter` 网关统一补 7 类头，HSTS 仅 `ssl` profile + scheme/Forwarded-Proto 确认为 https 时发；四处 datasource `useSSL=true`，本机 MySQL 8 实测 TLSv1.3。见 `docs/上线前配置收敛与安全事件告警.md` §二）
+- [x] 密钥全部外置并轮换；关 `StdOutImpl`；关生产 Actuator/Swagger（2026-12-23 收口：`.env.local` + Nacos 占位符 + 轮转台账 + `check-secrets.ps1` 已有；`StdOutImpl` 早在 2026-12-09 P1 换成 `Slf4jImpl`；本轮新增 `SecretPreflight` 生产 fail-fast 自检与四模块 `application-prod.yml` 收敛 Actuator 为仅 health；项目从未引入 Swagger。见同上 §一）
 - [x] `mvn org.owasp:dependency-check-maven:check`（父 pom 已配 13.1.0，按需手动跑）+ `npm audit --omit=dev`（两端基线 0 漏洞，2026-12-22）
-- [ ] 安全事件告警规则
+- [x] 安全事件告警规则（2026-12-23：7 类 `[SECURITY_EVENT:XXX]` 代号埋点两进程共 14 处 + 11 条阈值规则 + `docs/deploy/security-alert.ps1` 只读扫描器，退出码 1 触发推送；见 `docs/上线前配置收敛与安全事件告警.md` §三）
+
+> 至此 M2 十项全部打勾。剩余属 M3：证书 truststore / 最小权限 DB 账号 / 非 root 容器 / 渗透自查与应急预案。
 
 ### M3 — 部署上线前
 
@@ -331,9 +333,9 @@ GET /app/system:user:list    → {"code":401,"msg":"请先登录"}            �
 - [x] 同一请求重放两次 → 第二次被 nonce 拦截（learn 侧 2026-12-23 已实现，需开 `MALL_SIGN_ENABLED=true`）
 - [ ] 登录连错 5 次 → 锁定
 - [ ] 登出后旧 token → 失效
-- [ ] `curl -I` 能看到 HSTS 与安全响应头
+- [x] `curl -I` 能看到 HSTS 与安全响应头（`ssl` profile 下含 HSTS；明文模式有其余 6 类头，2026-12-23 实测）
 - [x] 依赖扫描无高危 CVE（2026-12-23：Boot 4.0.11 + OWASP suppression + OSV 0 命中 + 前端 npm audit 0 漏洞 + CI 闸门）
-- [ ] 源码 / 前端 bundle 里搜不到真实密钥
+- [x] 源码 / 前端 bundle 里搜不到真实密钥（真值只在 `.env.local` / Nacos；`check-secrets.ps1` + `SecretPreflight` 双重断言）
 
 ---
 

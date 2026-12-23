@@ -116,7 +116,7 @@ public class RequestSignFilter extends OncePerRequestFilter {
             fresh = Boolean.TRUE.equals(redis.opsForValue().setIfAbsent(
                     NONCE_PREFIX + nonce, "1", Duration.ofSeconds(nonceTtlSeconds)));
         } catch (Exception e) {
-            log.warn("防重放服务不可用，fail-closed：{}", e.getMessage());
+            log.warn("[SECURITY_EVENT:SIGN_DEGRADED] 防重放服务不可用，fail-closed：{}", e.getMessage());
             fail(response, "防重放服务暂时不可用");
             return;
         }
@@ -139,7 +139,7 @@ public class RequestSignFilter extends OncePerRequestFilter {
         try {
             expected = hmacHex(token, canonical);
         } catch (Exception e) {
-            log.error("HMAC 计算异常", e);
+            log.error("[SECURITY_EVENT:HMAC_ERROR] HMAC 计算异常", e);
             fail(response, "签名计算失败");
             return;
         }
@@ -193,7 +193,7 @@ public class RequestSignFilter extends OncePerRequestFilter {
     }
 
     private void fail(HttpServletResponse response, String detail) throws IOException {
-        log.warn("请求签名校验失败：{}", detail);
+        log.warn("[SECURITY_EVENT:SIGN_FAILED] 请求签名校验失败：{}", detail);
         response.setStatus(401);
         response.setCharacterEncoding(StandardCharsets.UTF_8.name());
         response.setContentType(MediaType.APPLICATION_JSON_VALUE + ";charset=UTF-8");

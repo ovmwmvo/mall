@@ -118,13 +118,13 @@ public class UserRateLimitFilter extends OncePerRequestFilter {
             }
         } catch (Exception e) {
             // fail-open：限流组件故障不能拖垮全站（防重放才是 fail-closed）
-            log.warn("用户/设备限流服务不可用，fail-open：{}", e.getMessage());
+            log.warn("[SECURITY_EVENT:RATE_LIMIT_DEGRADED] 用户/设备限流服务不可用，fail-open：{}", e.getMessage());
             chain.doFilter(request, response);
             return;
         }
 
         if (!allowed) {
-            log.warn("用户/设备维度限流命中：userKey={} deviceKey={} uri={}", key, deviceKey, request.getRequestURI());
+            log.warn("[SECURITY_EVENT:RATE_LIMIT_HIT] 用户/设备维度限流命中：userKey={} deviceKey={} uri={}", key, deviceKey, request.getRequestURI());
             response.setStatus(429);
             response.setCharacterEncoding(StandardCharsets.UTF_8.name());
             response.setContentType(MediaType.APPLICATION_JSON_VALUE + ";charset=UTF-8");

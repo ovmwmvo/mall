@@ -1,0 +1,33 @@
+# ============================================================
+# application-prod.yml · 上线前配置收敛（M2）
+# 与 mall-system-server 同名文件成对出现，改动要一起改。
+# 详见 docs/上线前配置收敛与安全事件告警.md
+# ============================================================
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never
+
+mall:
+  # 打开 SecretPreflight 启动自检：密钥弱值 / 开关漏开 = 启动失败（fail-fast）
+  security:
+    prod-preflight:
+      enabled: true
+  # 生产默认全开；演练可用同名环境变量临时覆盖，但会被 SecretPreflight 拦下
+  sign:
+    enabled: ${MALL_SIGN_ENABLED:true}
+  refresh:
+    cookie:
+      secure: ${MALL_REFRESH_COOKIE_SECURE:true}
+  password:
+    force-change:
+      enabled: ${MALL_FORCE_CHANGE_PASSWORD:true}
+
+logging:
+  level:
+    # 防止有人用 --logging.level.com.mallpro.mapper=debug 长期开着把 SQL 参数打进日志
+    com.mallpro.mapper: INFO

@@ -28,6 +28,15 @@ redis-cli GET mall:security:event:SIGN_REPLAY:2026120312
 mysql -umall_app -p mall_pro -e "SELECT * FROM sys_audit_log ORDER BY id DESC LIMIT 50;"
 ```
 
+> **本仓库（mall-pro-learn）口径**：上面 `logs/mall-pro.log` 与 `mall:security:event:*` 是本体
+> `SecurityEventService` 的落点，learn 侧没有安全事件表，告警改为结构化日志
+> `[SECURITY_EVENT:XXX]`（`logs/*.out.log` + `GATEWAY_AUDIT status=`）。
+> 统一入口是只读扫描器 `docs/deploy/security-alert.ps1`：按窗口统计 11 类事件的阈值，
+> 退出码 1 触发推送，`-ListRules` 看规则表，`-Json` 供采集。
+> 规则明细与代号含义见 `docs/上线前配置收敛与安全事件告警.md` §三；
+> 本文各场景提到的 `TOKEN_TYPE_MISMATCH` / `INTERNAL_FORGED` / `RATE_LIMIT_DEGRADED`
+> 在 learn 侧分别对应 `JWT_INVALID` / `INTERNAL_FORGED` / `RATE_LIMIT_DEGRADED`。
+
 ---
 
 ## 1. JWT secret 泄露

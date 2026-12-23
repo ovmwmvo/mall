@@ -1,0 +1,19 @@
+# ============================================================
+# application-prod.yml · 上线前配置收敛（M2）
+# job-server 不承载业务请求、不签发 token，所以不需要 SecretPreflight；
+# 只收敛 Actuator 与日志级别。
+# ============================================================
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never
+
+logging:
+  level:
+    root: INFO
+    com.mallpro: INFO
+    com.mallpro.mapper: INFO

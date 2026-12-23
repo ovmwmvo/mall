@@ -1,0 +1,30 @@
+# ============================================================
+# application-prod.yml · 上线前配置收敛（M2）
+#
+# 激活：SPRING_PROFILES_ACTIVE=prod（可与 ssl 叠加：prod,ssl）
+# 开发/测试不激活 = application.yml 保持原样，本地裸跑与 177 个测试不受影响。
+#
+# 这里只做「减少暴露面」，不放任何密钥；密钥仍走 .env.local / Nacos。
+# ============================================================
+management:
+  endpoints:
+    web:
+      exposure:
+        # dev 暴露 health,info,gateway 是为了验证路由真的加载；生产只留 health，
+        # /actuator/gateway/routes 会泄露内部服务名与全部路由规则，/actuator/info
+        # 可能带构建信息，一律关掉。没有引入 springdoc / Swagger（见 §文档）。
+        include: health
+  endpoint:
+    health:
+      # 只回 {"status":"UP"}，不回 DB/Redis/Nacos 的连接细节
+      show-details: never
+
+spring:
+  cloud:
+    gateway:
+      server:
+        webflux:
+          actuator:
+            verbose:
+              # Gateway 5 的 verbose 会展开每个路由的 predicate/filter 细节
+              enabled: false

@@ -66,7 +66,7 @@ public class ContextPropagationFilter extends OncePerRequestFilter {
 
         // 情况 2：外部伪造内部头 —— 比"没有多租户"更危险，直接拒
         if (hasInternalHeaders && !validToken(token)) {
-            log.warn("[SECURITY] 伪造内部上下文头: uri={} remote={} headers={}",
+            log.warn("[SECURITY][SECURITY_EVENT:INTERNAL_FORGED] 伪造内部上下文头: uri={} remote={} headers={}",
                     request.getRequestURI(), request.getRemoteAddr(), internalHeaderNames(request));
             response.setStatus(403);
             response.setContentType("application/json;charset=UTF-8");

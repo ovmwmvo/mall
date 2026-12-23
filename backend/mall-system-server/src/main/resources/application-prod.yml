@@ -1,0 +1,29 @@
+# ============================================================
+# application-prod.yml · 上线前配置收敛（M2）
+# 与 mall-server 同名文件成对出现，改动要一起改。
+# ============================================================
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never
+
+mall:
+  security:
+    prod-preflight:
+      enabled: true
+  sign:
+    enabled: ${MALL_SIGN_ENABLED:true}
+  refresh:
+    cookie:
+      secure: ${MALL_REFRESH_COOKIE_SECURE:true}
+  password:
+    force-change:
+      enabled: ${MALL_FORCE_CHANGE_PASSWORD:true}
+
+logging:
+  level:
+    com.mallpro.mapper: INFO

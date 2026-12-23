@@ -109,7 +109,7 @@ public class JwtAuthFilter extends OncePerRequestFilter {//OncePerRequestFilter�
                 // 停用租户后旧 token 不能继续用：按 tenantId 复核（平台 tenant_id=0 豁免）。
                 tenantBlocked = !tenantGuard.isActive(tenantId);
             }catch (Exception e){
-                log.warn("JWT 解析失败： {}",e.getMessage());
+                log.warn("[SECURITY_EVENT:JWT_INVALID] JWT 解析失败： {}",e.getMessage());
             }
         }
         try{
