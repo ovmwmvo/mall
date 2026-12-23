@@ -94,6 +94,19 @@ public abstract class BaseCmd implements Cmd {
      * @MiniCmd(permission=...) 已经挡了一层，这里再做一层防御纵深——
      * 就算将来有人误把租户菜单权限给了商户角色，也改不了租户数据。
      */
+    /**
+     * 【A01 归属覆盖 · 2026-12-23】租户级对象归属校验：
+     * 平台 tenant 0 可跨租户管理；其它租户只能操作本租户对象，查不到统一 404 防枚举。
+     * 与「按 id 查对象 → 校验归属」配套使用，避免 updateById/deleteById 成为越权入口。
+     */
+    protected void requireSameTenant(Long objectTenantId, String notFoundMsg) {
+        if (TenantContext.isPlatform()) return;
+        Long current = TenantContext.get();
+        if (objectTenantId == null || !objectTenantId.equals(current)) {
+            throw new BizException(404, notFoundMsg);
+        }
+    }
+
     protected void requirePlatformAdmin(){
         requireLogin();
         if (!TenantContext.isPlatform()) {

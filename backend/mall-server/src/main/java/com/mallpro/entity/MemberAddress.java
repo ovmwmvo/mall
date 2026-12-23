@@ -19,6 +19,9 @@ public class MemberAddress {
     private Long tenantId;
     private Long userId;
     private String receiver;      // 收货人姓名
+    // 响应侧手机号脱敏（库内仍存明文）；Jackson 3 / 2 双注解兼容 Boot 4 + jjwt-jackson
+    @tools.jackson.databind.annotation.JsonSerialize(using = com.mallpro.common.MobileMaskSerializer.class)
+    @com.fasterxml.jackson.databind.annotation.JsonSerialize(using = com.mallpro.common.MobileMaskSerializerJ2.class)
     private String phone;         // 联系电话
     private String province;      // 省
     private String city;          // 市

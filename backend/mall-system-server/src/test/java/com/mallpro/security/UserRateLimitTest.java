@@ -128,9 +128,10 @@ class UserRateLimitTest {
     private String login(String username) throws Exception {
         MvcResult r = mvc.perform(post("/app/auth.login")
                         .param("username", username).param("password", "123456"))
-                .andExpect(jsonPath("$.code").value(200))
                 .andReturn();
-        return objectMapper.readTree(r.getResponse().getContentAsString()).get("data").get("token").asText();
+        String body = r.getResponse().getContentAsString();
+        org.junit.jupiter.api.Assertions.assertEquals(200, objectMapper.readTree(body).get("code").asInt(), body);
+        return objectMapper.readTree(body).get("data").get("token").asText();
     }
 
     /** 带合法签名的 GET，规范串与 RequestSignFilter 一致。 */

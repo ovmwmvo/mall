@@ -67,6 +67,20 @@ function randomId() {
     return Array.from(bytes).map(b => b.toString(16).padStart(2, '0')).join('')
 }
 
+/** 【M2-③ 设备维度限流】浏览器级持久标识；登出/清登录态不删，设备桶跨登录生效 */
+function getDeviceId() {
+    const key = 'mall_device_id'
+    let id = localStorage.getItem(key)
+    if (id && /^[A-Za-z0-9_-]{8,64}$/.test(id)) return id
+    try {
+        id = randomId()
+    } catch (e) {
+        id = 'dev-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 12)
+    }
+    localStorage.setItem(key, id)
+    return id
+}
+
 /** 给请求挂上三要素签名头；401 续期重放时必须用新 token 重新调用本函数 */
 async function applySign(config, token) {
     if (!token || SIGN_SKIP.has(codeOf(config))) return config
@@ -123,6 +137,7 @@ function clearAuthAndToLogin() {
 request.interceptors.request.use(async config => {
     const token = localStorage.getItem('mall_token')
     if (token) config.headers.Authorization = 'Bearer ' + token
+    config.headers['X-Device-Id'] = getDeviceId()
     return applySign(config, token)
 })
 

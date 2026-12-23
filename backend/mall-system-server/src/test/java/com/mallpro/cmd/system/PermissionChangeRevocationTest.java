@@ -202,6 +202,8 @@ class PermissionChangeRevocationTest {
         expectWhoami(token, 200);
 
         // 改 roleKey → 旧 token 里的 roles claim 已过时，撤销
+        // 上面的 expectWhoami 走 MockMvc 会被 JwtAuthFilter finally 清掉上下文，需重设
+        asPlatformAdmin();
         Map<String, String> changeKey = new HashMap<>(rename);
         changeKey.put("roleKey", "perm_role_new_" + SUFFIX);
         roleSaveCmd.doCmd(changeKey);

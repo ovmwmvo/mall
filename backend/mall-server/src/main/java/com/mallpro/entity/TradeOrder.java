@@ -24,6 +24,9 @@ public class TradeOrder {
     private String userType;         // admin / member，与后台账号、业主两套 ID 空间配套
     private Long addressId;          // 收货地址引用（下单时校验归属）
     private String receiver;         // 收货人快照
+    // 响应侧手机号脱敏（库内仍存明文）；Jackson 3 / 2 双注解兼容 Boot 4 + jjwt-jackson
+    @tools.jackson.databind.annotation.JsonSerialize(using = com.mallpro.common.MobileMaskSerializer.class)
+    @com.fasterxml.jackson.databind.annotation.JsonSerialize(using = com.mallpro.common.MobileMaskSerializerJ2.class)
     private String phone;            // 电话快照
     private String addressDetail;    // 完整地址文本快照（省市区+详细）
     private BigDecimal totalAmount;

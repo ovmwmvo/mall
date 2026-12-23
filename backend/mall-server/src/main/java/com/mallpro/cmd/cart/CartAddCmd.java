@@ -60,7 +60,7 @@ public class CartAddCmd extends BaseCmd {
             cartMapper.insert(cart);
         } else if (cart.getDeleted() != null && cart.getDeleted() == 1) {
             // 复活旧行：新一轮加购从 0 开始，不继承上次已下单的数量
-            cartMapper.revive(cart.getId(), quantity);
+            cartMapper.revive(cart.getId(), quantity, tenantId, userId);
         } else {// 有 → 累加
             cart.setQuantity(cart.getQuantity() + quantity);
             cartMapper.updateById(cart);

@@ -41,6 +41,9 @@ public interface TradeCartMapper extends BaseMapper<TradeCart> {
                                       @Param("spuId") Long spuId);
 
     /** 复活逻辑删除的购物车行：updateById 受逻辑删除拦截，改不了 deleted 字段，必须手写 SQL。 */
-    @Update("UPDATE trade_cart SET deleted = 0, quantity = #{quantity}, updated_at = NOW() WHERE id = #{id}")
-    int revive(@Param("id") Long id, @Param("quantity") Integer quantity);
+    /** 【A01 纵深】WHERE 带 tenant_id + user_id，即使调用方传错 id 也改不到别人的购物车行。 */
+    @Update("UPDATE trade_cart SET deleted = 0, quantity = #{quantity}, updated_at = NOW() " +
+            "WHERE id = #{id} AND tenant_id = #{tenantId} AND user_id = #{userId}")
+    int revive(@Param("id") Long id, @Param("quantity") Integer quantity,
+               @Param("tenantId") Long tenantId, @Param("userId") Long userId);
 }

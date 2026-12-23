@@ -45,11 +45,13 @@ public class RoleSaveCmd extends BaseCmd{
             roleMapper.insert(role);
         }else{
             role.setId(Long.valueOf(id));
+            // 【A01 归属覆盖】按 id 查目标并校验租户归属，挡住跨租户改角色/停用角色
+            SysRole old = roleMapper.selectById(role.getId());
+            if (old == null) throw new com.mallpro.common.BizException(404, "角色不存在");
+            requireSameTenant(old.getTenantId(), "角色不存在");
             // 改 roleKey（影响依赖它的代码）或改 status（停用角色）→
             // 该角色下用户的旧 token 里的 roles claim 已过时，立刻撤销让其重新登录
-            SysRole old = roleMapper.selectById(role.getId());
-            boolean keyOrStatusChanged = old == null
-                    || !Objects.equals(old.getRoleKey(), role.getRoleKey())
+            boolean keyOrStatusChanged = !Objects.equals(old.getRoleKey(), role.getRoleKey())
                     || !Objects.equals(old.getStatus(), role.getStatus());
             roleMapper.updateById(role);
             if (keyOrStatusChanged) {

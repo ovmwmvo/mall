@@ -2,6 +2,7 @@ package com.mallpro.cmd.system;
 
 import com.mallpro.cmd.BaseCmd;
 import com.mallpro.cmd.MiniCmd;
+import com.mallpro.common.BizException;
 import com.mallpro.common.ServiceCodes;
 import com.mallpro.entity.SysUser;
 import com.mallpro.mapper.system.SysUserMapper;
@@ -32,8 +33,13 @@ public class UserResetPwdCmd extends BaseCmd{
     public void validate(Map<String,String> params){requireLong(params,"id"); require(params,"newPassword");}
 
     public Object doCmd(Map<String,String> params){
+        Long targetId = Long.parseLong(params.get("id"));
+        // 【A01 归属覆盖】不能按 id 直接重置别租户用户的密码
+        SysUser existing = userMapper.selectById(targetId);
+        if (existing == null) throw new BizException(404, "用户不存在");
+        requireSameTenant(existing.getTenantId(), "用户不存在");
         SysUser user = new SysUser();
-        user.setId(Long.parseLong(params.get("id")));
+        user.setId(targetId);
         user.setPassword(encoder.encode(params.get("newPassword")));// 重置成默认密码，仍要 BCrypt 加密
         user.setWeakPassword(DefaultPasswordGuard.DEFAULT_PASSWORD.equals(params.get("newPassword")) ? 1 : 0);
         userMapper.updateById(user);

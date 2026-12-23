@@ -138,6 +138,7 @@ class TokenRevocationTest {
                 .andExpect(jsonPath("$.code").value(200));
 
         // 走命令禁用 → 写 revokeBefore；再恢复启用，旧 token 也不该复活
+        asPlatformAdmin();
         userSaveCmd.doCmd(Map.of("id", String.valueOf(shopAdminId), "username", "shopadmin", "status", "0"));
         userSaveCmd.doCmd(Map.of("id", String.valueOf(shopAdminId), "username", "shopadmin", "status", "1"));
 
@@ -158,6 +159,7 @@ class TokenRevocationTest {
                 .andExpect(jsonPath("$.code").value(200));
 
         // 重置成同一个口令，验证重点在「旧 token 失效」而不是口令变化
+        asPlatformAdmin();
         userResetPwdCmd.doCmd(Map.of("id", String.valueOf(shopAdminId), "newPassword", "123456"));
 
         mvc.perform(get("/app/auth.whoami").header("Authorization", "Bearer " + token))
@@ -175,5 +177,16 @@ class TokenRevocationTest {
         String token = (String) result.get("token");
         jtis.add(jwtUtil.parse(token).getId());
         return token;
+    }
+
+    /** A01 归属校验后，直调 Cmd 需带平台身份（MockMvc 请求会清掉 ThreadLocal 上下文）。 */
+    private void asPlatformAdmin() {
+        com.mallpro.security.LoginUser u = new com.mallpro.security.LoginUser();
+        u.setUserId(1L);
+        u.setTenantId(0L);
+        u.setUsername("admin");
+        u.setRoles(java.util.List.of("super_admin"));
+        com.mallpro.security.UserContext.set(u);
+        TenantContext.set(0L);
     }
 }

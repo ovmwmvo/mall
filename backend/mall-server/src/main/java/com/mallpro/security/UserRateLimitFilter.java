@@ -28,6 +28,8 @@ import java.util.Set;
  *   rate:user:{userId}:{serviceCode}          —— 已登录：按人限，换设备/换 IP 都共享同一桶
  *   rate:user:anon-{ip}:{serviceCode}         —— 未登录或 token 无效：按来源 IP 归桶，
  *                                                不把所有匿名请求塞进同一个桶里互相牵连
+ *   rate:device:{deviceId}:{serviceCode}      —— 设备维度（2026-12-23 补）：同一浏览器轮换账号也共享；
+ *                                                前端生成并持久化 X-Device-Id，缺省退化为 ip-{ip}
  *
  * 为什么放在 Filter 而不是 AppController：
  *   1) 洪水请求用一次 Lua 判断就挡掉，不消耗 HMAC 验签与 JWT 查库/Redis 复核的 CPU；
@@ -48,6 +50,8 @@ import java.util.Set;
 public class UserRateLimitFilter extends OncePerRequestFilter {
 
     public static final String PREFIX = "rate:user:";
+    public static final String DEVICE_PREFIX = "rate:device:";
+    public static final String HEADER_DEVICE_ID = "X-Device-Id";
     private static final Set<String> SKIP_CODES = Set.of("auth.login", "member.login",
             "auth.captcha", "member.captcha", "auth.refresh", "member.refresh");
     private static final String REJECT_BODY =
@@ -71,6 +75,19 @@ public class UserRateLimitFilter extends OncePerRequestFilter {
     @Value("${mall.ratelimit.user.bucket-ttl-seconds:3600}")
     private long bucketTtlSeconds;
 
+    /** 设备维度：前端持久化 X-Device-Id，可挡「同一设备轮换账号刷接口」。 */
+    @Value("${mall.ratelimit.device.enabled:true}")
+    private boolean deviceEnabled;
+
+    @Value("${mall.ratelimit.device.capacity:200}")
+    private int deviceCapacity;
+
+    @Value("${mall.ratelimit.device.refill-per-second:60}")
+    private double deviceRefillPerSecond;
+
+    @Value("${mall.ratelimit.device.bucket-ttl-seconds:3600}")
+    private long deviceBucketTtlSeconds;
+
     public UserRateLimitFilter(RateLimitService rateLimitService, JwtUtil jwtUtil) {
         this.rateLimitService = rateLimitService;
         this.jwtUtil = jwtUtil;
@@ -87,20 +104,27 @@ public class UserRateLimitFilter extends OncePerRequestFilter {
         String serviceCode = serviceCode(request.getRequestURI());
         String subject = resolveSubject(request);
         String key = PREFIX + subject + ":" + serviceCode;
+        String deviceKey = deviceEnabled
+                ? DEVICE_PREFIX + resolveDevice(request) + ":" + serviceCode : null;
 
         boolean allowed;
         try {
             Long result = rateLimitService.tryAcquire(key, capacity, refillPerSecond, bucketTtlSeconds);
             allowed = result != null && result == 1L;
+            if (allowed && deviceKey != null) {
+                Long deviceResult = rateLimitService.tryAcquire(
+                        deviceKey, deviceCapacity, deviceRefillPerSecond, deviceBucketTtlSeconds);
+                allowed = deviceResult != null && deviceResult == 1L;
+            }
         } catch (Exception e) {
             // fail-open：限流组件故障不能拖垮全站（防重放才是 fail-closed）
-            log.warn("用户限流服务不可用，fail-open：{}", e.getMessage());
+            log.warn("用户/设备限流服务不可用，fail-open：{}", e.getMessage());
             chain.doFilter(request, response);
             return;
         }
 
         if (!allowed) {
-            log.warn("用户维度限流命中：key={} uri={}", key, request.getRequestURI());
+            log.warn("用户/设备维度限流命中：userKey={} deviceKey={} uri={}", key, deviceKey, request.getRequestURI());
             response.setStatus(429);
             response.setCharacterEncoding(StandardCharsets.UTF_8.name());
             response.setContentType(MediaType.APPLICATION_JSON_VALUE + ";charset=UTF-8");
@@ -122,6 +146,18 @@ public class UserRateLimitFilter extends OncePerRequestFilter {
         String code = uri.substring("/app/".length());
         int q = code.indexOf('?');
         return q >= 0 ? code.substring(0, q) : code;
+    }
+
+    /** 设备标识：只认白名单格式，缺省退化为来源 IP，保证维度总有值且不产生超长 key。 */
+    private String resolveDevice(HttpServletRequest request) {
+        String header = request.getHeader(HEADER_DEVICE_ID);
+        if (header != null && header.matches("[A-Za-z0-9_-]{8,64}")) {
+            return header;
+        }
+        String ip = ClientIpContext.extract(request.getHeader("X-Forwarded-For"),
+                request.getHeader("X-Real-IP"), request.getRemoteAddr());
+        String safe = ip == null ? "unknown" : ip.replaceAll("[^A-Za-z0-9._-]", "_");
+        return "ip-" + (safe.length() > 64 ? safe.substring(0, 64) : safe);
     }
 
     /** 已登录按 userId；无 token / token 无效按来源 IP；登录/验证码/续期已有专用限流，直接跳过。 */

@@ -4,6 +4,7 @@ import com.mallpro.cmd.BaseCmd;
 import com.mallpro.cmd.MiniCmd;
 import com.mallpro.common.ServiceCodes;
 import com.mallpro.common.BizException;
+import com.mallpro.entity.SysUser;
 import com.mallpro.mapper.system.SysUserMapper;
 import com.mallpro.security.UserContext;
 import org.springframework.stereotype.Component;
@@ -37,6 +38,10 @@ public class UserDeleteCmd extends BaseCmd {
     @Override
     public Object doCmd(Map<String, String> params) {
        Long id = Long.parseLong(params.get("id"));
+       // 【A01 归属覆盖】不能按 id 直接删别租户用户
+       SysUser existing = userMapper.selectById(id);
+       if (existing == null) throw new BizException(404, "用户不存在");
+       requireSameTenant(existing.getTenantId(), "用户不存在");
 
        if (id.equals(UserContext.getUserId())){
            throw new BizException(403,"不能删除当前用户");

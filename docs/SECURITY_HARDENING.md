@@ -139,6 +139,10 @@ GET /app/system:user:list    → {"code":401,"msg":"请先登录"}            �
   ③ system 域 5 个（`TenantDisable/Enable/Update`、`UserDelete/ResetPwd`、`MenuDelete`）是平台级操作，
      用 `requirePlatformAdmin()` 而非 user_id，符合权限模型。
   审计时 grep 单文件看到 `AddressDeleteCmd` 归属计数为 0 是假警报——校验在父类，子类只调 `findOwned(id)`。
+
+  **2026-12-23 复核订正**：上面「覆盖完整，无需补代码」只适用于当时 17 个 Cmd。随着新命令加入，
+  全量复核 68 个 `@MiniCmd` 后发现 7 个按 id 写命令缺租户归属（`UserSave/Delete/ResetPwd`、`RoleSave/AssignMenu/MenuIds`、`GoodsSave`），
+  已用 `BaseCmd.requireSameTenant()` 统一修复并补回归用例；矩阵见 `docs/A01归属覆盖与设备限流及响应脱敏改造.md` §一。
 - **A06「依赖漏洞扫描未做」确认属实**（2026-12-09 当时）：三个 pom 均无相关插件。
   → **2026-12-22~23 已闭环**：父 pom 加 OWASP Dependency-Check 13.1.0 + `owasp-suppressions.xml` 精确抑制，
   正式基线全 5 模块 `BUILD SUCCESS`（active=0）；Boot 4.0.11 升级后 OSV 0 命中、前端两端 `npm audit` 0 漏洞；
@@ -193,7 +197,7 @@ GET /app/system:user:list    → {"code":401,"msg":"请先登录"}            �
 | MyBatis 永用 `#{}` 禁 `${}` | SQL 注入 | 所有 Mapper XML | M1 |
 | 输出编码 + CSP + 富文本白名单 | XSS | 前端 `v-text` / 后端转义 | M0 / M1 |
 | 统一错误码 + 异常脱敏 + traceId | 泄露表名/SQL/堆栈 | `AppController:90`、`GlobalExceptionHandler:29` | **M0** |
-| 响应字段脱敏（手机号、身份证、金额精度） | 敏感数据外泄 | `R` 序列化层 / 注解 | M1 |
+| 响应字段脱敏（手机号、身份证、金额精度） | 敏感数据外泄 | ✅ 2026-12-23 完成：`MobileMaskSerializer` + `MobileMaskSerializerJ2`（Jackson 3/2 双注解），4 个实体 phone 响应打码、库内明文不动 | M1 |
 | 上传：魔数校验、大小限制、隔离存储、禁执行 | 木马 getshell | 新增上传 Cmd 时 | M1 |
 | 数组/批量长度上限 | 请求体 DoS | 统一入口 | M0 |
 | 禁 `${}` 之外还需防：命令注入、路径穿越、SSRF、XXE、不安全反序列化 | RCE / 读文件 / 打内网 | 代码审计自查 | M1 |
@@ -246,7 +250,7 @@ GET /app/system:user:list    → {"code":401,"msg":"请先登录"}            �
 
 | 编号 | 风险 | 本项目现状 | 主要防线 |
 |---|---|---|---|
-| A01 | 失效的访问控制 | ✅ 租户隔离 + 对象级归属均已完成（12-09 逐个核实 17 个 Cmd，见 §1.3） | C 层全部，M0 + M1 |
+| A01 | 失效的访问控制 | ✅ 2026-12-23 全量复核 68 个 Cmd 并修复 7 个跨租户按 id 写缺口（`requireSameTenant`），见 `docs/A01归属覆盖与设备限流及响应脱敏改造.md` | C 层全部，M0 + M1 |
 | A02 | 加密机制失效 | ⚠️ 口令已 BCrypt，但密钥明文、DB 连接不加密 | B / F，M2 |
 | A03 | 注入 | ✅ 参数绑定为主，但 `${}` 需持续自查 | D，M0 + M1 |
 | A04 | 不安全设计 | ⚠️ 默认允许、无威胁建模 | C / E，M0 |
@@ -296,13 +300,13 @@ GET /app/system:user:list    → {"code":401,"msg":"请先登录"}            �
 - [ ] 写操作有幂等键
 - [ ] 状态流转符合状态机
 - [ ] `@MiniCmd(permission=...)` 已声明
-- [ ] 响应里手机号等字段已脱敏
+- [x] 响应里手机号等字段已脱敏（2026-12-23：`MobileMaskSerializer` / `MobileMaskSerializerJ2` 双注解，Jackson 3/2 兼容，4 个实体 phone，见 `docs/A01归属覆盖与设备限流及响应脱敏改造.md` §三）
 
 ### M2 — 功能完工后集中加（外层壳，零返工）
 
 - [x] `RequestSignFilter`（HMAC-SHA256 + timestamp ±5min + Redis nonce `SETNX`）+ 两端 `request.js` 签名拦截器（2026-12-23 移植到 learn，开关 `MALL_SIGN_ENABLED` 默认关、生产开，见 `docs/请求签名与nonce防重放改造.md`）
 - [x] 登录失败锁定 / 验证码 / IP 维度限流；JWT 缩短 + refresh + `jti` 黑名单 + refresh httpOnly Cookie（2026-12-21~22 完成，学习版）
-- [x] 用户维度限流（2026-12-23：`UserRateLimitFilter` 两进程同构，按「用户 + 命令」Lua 令牌桶，见 `docs/用户维度限流改造.md`）；- [ ] 设备维度限流（前端未生成 `X-Device-Id`，暂缓）
+- [x] 用户维度 + 设备维度限流（2026-12-23：`UserRateLimitFilter` 两进程同构，按「用户 + 命令」与「设备 + 命令」Lua 令牌桶；两端前端生成并持久化 `X-Device-Id`，见 `docs/用户维度限流改造.md`、`docs/A01归属覆盖与设备限流及响应脱敏改造.md` §二）
 - [ ] HTTPS + HSTS + 安全响应头复核；`useSSL=true`
 - [ ] 密钥全部外置并轮换；关 `StdOutImpl`；关生产 Actuator/Swagger
 - [x] `mvn org.owasp:dependency-check-maven:check`（父 pom 已配 13.1.0，按需手动跑）+ `npm audit --omit=dev`（两端基线 0 漏洞，2026-12-22）

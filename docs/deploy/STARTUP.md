@@ -63,6 +63,14 @@ Redis(6379)  限流 / 秒杀守卫 / 抢购消息 Stream / 登录锁定 / token 
     默认容量 120 / 每秒补 40，可用 `MALL_USER_RATE_LIMIT_ENABLED` / `MALL_USER_RATE_LIMIT_CAPACITY`
     / `MALL_USER_RATE_LIMIT_REFILL_PER_SECOND` / `MALL_USER_RATE_LIMIT_BUCKET_TTL_SECONDS` 覆盖，
     见 `docs/用户维度限流改造.md`；
+  - 设备维度限流（2026-12-23）：`rate:device:{deviceId}:{serviceCode}`（X-Device-Id 由前端生成并持久化到
+    `localStorage.mall_device_id`，非法/缺失退化为 `ip-{ip}`；默认容量 200 / 60 QPS，
+    可用 `MALL_DEVICE_RATE_LIMIT_ENABLED` / `_CAPACITY` / `_REFILL_PER_SECOND` / `_BUCKET_TTL_SECONDS` 覆盖）；
+  - 响应手机号脱敏（2026-12-23）：`MobileMaskSerializer`（Jackson 3）+ `MobileMaskSerializerJ2`（Jackson 2）
+    双注解，4 个实体 phone 响应输出 `138****5678`，库内仍存明文；
+  - 本机 MySQL 连接数（2026-12-23）：`max_connections` 已动态调到 500（全量测试多 Spring 上下文连接池叠加，
+    151 会报 Too many connections）；`my.ini` 因 ACL 未持久化（备份 `my.ini.bak-20261223`），
+    MySQL 重启后需管理员改 `my.ini` 或重跑 `SET GLOBAL max_connections=500`。
 - 登录防护补强（2026-12-21）：图形验证码 `captcha:{captchaId}`（TTL 120s，一次性 GETDEL）；
   IP 维度限流 `login:ipRate:{ip}`（60s 窗口，默认 30 次/分钟）与 `login:fail:ip:{ip}` / `login:lock:ip:{ip}`
   （窗口内失败默认 15 次封禁该 IP；成功不清零 IP 失败计数）。`AppController` 取 `X-Forwarded-For` 末段写 `ClientIpContext`；

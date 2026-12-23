@@ -7,6 +7,7 @@ import com.mallpro.common.ServiceCodes;
 import com.mallpro.entity.GoodsSpu;
 import com.mallpro.mapper.GoodsSpuMapper;
 import com.mallpro.search.GoodsIndexSyncPublisher;
+import com.mallpro.tenant.TenantContext;
 import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
@@ -36,6 +37,8 @@ public class GoodsSaveCmd extends BaseCmd {
     @Override
     public void validate(Map<String, String> params) {
         requireLogin();
+        // 【A01】商品写入是后台行为，业主 token 不得进入（与 MEMBER_ALLOWED 形成双保险）
+        if (isMember()) throw new BizException(403, "请使用后台账号操作");
         require(params, "name");
         if (params.get("name").isBlank()) {
             throw new BizException(400, "商品名称不能为空");
@@ -64,9 +67,14 @@ public class GoodsSaveCmd extends BaseCmd {
     public Object doCmd(Map<String, String> params) {
         Long id = params.containsKey("id") && !params.get("id").isBlank()
                 ? Long.valueOf(params.get("id")) : null;
-        GoodsSpu spu = (id == null) ? new GoodsSpu() : goodsMapper.selectById(id);
-        if (id != null && spu == null) {
-            throw new BizException(404, "商品不存在");
+        GoodsSpu spu;
+        if (id == null) {
+            spu = new GoodsSpu();
+        } else {
+            spu = goodsMapper.selectById(id);
+            if (spu == null) throw new BizException(404, "商品不存在");
+            // 【A01 归属覆盖】不能按 id 改别租户商品
+            requireSameTenant(spu.getTenantId(), "商品不存在");
         }
 
         if (params.containsKey("name")) spu.setName(params.get("name"));
@@ -76,11 +84,17 @@ public class GoodsSaveCmd extends BaseCmd {
         if (params.containsKey("stock")) spu.setStock(Integer.valueOf(params.get("stock")));
         if (params.containsKey("status")) spu.setStatus(Integer.valueOf(params.get("status")));
         if (params.containsKey("categoryId")) spu.setCategoryId(Long.valueOf(params.get("categoryId")));
-        if (params.containsKey("tenantId")) spu.setTenantId(Long.valueOf(params.get("tenantId")));
+        // 【A01】tenantId 从服务端上下文定，绝不接受前端传参跨租户写商品：
+        // 平台 tenant 0 可显式指定目标租户（默认 1），普通租户强制写入自己的 tenantId。
+        if (TenantContext.isPlatform()) {
+            spu.setTenantId(params.containsKey("tenantId") && !params.get("tenantId").isBlank()
+                    ? Long.valueOf(params.get("tenantId")) : 1L);
+        } else {
+            spu.setTenantId(TenantContext.get());
+        }
         if (spu.getStatus() == null) spu.setStatus(1);
         if (spu.getStock() == null) spu.setStock(0);
         if (spu.getPrice() == null) spu.setPrice(BigDecimal.ZERO);
-        if (spu.getTenantId() == null) spu.setTenantId(1L);
         if (spu.getDeleted() == null) spu.setDeleted(0);
 
         if (id == null) {

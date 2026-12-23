@@ -69,7 +69,12 @@ public class UserSaveCmd extends BaseCmd {
             Long roleId = userMapper.queryRoleIdBykey(TenantContext.get(),"normal_user");
             if (roleId!=null)userMapper.insertUserRole(TenantContext.get(),user.getId(),roleId);
         }else{                                      // 编辑
-            user.setId(Long.valueOf(id));
+            // 【A01 归属覆盖】按 id 查目标并校验租户归属，挡住跨租户改用户（如禁用平台超管）
+            Long targetId = Long.valueOf(id);
+            SysUser existing = userMapper.selectById(targetId);
+            if (existing == null) throw new BizException(404, "用户不存在");
+            requireSameTenant(existing.getTenantId(), "用户不存在");
+            user.setId(targetId);
             userMapper.updateById(user);// password 为 null → 不更新该列
             // 【token 撤销】禁用（status != 1）→ 撤销该用户此前签发的全部 token：
             // 后台域靠过滤器每请求查库兜底，业务域（mall-server）靠这个 Redis 时间点拦截。

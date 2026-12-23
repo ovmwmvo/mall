@@ -83,6 +83,12 @@ mall:
       capacity: ${MALL_USER_RATE_LIMIT_CAPACITY:120}
       refill-per-second: ${MALL_USER_RATE_LIMIT_REFILL_PER_SECOND:40}
       bucket-ttl-seconds: ${MALL_USER_RATE_LIMIT_BUCKET_TTL_SECONDS:3600}
+    # 【M2-③ 设备维度限流】前端持久化 X-Device-Id，缺省退化为来源 IP；fail-open
+    device:
+      enabled: ${MALL_DEVICE_RATE_LIMIT_ENABLED:true}
+      capacity: ${MALL_DEVICE_RATE_LIMIT_CAPACITY:200}
+      refill-per-second: ${MALL_DEVICE_RATE_LIMIT_REFILL_PER_SECOND:60}
+      bucket-ttl-seconds: ${MALL_DEVICE_RATE_LIMIT_BUCKET_TTL_SECONDS:3600}
   # 【M2-① 请求签名 + nonce 防重放 · 2026-12-23】默认关（开发/测试照常 curl），
   # 生产用 MALL_SIGN_ENABLED=true 打开；前端始终带签名头，关闭时后端忽略
   sign:

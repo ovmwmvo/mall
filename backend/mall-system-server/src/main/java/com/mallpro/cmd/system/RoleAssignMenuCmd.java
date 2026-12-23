@@ -56,7 +56,10 @@ public class RoleAssignMenuCmd extends BaseCmd {
         Long tenantId = TenantContext.get();
         //防误操作：超管的菜单不允许改（改了 admin 就废了）
         SysRole role = roleMapper.selectById(roleId);
-        if (role != null && "super_admin".equals(role.getRoleKey()))
+        // 【A01 归属覆盖】不能按 roleId 给别租户角色插当前租户的关联
+        if (role == null) throw new BizException(404, "角色不存在");
+        requireSameTenant(role.getTenantId(), "角色不存在");
+        if ("super_admin".equals(role.getRoleKey()))
             throw new BizException(403, "不能修改超级管理员的权限");
         // ① 先删旧关联
         LambdaQueryWrapper<SysRoleMenu> w = new LambdaQueryWrapper<>();

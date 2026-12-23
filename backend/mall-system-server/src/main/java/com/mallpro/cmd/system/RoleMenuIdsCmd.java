@@ -2,8 +2,11 @@ package com.mallpro.cmd.system;
 
 import com.mallpro.cmd.BaseCmd;
 import com.mallpro.cmd.MiniCmd;
+import com.mallpro.common.BizException;
 import com.mallpro.common.ServiceCodes;
+import com.mallpro.entity.SysRole;
 import com.mallpro.mapper.system.SysMenuMapper;
+import com.mallpro.mapper.system.SysRoleMapper;
 import com.mallpro.tenant.TenantContext;
 import org.springframework.stereotype.Component;
 
@@ -23,9 +26,11 @@ import java.util.Map;
 public class RoleMenuIdsCmd extends BaseCmd {
 
     private final SysMenuMapper menuMapper;
+    private final SysRoleMapper roleMapper;
 
-    public RoleMenuIdsCmd(SysMenuMapper menuMapper) {
+    public RoleMenuIdsCmd(SysMenuMapper menuMapper, SysRoleMapper roleMapper) {
         this.menuMapper = menuMapper;
+        this.roleMapper = roleMapper;
     }
 
     @Override
@@ -36,6 +41,10 @@ public class RoleMenuIdsCmd extends BaseCmd {
     @Override
     public Object doCmd(Map<String, String> params) {
         Long roleId = Long.valueOf(params.get("roleId"));
+        // 【A01 归属覆盖】查别租户角色统一 404，不泄露存在性
+        SysRole role = roleMapper.selectById(roleId);
+        if (role == null) throw new BizException(404, "角色不存在");
+        requireSameTenant(role.getTenantId(), "角色不存在");
         List<Long> menuIds = menuMapper.queryMenuIdsByRole(roleId, TenantContext.get());
         return menuIds;
     }

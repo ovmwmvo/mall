@@ -237,6 +237,7 @@ class RefreshTokenTest {
         Map<?, ?> login = doLogin();
         String refresh = track((String) login.get("refreshToken"));
 
+        asPlatformAdmin();
         userSaveCmd.doCmd(Map.of("id", String.valueOf(shopAdminId), "username", "shopadmin", "status", "0"));
         userSaveCmd.doCmd(Map.of("id", String.valueOf(shopAdminId), "username", "shopadmin", "status", "1"));
 
@@ -262,5 +263,16 @@ class RefreshTokenTest {
     private String track(String token) {
         jtis.add(jwtUtil.parse(token).getId());
         return token;
+    }
+
+    /** A01 归属校验后，直调 Cmd 需带平台身份（MockMvc 请求会清掉 ThreadLocal 上下文）。 */
+    private void asPlatformAdmin() {
+        com.mallpro.security.LoginUser u = new com.mallpro.security.LoginUser();
+        u.setUserId(1L);
+        u.setTenantId(0L);
+        u.setUsername("admin");
+        u.setRoles(java.util.List.of("super_admin"));
+        com.mallpro.security.UserContext.set(u);
+        TenantContext.set(0L);
     }
 }
