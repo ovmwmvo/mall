@@ -1,4 +1,8 @@
-# Spring Boot 升级与依赖扫描（2026-12-22）
+# Spring Boot 升级与依赖扫描（2026-12-22 初版，2026-12-23 Boot 4 升级收口）
+
+> **最新状态（2026-12-23）**：§二记录的是 12-22 用**错误矩阵**试 Boot 4 失败的历史，
+> 当时暂退到 3.5.7。12-23 已用正确矩阵完成整套 Boot 4 升级并全量验证通过，
+> 当前版本与踩坑清单见 **§六**，漏洞收益见 `docs/deploy/owasp-baseline-report.md` §四。
 
 ## 一、升级结果
 
@@ -12,7 +16,7 @@
 
 改动集中在 `backend/pom.xml` 的 parent 版本与两个 BOM 属性；`parent` 统一管理其它依赖版本，子模块无需逐个改。
 
-## 二、版本矩阵踩坑：Boot 4 走不通，别硬升
+## 二、版本矩阵踩坑：错误矩阵下 Boot 4 走不通（12-22 历史记录，12-23 已解决见 §六）
 
 一开始直接试 **Boot 4.0.5 + Cloud 2025.0.0 + Alibaba 2025.0.0.0**，编译期要改两处：
 
@@ -100,3 +104,48 @@ cd frontend-mall  && npm audit --omit=dev   # found 0 vulnerabilities
 - OSV 基线的 CVSS 字段是原始向量（如 `CVSS:3.1/AV:N/...`），未换算成数字分数；
   本地仓库未映射的 jar（如 spring-boot-jarmode-tools）会跳过。
 - 升级后未改业务代码语义；`@MockitoSpyBean` 与 `getStatusCode().value()` 是 API 迁移，非功能变更。
+
+## 六、2026-12-23：Boot 4 整套升级（P1→P4 收口）
+
+### 6.1 最终版本矩阵（三者同步换，不能只升 Boot）
+
+| 组件 | 12-22 | 12-23 |
+|---|---|---|
+| Spring Boot | 3.5.7 | **4.0.11** |
+| Spring Cloud | 2025.0.0 | **2025.1.6**（其 BOM 明确锁 `spring-boot.version=4.0.11`） |
+| Spring Cloud Alibaba | 2025.0.0.0 | **2025.1.0.0**（parent `spring-cloud-dependencies-parent 5.0.0`） |
+| MyBatis-Plus | 3.5.7 (`mybatis-plus-boot-starter`) | **3.5.19** (`mybatis-plus-spring-boot4-starter` + `mybatis-plus-jsqlparser`) |
+| mybatis-spring | 3.0.5（父 pom 仲裁） | **4.1.0**（由 MP starter 传递，不再仲裁） |
+| Java / JJWT | 21 / 0.12.5 | 不变 |
+
+§二那次失败的根因是矩阵错配（Boot 4.0.5 + Cloud 2025.0.0 + Alibaba 2025.0.0.0），
+不是 Boot 4 本身不能用。按上表同步换后，Nacos ConfigData 的 `NoSuchMethodError` 直接消失。
+
+### 6.2 逐项适配清单（P2 / P3 实际改动）
+
+| # | 症状 | 修复 |
+|---|---|---|
+| 1 | `spring-cloud-starter-gateway` 无版本仲裁 | Gateway 5 改名为 `spring-cloud-starter-gateway-server-webflux`（本项目 WebFlux 栈） |
+| 2 | `PaginationInnerInterceptor` 找不到 | MP 3.5.19 拆出 `mybatis-plus-jsqlparser`，两个用到分页的模块显式加依赖 |
+| 3 | 19 个测试类 `AutoConfigureMockMvc` 找不到 | 批量迁到 `org.springframework.boot.webmvc.test.autoconfigure`，加 `spring-boot-starter-webmvc-test` |
+| 4 | `NoSuchBeanDefinitionException: com.fasterxml.jackson.databind.ObjectMapper` | Boot 4 默认 Jackson 3 (`tools.jackson.JsonMapper`)；按官方迁移指南加 `spring-boot-jackson2`，并在 yml 配 `spring.http.converters.preferred-json-mapper=jackson2` |
+| 5 | `EntityScan` / `DataSourceProperties` / `MybatisSqlSessionFactoryBean` 找不到 | Boot 4 自动配置拆包 → `org.springframework.boot.persistence.autoconfigure.EntityScan`、`org.springframework.boot.jdbc.autoconfigure.DataSourceProperties`、`com.baomidou.mybatisplus.spring.MybatisSqlSessionFactoryBean` |
+| 6 | **所有 `/app/**` 返回 404，但不报错** | Gateway 5 配置前缀整体改为 `spring.cloud.gateway.server.webflux.*`（`routes` 与 `actuator.verbose.enabled`）。层级写错不报启动错，路由静默失效 |
+| 7 | 局部版本覆盖与 Boot 4 自带版本冲突 | 撤除 12-23 为 Boot 3.5.7 加的 netty/tomcat/jackson/logback/micrometer/log4j 覆盖（Boot 4 自带更高：netty 4.2.22、tomcat 11.0.30 等）；**仅保留 HttpComponents** `5.7 / 5.5.1`，因 Boot 4.0.11 自带的 5.5.2 / 5.3.6 仍命中 4 条 OSV |
+| 8 | `SeckillOrderConsumerTest` 在全量测试中偶发失败 | 多个 `@SpringBootTest` 上下文共用同一 Stream/消费组互相抢消息；给该测试加独立 `mall.seckill.mq.stream-key` / `consumer-group` 并在 finally 清理测试 stream |
+
+### 6.3 验证与收益（P4）
+
+- **171/171 测试通过**（server 103 + system 66 + job 2），两端 `npm run build` 通过
+- 四 jar 全量 `clean package`，MANIFEST 全部 `Spring-Boot-Version: 4.0.11`
+- 10 端口全监听、`health-check.ps1` 退出码 0、Nacos 四实例 `healthy=1/1`、
+  六类请求 code 200、HttpOnly Cookie 续期 200、`/job/health` 依赖 ok
+- **OSV 命中：34 → 0 条**；**OWASP `mall-server`：66 → 4 条**（CRITICAL 12→1、HIGH 22→2），
+  剩余 4 条全在 `logback-adapter-1.1.4.jar`（Nacos 适配包的 CPE 误报，非真实漏洞）
+
+### 6.4 已知边界
+
+- Jackson 2 兼容模块是官方过渡方案，长期应迁到 Jackson 3 (`tools.jackson.JsonMapper`)；
+- Gateway 5 下 `/actuator/gateway/routes` 在当前 `management` 暴露配置中未注册（只暴露 health/info），
+  不影响路由功能，与 12-16 文档记录一致；
+- 后续若迁 Boot 4.1/4.2，需同步核对 Cloud 2026.0.x 与 Alibaba 对应版本，勿单独升某一项。

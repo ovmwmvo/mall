@@ -24,8 +24,16 @@ import static org.junit.jupiter.api.Assertions.*;
  *
  * 注意：测试用独立的 seckillKey（test_时间戳），结束物理删除，
  * 不影响正式秒杀数据和压测统计。
+ *
+ * 另外必须隔离 Stream 与消费组：全量测试时 Spring 会缓存多个 @SpringBootTest
+ * 上下文，每个上下文都会启动一个 SeckillOrderConsumer；若共用正式 stream/group，
+ * 其他上下文的消费者会抢走本测试投递的消息（甚至抢走后上下文就关闭），
+ * 导致偶发「消费端应在若干秒内建出订单」失败。用独立 stream/group 后互不干扰。
  */
-@SpringBootTest
+@SpringBootTest(properties = {
+        "mall.seckill.mq.stream-key=seckill:order:stream:test",
+        "mall.seckill.mq.consumer-group=seckill-order-test-group"
+})
 class SeckillOrderConsumerTest {
 
     @Autowired
@@ -69,6 +77,8 @@ class SeckillOrderConsumerTest {
                 redisTemplate.opsForStream().delete(producer.getStreamKey(),
                         sentIds.toArray(new RecordId[0]));
             }
+            // 测试专用 stream 整体删除，避免条目堆积；下次 @PostConstruct 会重建消费组
+            redisTemplate.delete(producer.getStreamKey());
         }
     }
 

@@ -41,8 +41,11 @@ function Run-Osv {
         # 先确保 fat jar 是新的（BOOT-INF/lib 是真实运行时依赖来源）
         & mvn.cmd -q -DskipTests package -pl mall-server,mall-system-server
         if ($LASTEXITCODE -ne 0) { throw "打包失败" }
-        # 生成 effective-pom（脚本会读顶层 dependencies）
-        & mvn.cmd -q -pl mall-server,mall-system-server help:effective-pom "-Doutput=target/effective-pom.xml"
+        # 生成 effective-pom（脚本会读顶层 dependencies）；
+        # 两个模块必须分别生成，否则 help 插件只写出第一个模块的 target
+        foreach ($m in 'mall-server','mall-system-server') {
+            & mvn.cmd -q -pl $m help:effective-pom "-Doutput=target/effective-pom.xml"
+        }
     } finally { Pop-Location }
     & python "$root\docs\deploy\osv-baseline.py"
     Write-Host "报告：docs/deploy/osv-baseline-report.md"

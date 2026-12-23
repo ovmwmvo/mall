@@ -1,9 +1,12 @@
-# OWASP 依赖漏洞正式基线（2026-12-22）
+# OWASP 依赖漏洞正式基线（2026-12-22 初版，2026-12-23 Boot 4 收口）
 
+> **当前状态见 §四**：§一～§三是 12-22 历史快照（170 条）；12-23 经局部覆盖与整套 Boot 4 升级后
+> `mall-server` 已降至 **4 条**（全为 `logback-adapter` CPE 误报），OSV **0 条**。
+>
 > 工具：`org.owasp:dependency-check-maven:13.1.0`（NVD API 2.0，全量 451,457 条 CVE）
 > 命令：`cd backend && mvn org.owasp:dependency-check-maven:13.1.0:check`
 > 原始数据：`backend/<模块>/target/dependency-check-report.html` / `.json`（target 不入库）
-> 快速补充基线：[`osv-baseline-report.md`](osv-baseline-report.md)（OSV.dev，106 依赖 / 84 条命中）
+> 快速补充基线：[`osv-baseline-report.md`](osv-baseline-report.md)（OSV.dev，当前 123 依赖 / 0 条命中）
 
 ## 一、各模块汇总
 
@@ -80,11 +83,33 @@ Cloud BOM 的旧仲裁盖掉。框架本体（spring-core / spring-security / sp
 
 验证：171/171 测试通过、四 jar 全量重打包、核心链路冒烟 200、`dependency:tree` 确认八项版本精确命中。
 
-## 四、后续（真正的"消化"路径）
+## 四、Boot 4 整套升级后的最终基线（2026-12-23）
 
-1. 整套升级到 **Boot 4.x + Cloud 2025.1.x + Alibaba 2025.1.0.0**（本轮踩坑记录见
-   `docs/SpringBoot升级与依赖扫描.md` §二），这是一次性消解 spring-core / tomcat / netty / boot
-   大部分 CVE 的唯一路径；
-2. 升级后重跑本基线，对比 CRITICAL/HIGH 数量是否下降；
-3. CI 里固定跑 `powershell -File docs/deploy/dependency-scan.ps1`，设 `NVD_API_KEY` 并缓存
-   `~/.m2/repository/org/owasp/dependency-check-data`，把 `failBuildOnCVSS=7` 作为发布闸门。
+按正确矩阵 **Boot 4.0.11 + Cloud 2025.1.6 + Alibaba 2025.1.0.0 + MyBatis-Plus 3.5.19**
+完成整套升级（过程与 8 项适配见 `docs/SpringBoot升级与依赖扫描.md` §六），
+并仅保留 HttpComponents `5.7 / 5.5.1` 这一组局部覆盖。三轮对比：
+
+| 指标 | 原始（12-22） | 局部覆盖后（12-23 上午） | Boot 4 整套升级后 |
+|---|---:|---:|---:|
+| OSV 命中漏洞 | 84 | 34 | **0** |
+| OSV 涉及依赖 | 21 | 11 | **0** |
+| OWASP `mall-server` 总数 | 170 | 66 | **4** |
+| OWASP CRITICAL / HIGH | 32 / 73 | 12 / 22 | **1 / 2** |
+| OWASP 有漏洞依赖 | 10 | 4 | **1** |
+
+剩余 4 条全部落在 `logback-adapter-1.1.4.jar`（Nacos 适配包的 CPE 误报，非真实漏洞，
+12-23 上午已确认）。**框架本体 CVE 已全部清零**——局部覆盖的天花板正是框架本体，
+整套 Boot 4 升级一次性消解了 spring-core 6.2.12 / spring-security 6.5.6 / spring-boot 3.5.7 /
+tomcat 10.1.48 / netty 4.1.128 的全部告警。
+
+验证：171/171 测试通过、四 jar 统一 Boot 4.0.11、核心链路与 HttpOnly Cookie 续期 200、
+`health-check.ps1` 退出码 0。
+
+### 后续（运维侧）
+
+1. CI 里固定跑 `powershell -File docs/deploy/dependency-scan.ps1`，设 `NVD_API_KEY` 并缓存
+   `~/.m2/repository/org/owasp/dependency-check-data`，把 `failBuildOnCVSS=7` 作为发布闸门；
+2. Jackson 2 兼容模块（`spring-boot-jackson2`）是 Boot 4 官方过渡方案，
+   长期可迁到 Jackson 3 (`tools.jackson.JsonMapper`) 后移除该模块与 `preferred-json-mapper` 配置；
+3. `logback-adapter` 的 4 条 CPE 误报可在 OWASP suppression 文件中按 CPE 精确抑制，
+   避免发布闸门被误报卡住。

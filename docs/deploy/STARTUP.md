@@ -379,7 +379,7 @@ powershell -File docs/deploy/start-all.ps1 -AutoRollback
 | 秒杀请求返回 500，日志 `RedisConnectionFailureException` | Redis 没起（6379）；限流 / Lua 预减 / Stream / 登录失败锁定 / token 撤销都依赖它。登录本身查库，但失败计数与锁定、登出黑名单、撤销检查都要 Redis |
 | `system:user:list` 看到 password 哈希 | 已修：`SysUser.password` 加 `@JsonIgnore` |
 | 直连 8089 请求 `system:*` 返回 404 | 第 11 期有意设计：SystemGateway 已下线，必须走 Gateway 48080 |
-| Gateway 路由静默失效 | Gateway 4.1.x 用 `spring.cloud.gateway.routes`；4.3+ 才改成 `gateway.server.webflux.routes`。本项目是 2023.0.1，用前者 |
+| Gateway 路由静默失效（所有 `/app/**` 返回 404） | Gateway 5（Spring Cloud 2025.1.6）配置前缀是 `spring.cloud.gateway.server.webflux.*`（`routes` 与 `actuator.verbose.enabled`）。写成旧版 `spring.cloud.gateway.routes` 不报错但路由静默失效（12-23 Boot 4 升级实测） |
 | Nacos 控制台登录失败 | 3.2.4 登录要带 `serverIdentity` 头（v3 接口）或走 v1；浏览器控制台不受影响 |
 | 打包 repackage 失败、jar 被占用 | 先停 **8089/8090/8091/48080 四个**进程再 `mvn package`——job-server 也在跑时会锁自己的 jar，在它上面报 repackage failed |
 | 服务起得来但几分钟后全没了，日志显示 `Started App` 又无报错 | ⚠️ **工具/终端任务结束时把子进程一起带走了**。`start-all.ps1` 的 `Start-Process` 在某些沙箱环境活不下来；改用后台任务逐个 `java -jar ...`，或 `-WindowStyle Hidden` 脱离父进程 |

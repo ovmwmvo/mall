@@ -9,6 +9,10 @@ server:
 spring:
   application:
     name: mall-system-server
+  # Boot 4 默认 Jackson 3；项目与 jjwt-jackson 仍用 Jackson 2，显式指定 MVC 优先 Jackson 2
+  http:
+    converters:
+      preferred-json-mapper: jackson2
   # 第 11 期：配置中心（同主服务，optional: 保证 Nacos 挂了也能起）
   config:
     import: optional:nacos:${spring.application.name}.yaml

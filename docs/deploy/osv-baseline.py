@@ -2,7 +2,7 @@
 """用 OSV API 快速生成 Maven 运行时依赖漏洞基线（OWASP NVD 首次拉取太慢时的补充基线）。
 
 前置：先在项目根执行过
-  cd backend && mvn -q -pl mall-server,mall-system-server help:effective-pom -Doutput=target/effective-pom.xml
+  cd backend && for m in mall-server mall-system-server; do mvn -q -pl $m help:effective-pom -Doutput=target/effective-pom.xml; done
 用法：python docs/deploy/osv-baseline.py
 输出：docs/deploy/osv-baseline-report.md
 """
@@ -200,7 +200,7 @@ def main():
         lines.append("未命中已知漏洞。")
     lines += ["", "## 复现", "", "```bash",
               "cd backend",
-              "mvn -q -pl mall-server,mall-system-server help:effective-pom -Doutput=target/effective-pom.xml",
+              "for m in mall-server mall-system-server; do mvn -q -pl $m help:effective-pom -Doutput=target/effective-pom.xml; done",
               "python docs/deploy/osv-baseline.py", "```", ""]
 
     with open(OUT, "w", encoding="utf-8", newline="\n") as f:
