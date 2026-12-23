@@ -47,6 +47,39 @@
 - **误报可能性**：`logback-adapter` 被匹配到 `alibaba:nacos` 的 CPE、部分 CVE 的 CPE 映射偏宽，
   需在报告 HTML 里逐条确认 applicability。
 
+## 三·补、2026-12-23 局部版本覆盖前后对比
+
+不动 Boot 3.5.7 / Cloud 2025.0.0 / Alibaba 2025.0.0.0 大版本，只在父 pom 的
+`dependencyManagement` 最前面仲裁高危独立传递依赖（同分支最新安全版本、不跨大版本）：
+
+| 依赖 | 覆盖前 | 覆盖后 | 覆盖前 OSV 命中 |
+|---|---|---|---:|
+| `io.netty` 全家桶（BOM） | 4.1.128.Final | **4.1.142.Final** | 7 |
+| `tomcat-embed-core/el/websocket` | 10.1.48 | **10.1.63** | 20 |
+| `jackson` 全家桶（BOM） | 2.19.2 | **2.23.1** | 16 |
+| `logback-core/classic` | 1.5.20 | **1.5.38** | 3 |
+| `micrometer-core` | 1.15.5 | **1.15.12** | 2 |
+| `httpclient5` / `httpcore5(-h2)` | 5.5.1 / 5.3.6 | **5.7 / 5.5.1** | 4 |
+| `log4j-api` / `log4j-to-slf4j` | 2.24.3 | **2.26.1** | 1 |
+
+**覆盖 BOM 必须写在 `dependencyManagement` 最前面**（先声明者优先），否则会被
+Cloud BOM 的旧仲裁盖掉。框架本体（spring-core / spring-security / spring-boot）不覆盖：
+与 Boot 3.5.7 强绑定，单独升会破坏兼容。
+
+| 指标 | 覆盖前（12-22） | 覆盖后（12-23） | 变化 |
+|---|---:|---:|---:|
+| OSV 命中漏洞 | 84 | **34** | -50（-59.5%） |
+| OSV 涉及依赖 | 21 | **11** | -10 |
+| OWASP `mall-server` 漏洞总数 | 170 | **66** | -104（-61.2%） |
+| OWASP CRITICAL / HIGH | 32 / 73 | **12 / 22** | -20 / -51 |
+| OWASP 有漏洞依赖 | 10 | **4** | -6 |
+
+覆盖后剩余 4 项全是框架本体：`spring-core` 6.2.12（38）、`spring-security-core` 6.5.6（14）、
+`spring-boot` 3.5.7（10）、`logback-adapter` 1.1.4（4，Nacos 适配包的 CPE 误报）。
+**这就是局部覆盖的天花板**：要继续消解只能走整套 Boot 4 升级（见下节）。
+
+验证：171/171 测试通过、四 jar 全量重打包、核心链路冒烟 200、`dependency:tree` 确认八项版本精确命中。
+
 ## 四、后续（真正的"消化"路径）
 
 1. 整套升级到 **Boot 4.x + Cloud 2025.1.x + Alibaba 2025.1.0.0**（本轮踩坑记录见

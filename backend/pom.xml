@@ -45,12 +45,42 @@
               Boot 4 移除该方法 → NoSuchMethodError。正确矩阵是 Boot 3.5.x + Cloud 2025.0.x） -->
         <spring-cloud.version>2025.0.0</spring-cloud.version>
         <spring-cloud-alibaba.version>2025.0.0.0</spring-cloud-alibaba.version>
+        <!-- 【2026-12-23 局部版本覆盖】不动 Boot/Cloud/Alibaba 大版本，
+             仅把 OWASP/OSV 基线命中的独立库顶到同分支最新安全版本（不跨大版本）。
+             覆盖 BOM 声明在 dependencyManagement 最前（先声明者优先），
+             且当前 POM 优先于 parent，故能压过 Boot 3.5.7 / Cloud BOM 的旧传递版本。
+             框架本体（spring-core / spring-security / spring-boot）不覆盖：与 Boot 强绑定。 -->
+        <netty.version>4.1.142.Final</netty.version>
+        <jackson2.version>2.23.1</jackson2.version>
+        <tomcat-embed.version>10.1.63</tomcat-embed.version>
+        <logback.version>1.5.38</logback.version>
+        <micrometer.version>1.15.12</micrometer.version>
+        <httpclient5.version>5.7</httpclient5.version>
+        <httpcore5.version>5.5.1</httpcore5.version>
+        <log4j-api.version>2.26.1</log4j-api.version>
     </properties>
 
     <!-- 版本仲裁：只声明版本不引入依赖（子模块引入时才真正拉包）。
          覆盖 MP 传递的旧版 mybatis-spring，否则和 Spring 6.1 不兼容。 -->
     <dependencyManagement>
         <dependencies>
+            <!-- 局部覆盖 BOM 必须最先声明：Maven 对同 artifact 取 dependencyManagement
+                 中第一个命中的版本，放 Cloud BOM 之后会被 Cloud BOM 的旧仲裁盖掉。 -->
+            <dependency>
+                <groupId>io.netty</groupId>
+                <artifactId>netty-bom</artifactId>
+                <version>${netty.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+            <dependency>
+                <groupId>com.fasterxml.jackson</groupId>
+                <artifactId>jackson-bom</artifactId>
+                <version>${jackson2.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+
             <!-- BOM：import 进来后，子模块写 starter 不用带 version。
                  注意顺序：Cloud BOM 在前，Alibaba BOM 在后（后者依赖前者的仲裁） -->
             <dependency>
@@ -66,6 +96,63 @@
                 <version>${spring-cloud-alibaba.version}</version>
                 <type>pom</type>
                 <scope>import</scope>
+            </dependency>
+
+            <!-- Tomcat / Logback / Micrometer / HttpComponents / Log4j API 逐项仲裁 -->
+            <dependency>
+                <groupId>org.apache.tomcat.embed</groupId>
+                <artifactId>tomcat-embed-core</artifactId>
+                <version>${tomcat-embed.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.apache.tomcat.embed</groupId>
+                <artifactId>tomcat-embed-el</artifactId>
+                <version>${tomcat-embed.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.apache.tomcat.embed</groupId>
+                <artifactId>tomcat-embed-websocket</artifactId>
+                <version>${tomcat-embed.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>ch.qos.logback</groupId>
+                <artifactId>logback-core</artifactId>
+                <version>${logback.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>ch.qos.logback</groupId>
+                <artifactId>logback-classic</artifactId>
+                <version>${logback.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>io.micrometer</groupId>
+                <artifactId>micrometer-core</artifactId>
+                <version>${micrometer.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.apache.httpcomponents.client5</groupId>
+                <artifactId>httpclient5</artifactId>
+                <version>${httpclient5.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.apache.httpcomponents.core5</groupId>
+                <artifactId>httpcore5</artifactId>
+                <version>${httpcore5.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.apache.httpcomponents.core5</groupId>
+                <artifactId>httpcore5-h2</artifactId>
+                <version>${httpcore5.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.apache.logging.log4j</groupId>
+                <artifactId>log4j-api</artifactId>
+                <version>${log4j-api.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.apache.logging.log4j</groupId>
+                <artifactId>log4j-to-slf4j</artifactId>
+                <version>${log4j-api.version}</version>
             </dependency>
 
             <dependency>
