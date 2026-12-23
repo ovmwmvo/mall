@@ -30,6 +30,8 @@ $required = @(
     @{ Key = 'MALL_DB_ROOT_PASSWORD';    Min = 16; Note = 'MySQL root' },
     @{ Key = 'MALL_DB_PASSWORD_SERVER';  Min = 16; Note = 'MySQL mall_server' },
     @{ Key = 'MALL_DB_PASSWORD_SYSTEM';  Min = 16; Note = 'MySQL mall_system' },
+    @{ Key = 'MALL_DB_PASSWORD_JOB';     Min = 16; Note = 'MySQL mall_job（M3 最小权限）' },
+    @{ Key = 'MALL_DB_TRUSTSTORE_PASSWORD'; Min = 10; Note = 'MySQL TLS truststore' },
     @{ Key = 'REDIS_PASSWORD';           Min = 16; Note = 'Redis requirepass' },
     @{ Key = 'NACOS_PASSWORD';           Min = 16; Note = 'Nacos 管理员' },
     @{ Key = 'MALL_JWT_SECRET';          Min = 32; Note = 'JWT 签名密钥' },
@@ -168,6 +170,31 @@ if (-not (Test-Path $p12)) {
         else { New-Result 'OK' 'certs/mall-pro.p12' $detail 'Green' }
     } catch {
         New-Result 'FAIL' 'certs/mall-pro.p12' '无法用 MALL_SSL_KEYSTORE_PASSWORD 打开（口令不匹配或文件损坏）' 'Red'
+    }
+}
+
+Write-Host ' ' -ForegroundColor Cyan
+Write-Host 'MySQL TLS truststore（M3）' -ForegroundColor Cyan
+
+# 四个后端 URL 都读这两个变量且没有默认值：缺一个就启动失败，这里提前报出来。
+$tsUrl   = if ($envMap.ContainsKey('MALL_DB_TRUSTSTORE_URL')) { $envMap['MALL_DB_TRUSTSTORE_URL'] } else { '' }
+$tsPass  = if ($envMap.ContainsKey('MALL_DB_TRUSTSTORE_PASSWORD')) { $envMap['MALL_DB_TRUSTSTORE_PASSWORD'] } else { '' }
+if ([string]::IsNullOrWhiteSpace($tsUrl)) {
+    New-Result 'MISSING' 'MALL_DB_TRUSTSTORE_URL' '未配置（四个后端 URL 无默认值）' 'Red'
+} else {
+    $tsPath = $tsUrl -replace '^file:/', ''
+    if (-not (Test-Path $tsPath)) {
+        New-Result 'FAIL' 'MALL_DB_TRUSTSTORE_URL' '指向的文件不存在' 'Red'
+    } elseif ([string]::IsNullOrWhiteSpace($tsPass)) {
+        New-Result 'WARN' 'MALL_DB_TRUSTSTORE_URL' '文件存在但缺口令，无法校验' 'Yellow'
+    } else {
+        # keytool 只列条目，不打印口令；全部输出丢弃，避免证书指纹之外的信息外泄
+        $out = & keytool -list -keystore $tsPath -storetype PKCS12 -storepass $tsPass 2>&1
+        if ($LASTEXITCODE -eq 0 -and ($out -match 'trustedCertEntry')) {
+            New-Result 'OK' 'mysql-truststore.p12' '可用且含 trustedCertEntry' 'Green'
+        } else {
+            New-Result 'FAIL' 'mysql-truststore.p12' '打不开或不含受信任证书（重跑 generate-db-truststore.sh）' 'Red'
+        }
     }
 }
 

@@ -105,7 +105,12 @@ Redis(6379)  限流 / 秒杀守卫 / 抢购消息 Stream / 登录锁定 / token 
 | B. 本地 `.env.local` | 复制 `docs/deploy/.env.local.example` 到项目根，填入 `NACOS_PASSWORD=密码` | 启动脚本自动读取；已在 `.gitignore`，不进仓库 |
 | C. 临时（当前会话） | `$env:NACOS_PASSWORD="密码"` | 只对当前 PowerShell 会话有效 |
 
-其他变量都有默认值，按需覆盖：`NACOS_USER`(`nacos`)、`NACOS_ADDR`(`127.0.0.1:8848`)、`NACOS_NAMESPACE`(`dev`)。
+其他变量按需覆盖：`NACOS_USER`(`nacos`)、`NACOS_ADDR`(`127.0.0.1:8848`)、`NACOS_NAMESPACE`(`dev`)。
+
+> **M3 新增两个无默认值变量**：`MALL_DB_TRUSTSTORE_URL` 与 `MALL_DB_TRUSTSTORE_PASSWORD`
+> （四个后端 datasource URL 直接引用，缺失即启动失败）。用 `start-all.ps1` 会自动从
+> `.env.local` 加载；若手动 `java -jar`，必须自己先注入。生成方法见
+> `docs/deploy/generate-db-truststore.sh`，实测记录见 `docs/M3-证书truststore与最小权限DB账号.md`。
 
 临时连别的 Nacos：
 
@@ -429,7 +434,9 @@ powershell -File docs/deploy/start-all.ps1 -AutoRollback
 - `变更记录模板.md` — 变更管理规则、回滚点写法与项目变更台账（本目录）
 - `恢复演练记录-20261221.md` — backup.sh + restore.sh 两库实测对账记录（本目录）
 - `凭据轮转台账.md` — 密钥/口令/证书的存放位置、轮换周期、到期日与操作手册（本目录）
-- `check-secrets.ps1` — 凭据体检：键齐全/长度/弱值/是否被 git 跟踪/证书有效期（本目录）
+- `check-secrets.ps1` — 凭据体检：11 个键齐全/长度/弱值/是否被 git 跟踪/证书有效期/truststore 可用性（本目录）
 - `security-alert.ps1` — 安全事件告警扫描器：11 类事件阈值、只读统计、退出码 1 触发推送（本目录）
+- `generate-db-truststore.sh` — 从 MySQL TLS 握手取 CA 生成 JDBC truststore（M3，四个后端 URL 依赖）
+- `grant-least-privilege-learn.sh` — learn 侧三账号最小权限授权，幂等（M3）
 - `../上线前配置收敛与安全事件告警.md` — M2 收尾三项：生产 fail-fast 自检 / HSTS 与安全响应头 / 告警规则
 - `../运维体系与堡垒机评估.md` — 运维八块知识与本项目对照、堡垒机适配性结论及上服务器后的接入路线

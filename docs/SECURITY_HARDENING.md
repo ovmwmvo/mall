@@ -312,13 +312,19 @@ GET /app/system:user:list    → {"code":401,"msg":"请先登录"}            �
 - [x] `mvn org.owasp:dependency-check-maven:check`（父 pom 已配 13.1.0，按需手动跑）+ `npm audit --omit=dev`（两端基线 0 漏洞，2026-12-22）
 - [x] 安全事件告警规则（2026-12-23：7 类 `[SECURITY_EVENT:XXX]` 代号埋点两进程共 14 处 + 11 条阈值规则 + `docs/deploy/security-alert.ps1` 只读扫描器，退出码 1 触发推送；见 `docs/上线前配置收敛与安全事件告警.md` §三）
 
-> 至此 M2 十项全部打勾。剩余属 M3：证书 truststore / 最小权限 DB 账号 / 非 root 容器 / 渗透自查与应急预案。
+> 至此 M2 十项全部打勾。M3 已落地证书 truststore 与最小权限 DB 账号（2026-12-23），
+> 详见 `docs/M3-证书truststore与最小权限DB账号.md`；剩余：非 root 容器逐个 target 复测、
+> 备份恢复演练、渗透自查实测与应急联络人填实（清单见 `docs/M3-渗透自查与应急预案清单.md`）。
 
 ### M3 — 部署上线前
 
-- [ ] 证书、最小权限 DB 账号、非 root 容器、备份与恢复演练
+- [x] 证书 truststore + 最小权限 DB 账号（2026-12-23：`verifyServerCertificate=true` 四 URL 生效、
+  三账号表级授权 + `REQUIRE SSL`，正负向均实测，见 `docs/M3-证书truststore与最小权限DB账号.md`）
+- [ ] 非 root 容器（本体已实跑；learn 侧四 target 未逐个复测）、备份与恢复演练（learn 侧未复演）
 - [x] 默认口令**强制首登**修改（2026-12-22 已完成：`DefaultPasswordGuard` / `mustChangePassword` claim / 两进程前置闸门 / 续期重判 / 前端不可关闭弹窗，见 `docs/默认口令强制改密与按钮级权限改造.md`）、内部令牌轮换（2026-12-03 已演练平滑轮换）
-- [ ] 渗透自查（重点：越权、改价、重放、上传）+ 应急预案
+- [ ] 渗透自查（重点：越权、改价、重放）+ 应急预案：**清单已列**（2026-12-23，
+  `docs/M3-渗透自查与应急预案清单.md`，含 learn 侧 40+ 检查项与 11 个应急场景），实测待执行；
+  `INCIDENT_RESPONSE.md` §7 联络人仍为 TBD
 
 ---
 

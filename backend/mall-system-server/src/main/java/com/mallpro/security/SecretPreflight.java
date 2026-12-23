@@ -7,6 +7,10 @@ import org.springframework.boot.ApplicationRunner;
 import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 
+import java.net.URI;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
@@ -36,6 +40,8 @@ public class SecretPreflight implements ApplicationRunner {
     private final boolean signEnabled;
     private final boolean cookieSecure;
     private final boolean forceChangeEnabled;
+    private final String truststoreUrl;
+    private final String truststorePassword;
 
     public SecretPreflight(
             @Value("${mall.security.prod-preflight.enabled:false}") boolean enabled,
@@ -44,7 +50,9 @@ public class SecretPreflight implements ApplicationRunner {
             @Value("${spring.datasource.system.password:${MALL_SYSTEM_DB_PASSWORD:}}") String dbPassword,
             @Value("${mall.sign.enabled:false}") boolean signEnabled,
             @Value("${mall.refresh.cookie.secure:false}") boolean cookieSecure,
-            @Value("${mall.password.force-change.enabled:false}") boolean forceChangeEnabled) {
+            @Value("${mall.password.force-change.enabled:false}") boolean forceChangeEnabled,
+            @Value("${MALL_DB_TRUSTSTORE_URL:}") String truststoreUrl,
+            @Value("${MALL_DB_TRUSTSTORE_PASSWORD:}") String truststorePassword) {
         this.enabled = enabled;
         this.jwtSecret = jwtSecret;
         this.internalToken = internalToken;
@@ -52,6 +60,8 @@ public class SecretPreflight implements ApplicationRunner {
         this.signEnabled = signEnabled;
         this.cookieSecure = cookieSecure;
         this.forceChangeEnabled = forceChangeEnabled;
+        this.truststoreUrl = truststoreUrl;
+        this.truststorePassword = truststorePassword;
     }
 
     @Override
@@ -66,6 +76,7 @@ public class SecretPreflight implements ApplicationRunner {
         if (!signEnabled) problems.add("mall.sign.enabled 必须为 true（MALL_SIGN_ENABLED=true）");
         if (!cookieSecure) problems.add("mall.refresh.cookie.secure 必须为 true（MALL_REFRESH_COOKIE_SECURE=true）");
         if (!forceChangeEnabled) problems.add("mall.password.force-change.enabled 必须为 true（MALL_FORCE_CHANGE_PASSWORD=true）");
+        checkTruststore(problems, truststoreUrl, truststorePassword);
 
         if (!problems.isEmpty()) {
             throw new IllegalStateException("生产配置自检失败（prod profile），启动终止：\n  - "
@@ -83,6 +94,23 @@ public class SecretPreflight implements ApplicationRunner {
         } else if (value.length() < minLength) {
             problems.add(key + " 长度不足 " + minLength);
         }
+    }
+
+    /** 【M3】prod 必须能定位到 truststore 且口令非弱；只报键名，不打印口令。 */
+    private static void checkTruststore(List<String> problems, String url, String password) {
+        if (url == null || url.isBlank()) {
+            problems.add("MALL_DB_TRUSTSTORE_URL 为空，prod 必须注入（生成脚本 docs/deploy/generate-db-truststore.sh）");
+        } else {
+            try {
+                Path p = Paths.get(URI.create(url));
+                if (!Files.isRegularFile(p)) {
+                    problems.add("MALL_DB_TRUSTSTORE_URL 指向的 truststore 文件不存在");
+                }
+            } catch (Exception e) {
+                problems.add("MALL_DB_TRUSTSTORE_URL 不是合法的 file: URL");
+            }
+        }
+        checkSecret(problems, "MALL_DB_TRUSTSTORE_PASSWORD", password, 10);
     }
 
     private static void checkNotWeak(List<String> problems, String key, String value) {

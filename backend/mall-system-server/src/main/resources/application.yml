@@ -32,18 +32,18 @@ spring:
         file-extension: yaml
   # 真分库：两个数据源，装配见 config/DataSourceConfig.java
   # 注意这里不再有 spring.datasource.url——单数据源的自动装配会让双工厂失效
-  # 【M2】useSSL=true：与 mall-server / job-server 一致；本机 MySQL 8 实测 TLSv1.3 可用，
-  # 生产再加 verifyServerCertificate=true + truststore（见 docs/上线前配置收敛与安全事件告警.md）
+  # 【M2】useSSL=true；【M3】verifyServerCertificate=true + truststore，四处 URL 同构，
+  # 参数来自 .env.local 的 MALL_DB_TRUSTSTORE_URL / MALL_DB_TRUSTSTORE_PASSWORD。
   datasource:
     system:
-      url: ${MALL_SYSTEM_DB_URL:jdbc:mysql://localhost:3306/mall_system_learn?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=true&allowPublicKeyRetrieval=true}
+      url: ${MALL_SYSTEM_DB_URL:jdbc:mysql://localhost:3306/mall_system_learn?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=true&allowPublicKeyRetrieval=true}&verifyServerCertificate=true&trustCertificateKeyStoreType=PKCS12&trustCertificateKeyStoreUrl=${MALL_DB_TRUSTSTORE_URL}&trustCertificateKeyStorePassword=${MALL_DB_TRUSTSTORE_PASSWORD}
       # 第 11 期上线前 #2：写死 mall_system（本服务唯一合法账号），不用共享的
       # MALL_DB_USER——测试环境里那个变量常被别的模块串成 mall_server，导致双数据源账号错配。
       username: mall_system
       password: ${MALL_SYSTEM_DB_PASSWORD:}
       driver-class-name: com.mysql.cj.jdbc.Driver
     shared:
-      url: ${MALL_SHARED_DB_URL:jdbc:mysql://localhost:3306/mall_pro_learn?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=true&allowPublicKeyRetrieval=true}
+      url: ${MALL_SHARED_DB_URL:jdbc:mysql://localhost:3306/mall_pro_learn?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=true&allowPublicKeyRetrieval=true}&verifyServerCertificate=true&trustCertificateKeyStoreType=PKCS12&trustCertificateKeyStoreUrl=${MALL_DB_TRUSTSTORE_URL}&trustCertificateKeyStorePassword=${MALL_DB_TRUSTSTORE_PASSWORD}
       username: mall_system
       password: ${MALL_SYSTEM_DB_PASSWORD:}
       driver-class-name: com.mysql.cj.jdbc.Driver

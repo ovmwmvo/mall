@@ -40,9 +40,11 @@ spring:
   datasource:                    # 数据库连接四要素
     # allowPublicKeyRetrieval=true 是 MySQL 8 账号密码连接必需的，否则报公钥检索被拒
     # 【M2 · 2026-12-23】useSSL=true：本机 MySQL 8 实测 TLSv1.3 / TLS_AES_256_GCM_SHA384。
-    # Connector/J 默认 verifyServerCertificate=false（加密但不验服务端证书），能挡链路窃听；
-    # 生产还应加 verifyServerCertificate=true + truststore，避免中间人冒充数据库。
-    url: ${MALL_DB_URL:jdbc:mysql://localhost:3306/mall_pro_learn?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=true&allowPublicKeyRetrieval=true}
+    # 【M3 · 2026-12-23】verifyServerCertificate=true + PKCS12 truststore：Connector/J 默认只加密
+    # 不验服务端证书，加上这两个参数才挡得住中间人冒充数据库。
+    # MALL_DB_TRUSTSTORE_URL / MALL_DB_TRUSTSTORE_PASSWORD 由 .env.local 注入（无默认值 = 缺失即启动失败），
+    # 生成脚本 docs/deploy/generate-db-truststore.sh，详见 docs/上线前配置收敛与安全事件告警.md。
+    url: ${MALL_DB_URL:jdbc:mysql://localhost:3306/mall_pro_learn?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=true&allowPublicKeyRetrieval=true}&verifyServerCertificate=true&trustCertificateKeyStoreType=PKCS12&trustCertificateKeyStoreUrl=${MALL_DB_TRUSTSTORE_URL}&trustCertificateKeyStorePassword=${MALL_DB_TRUSTSTORE_PASSWORD}
     # 第 10 期进程隔离：两个进程连同一个库，但用不同账号、授不同表权限。
     # 默认 root 保持单进程开发体验；拆进程时启动参数注入：
     #   主服务   MALL_DB_USER=mall_server

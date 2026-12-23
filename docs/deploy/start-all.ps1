@@ -81,13 +81,15 @@ New-Item -ItemType Directory -Path $logDir -Force | Out-Null
 # 按顺序启动：system-server -> job-server -> 业务服务 -> Gateway
 # ExtraArgs 里的两项是第 12 期的关键：业务进程不再消费、不再跑批。
 # 第 11 期上线前 #2：DB 口令分账号注入。
-#   mall-system-server → mall_system 账号（新库全权 + 业务库共享表）
-#   mall-job-server / mall-server → mall_server 账号（业务库）
-#   mall-gateway → 不连 DB
+#   mall-system-server → mall_system 账号（system 库 + 业务库共享 sys_* 表）
+#   mall-server        → mall_server 账号（业务库在线请求）
+#   mall-job-server    → mall_job 账号（M3 最小权限：goods_spu/seckill_activity/trade_order）
+#   mall-gateway       → 不连 DB
+# 三账号均为表级授权 + REQUIRE SSL，见 docs/deploy/grant-least-privilege-learn.sh。
 # 每个 Start-Process 继承的是"启动那一刻"的环境快照，所以逐个设置是安全的。
 $services = @(
     @{ Name = 'mall-system-server'; Jar = 'backend/mall-system-server/target/mall-system-server-0.0.1.jar'; Port = 8090; ExtraArgs = @(); DbUser = 'mall_system'; DbPassEnv = 'MALL_DB_PASSWORD_SYSTEM' },
-    @{ Name = 'mall-job-server';    Jar = 'backend/mall-job-server/target/mall-job-server-0.0.1.jar';       Port = 8091; ExtraArgs = @(); DbUser = 'mall_server'; DbPassEnv = 'MALL_DB_PASSWORD_SERVER' },
+    @{ Name = 'mall-job-server';    Jar = 'backend/mall-job-server/target/mall-job-server-0.0.1.jar';       Port = 8091; ExtraArgs = @(); DbUser = 'mall_job';     DbPassEnv = 'MALL_DB_PASSWORD_JOB' },
     @{ Name = 'mall-pro-learn';     Jar = 'backend/mall-server/target/mall-server-0.0.1.jar';               Port = 8089;
        ExtraArgs = @('--mall.mq.consumer.enabled=false', '--mall.job.local-scheduling=false'); DbUser = 'mall_server'; DbPassEnv = 'MALL_DB_PASSWORD_SERVER' },
     @{ Name = 'mall-gateway';       Jar = 'backend/mall-gateway/target/mall-gateway-0.0.1.jar';             Port = 48080; ExtraArgs = @(); DbUser = $null; DbPassEnv = $null }

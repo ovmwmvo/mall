@@ -12,8 +12,8 @@
 
 | # | 检查项 | 落地 | 状态 |
 |---|---|---|---|
-| ① | 证书 | `docs/deploy/generate-cert.sh`（keytool 生成 PKCS12，仅演练用自签）；生产用 CA 证书走 `MALL_SSL_*` 注入 | 脚本已验 |
-| ② | 最小权限 DB 账号 | `docs/deploy/create-db-users.sh`：`mall_app` 仅 DML、`mall_migrate` 才允许 DDL，均限本库 | 已验收 |
+| ① | 证书 | `docs/deploy/generate-cert.sh`（keytool 生成 PKCS12，仅演练用自签）；生产用 CA 证书走 `MALL_SSL_*` 注入；**learn 侧 2026-12-23 补 `generate-db-truststore.sh` + 四处 URL `verifyServerCertificate=true`** | 脚本已验；learn 侧正负向实测 |
+| ② | 最小权限 DB 账号 | `docs/deploy/create-db-users.sh`：`mall_app` 仅 DML、`mall_migrate` 才允许 DDL，均限本库；**learn 侧 2026-12-23 补 `grant-least-privilege-learn.sh`：三账号表级授权 + `REQUIRE SSL`** | 已验收；learn 侧负向实测 |
 | ③ | 非 root 容器 | `docs/deploy/Dockerfile`：多阶段构建 + UID 10001 非 root 用户 | 已实跑：镜像构建成功，`docker inspect` 显示 `User=10001:10001`，容器内 `id` 为 mallpro |
 | ④ | 备份与恢复演练 | `docs/deploy/backup.sh` / `restore.sh`，导入临时库对比一致性 | 已验收 |
 | ⑤ | 默认口令强制修改 / 内部令牌轮换 | `config/ProductionPreflight.java`（`@ConditionalOnProperty`，prod 强制）+ `ContextPropagationFilter` 多令牌并存 | 已验收 |
@@ -145,3 +145,20 @@ DB 账号是 root、**2 个启用账号仍用默认口令 123456**。
 演练临时库 `mall_pro_restore_test`、演练备份、临时证书均已删除；
 地址域测试数据已清理并恢复初始默认标记；`mall_app` / `mall_migrate` 账号按 M3 成果保留
 （口令由环境变量注入，勿提交到仓库）；8090 实例已停，8088 旧实例未动。
+
+---
+
+## 7. 2026-12-23 补记：learn 侧证书 truststore 与最小权限账号
+
+> 本文 §0~§6 记录的是 2026-12-03 本体 `mall-pro` 的 M3 演练；learn 侧四进程 + 真分库 +
+> ES/Stream 是另一套现状，本节补记 learn 侧实际落地，详见
+> `docs/M3-证书truststore与最小权限DB账号.md`。
+
+| 项 | 落地 | 验证 |
+|---|---|---|
+| JDBC 证书链校验 | `generate-db-truststore.sh` 从 MySQL TLS 握手取自签 CA → `certs/mysql-truststore.p12`；四个 datasource URL 加 `verifyServerCertificate=true` + `trustCertificateKeyStore*`，变量无默认值 | 正向 TLSv1.3 连通；换无关 CA → `Path does not chain with any of the trust anchors` |
+| 最小权限账号 | `grant-least-privilege-learn.sh`：`mall_server` 10 表 DML、`mall_system` 5+7 表 DML（去掉 `ALL PRIVILEGES`）、新建 `mall_job` 只给 3 表 4 权限；三账号 `REQUIRE SSL` | 越权 UPDATE/CREATE → ERROR 1142；明文连接 → ERROR 1045 |
+| 配套 | `check-secrets.ps1` 11 键 + truststore 校验；`SecretPreflight` prod 自检 truststore；`start-all.ps1` 切 `mall_job`；台账 #11/#12 | `check-secrets.ps1` 退出 0；全量测试 215/215 |
+
+**只列清单未执行**：渗透自查 40+ 项与 11 个应急场景见
+`docs/M3-渗透自查与应急预案清单.md`；`INCIDENT_RESPONSE.md` §7 联络人仍为 TBD。
