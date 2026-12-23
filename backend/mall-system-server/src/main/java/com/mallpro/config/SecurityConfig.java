@@ -1,6 +1,7 @@
 package com.mallpro.config;
 
 import com.mallpro.security.JwtAuthFilter;
+import com.mallpro.security.RequestSignFilter;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -34,9 +35,11 @@ public class SecurityConfig {
     private String allowedOrigins;
 
     private final JwtAuthFilter jwtAuthFilter;
+    private final RequestSignFilter requestSignFilter;
 
-    public SecurityConfig(JwtAuthFilter jwtAuthFilter) {
+    public SecurityConfig(JwtAuthFilter jwtAuthFilter, RequestSignFilter requestSignFilter) {
         this.jwtAuthFilter = jwtAuthFilter;
+        this.requestSignFilter = requestSignFilter;
     }
 
     @Bean
@@ -50,7 +53,9 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()//预检请求放行
                         .requestMatchers("/app/auth.login").permitAll()         //登录接口放行
                         .anyRequest().permitAll())                    //其余也放行，权限在 Cmd 层按注解校验
-                .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class);//把 JWT 过滤器插进去
+                .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class)
+                // 【M2-①】显式挂入签名过滤器：Boot 4 下仅靠 @Component 不会进 MockMvc/Security 过滤链
+                .addFilterBefore(requestSignFilter, UsernamePasswordAuthenticationFilter.class);//把 JWT 过滤器插进去
         return http.build();
     }
     @Bean

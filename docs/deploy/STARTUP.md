@@ -56,6 +56,10 @@ Redis(6379)  限流 / 秒杀守卫 / 抢购消息 Stream / 登录锁定 / token 
   续期请求由浏览器自动携带、入口层补进 params，见 `docs/refresh令牌改httpOnlyCookie改造.md`；
   - `jwt:refreshUsed:{jti}` / `jwt:refreshFamily:{familyId}`：refresh 复用检测——旧票被消费后留痕，
     再次出现即判复用 → 撤销整族 + revokeAll 全部会话（见 `docs/refresh复用检测与登录防护改造.md`）；
+  - 请求签名与防重放（2026-12-23）：`sign:nonce:{nonce}`（SETNX，TTL 300s，fail-closed）；
+    配套 `MALL_SIGN_ENABLED=true` 打开 HMAC-SHA256 签名 + timestamp ±5min，见 `docs/请求签名与nonce防重放改造.md`；
+  - 请求签名与防重放（2026-12-23）：`sign:nonce:{nonce}`（SETNX，TTL 300s，fail-closed）；
+    配套 `MALL_SIGN_ENABLED=true` 打开 HMAC-SHA256 签名 + timestamp ±5min，见 `docs/请求签名与nonce防重放改造.md`；
 - 登录防护补强（2026-12-21）：图形验证码 `captcha:{captchaId}`（TTL 120s，一次性 GETDEL）；
   IP 维度限流 `login:ipRate:{ip}`（60s 窗口，默认 30 次/分钟）与 `login:fail:ip:{ip}` / `login:lock:ip:{ip}`
   （窗口内失败默认 15 次封禁该 IP；成功不清零 IP 失败计数）。`AppController` 取 `X-Forwarded-For` 末段写 `ClientIpContext`；

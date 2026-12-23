@@ -140,8 +140,9 @@ GET /app/system:user:list    → {"code":401,"msg":"请先登录"}            �
      用 `requirePlatformAdmin()` 而非 user_id，符合权限模型。
   审计时 grep 单文件看到 `AddressDeleteCmd` 归属计数为 0 是假警报——校验在父类，子类只调 `findOwned(id)`。
 - **A06「依赖漏洞扫描未做」确认属实**（2026-12-09 当时）：三个 pom 均无相关插件。
-  → **2026-12-22 已补**：父 pom 加 OWASP Dependency-Check 13.1.0，前端 `npm audit` 基线 0 漏洞；
-  后端首次 NVD 拉取未完成，待 CI 配 API key 补基线，见 `docs/SpringBoot升级与依赖扫描.md`。
+  → **2026-12-22~23 已闭环**：父 pom 加 OWASP Dependency-Check 13.1.0 + `owasp-suppressions.xml` 精确抑制，
+  正式基线全 5 模块 `BUILD SUCCESS`（active=0）；Boot 4.0.11 升级后 OSV 0 命中、前端两端 `npm audit` 0 漏洞；
+  `.github/workflows/security-scan.yml` 四道 CI 闸门已上线，见 `docs/SpringBoot升级与依赖扫描.md` §七。
 
 ---
 
@@ -250,7 +251,7 @@ GET /app/system:user:list    → {"code":401,"msg":"请先登录"}            �
 | A03 | 注入 | ✅ 参数绑定为主，但 `${}` 需持续自查 | D，M0 + M1 |
 | A04 | 不安全设计 | ⚠️ 默认允许、无威胁建模 | C / E，M0 |
 | A05 | 安全配置错误 | ⚠️ **问题最集中**：CORS 通配、异常回显、SQL 日志、默认口令 | §1.2 前 10 条，M0 + M2 |
-| A06 | 自带组件有漏洞 | ✅ 2026-12-22 已接 OWASP Dependency-Check（后端插件，首次 NVD 拉取未完成，待 CI 配 API key 补基线）+ npm audit（前端两端基线 0 漏洞） | G，已接入，后端基线待补 |
+| A06 | 自带组件有漏洞 | ✅ 2026-12-23 已闭环：OWASP 全 5 模块 BUILD SUCCESS（active=0）+ OSV 0 命中 + 前端 npm audit 0 漏洞 + CI 四道闸门（`.github/workflows/security-scan.yml`） | G，已完成 |
 | A07 | 身份识别与认证失效 | ✅ 失败锁定 + 验证码 + IP 维度限流；access 30min + refresh 7d 轮换 + 撤销 + 强制改密；refresh 改 httpOnly Cookie（2026-12-22） | B，已完成 |
 | A08 | 软件与数据完整性失效 | ⚠️ 无签名、无依赖校验 | E 签名 / G，M2 |
 | A09 | 安全日志与监测失效 | ⚠️ 有审计但无告警、无 traceId | H，M0 + M2 |
@@ -299,7 +300,7 @@ GET /app/system:user:list    → {"code":401,"msg":"请先登录"}            �
 
 ### M2 — 功能完工后集中加（外层壳，零返工）
 
-- [ ] `RequestSignFilter`（HMAC-SHA256 + timestamp ±5min + Redis nonce `SETEX`）+ 前端 `request.js` 签名拦截器
+- [x] `RequestSignFilter`（HMAC-SHA256 + timestamp ±5min + Redis nonce `SETNX`）+ 两端 `request.js` 签名拦截器（2026-12-23 移植到 learn，开关 `MALL_SIGN_ENABLED` 默认关、生产开，见 `docs/请求签名与nonce防重放改造.md`）
 - [x] 登录失败锁定 / 验证码 / IP 维度限流；JWT 缩短 + refresh + `jti` 黑名单 + refresh httpOnly Cookie（2026-12-21~22 完成，学习版）
 - [ ] 用户维度 + 设备维度限流（复用 Redis Lua 令牌桶）
 - [ ] HTTPS + HSTS + 安全响应头复核；`useSSL=true`
@@ -323,11 +324,11 @@ GET /app/system:user:list    → {"code":401,"msg":"请先登录"}            �
 - [ ] 请求参数里塞 `tenant_id=2` → 被忽略或拒绝
 - [ ] 故意 500 → 响应不含 SQL / 类名 / 堆栈
 - [ ] 非白名单 Origin 带凭证跨域 → 被拒
-- [ ] 同一请求重放两次 → 第二次被 nonce 拦截
+- [x] 同一请求重放两次 → 第二次被 nonce 拦截（learn 侧 2026-12-23 已实现，需开 `MALL_SIGN_ENABLED=true`）
 - [ ] 登录连错 5 次 → 锁定
 - [ ] 登出后旧 token → 失效
 - [ ] `curl -I` 能看到 HSTS 与安全响应头
-- [ ] 依赖扫描无高危 CVE（2026-12-22 前端 `npm audit` 基线 0；后端 OWASP 插件已接入但首次 NVD 拉取未完成、未出报告，待 CI 配 NVD API key 后补）
+- [x] 依赖扫描无高危 CVE（2026-12-23：Boot 4.0.11 + OWASP suppression + OSV 0 命中 + 前端 npm audit 0 漏洞 + CI 闸门）
 - [ ] 源码 / 前端 bundle 里搜不到真实密钥
 
 ---

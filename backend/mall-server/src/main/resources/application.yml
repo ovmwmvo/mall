@@ -88,6 +88,13 @@ mall:
     expiration-ms: 1800000
     # refresh 有效期 7 天（一次性轮换，存 Redis jwt:refresh:{jti}，登出/禁用/改权限即失效）
     refresh-expiration-ms: 604800000
+  # 【M2-① 请求签名 + nonce 防重放 · 2026-12-23】默认关（开发/测试照常 curl），
+  # 生产用 MALL_SIGN_ENABLED=true 打开；前端始终带签名头，关闭时后端忽略
+  sign:
+    enabled: ${MALL_SIGN_ENABLED:false}
+    timestamp-tolerance-ms: 300000
+    nonce-ttl-seconds: 300
+    exclude-codes: auth.login,auth.captcha,auth.refresh,member.login,member.captcha,member.refresh,member.register
   # 【refresh httpOnly Cookie · 2026-12-22】生产 HTTPS 时把 secure 置 true
   refresh:
     cookie:
