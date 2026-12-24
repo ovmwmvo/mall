@@ -166,4 +166,14 @@ DB 账号是 root、**2 个启用账号仍用默认口令 123456**。
 |---|---|
 | 渗透自查 | `docs/deploy/penetration-selfcheck.py` 经网关 48080：签名段 47 项 OK=38/FAIL=0/SKIP=9，基线段 41 项 OK=31/FAIL=0/SKIP=10；详见 `docs/M3-渗透自查与应急预案清单.md` §4 |
 | 备份恢复复演 | `backup.sh` + 两临时库 `restore.sh` + 逐表对账：`mall_pro_learn` 15 表/155 列、`mall_system_learn` 5 表/45 列，行数与排序规则全一致，临时库已清理 |
-| 未实跑边界 | 不打断全局 Redis/ES 的 fail-closed/fail-open 由单测覆盖；Docker daemon 未启动（四 target 静态确认 `USER 10001:10001`）；`INCIDENT_RESPONSE.md` §7 联络人仍为 TBD |
+| 未实跑边界 | 不打断全局 Redis/ES 的 fail-closed/fail-open 由单测覆盖；Docker Desktop 启动被沙箱拦截 `wsl.exe`（四 target 静态确认 `USER 10001:10001`，compose 已对齐 M3 并离线校验通过）；`INCIDENT_RESPONSE.md` §7 联络人仍为 TBD |
+
+**2026-12-24 11:45 compose 对齐 M3（为容器实跑扫清配置漂移）**
+
+| 漂移项 | 修复 |
+|---|---|
+| 两处 DB URL 仍 `useSSL=false` | 改 `useSSL=true`（三账号 `REQUIRE SSL`），`verifyServerCertificate` 与 truststore 参数由各模块 `application.yml` 追加 |
+| 缺 truststore 变量与挂载 | `x-common-env` 增 `MALL_DB_TRUSTSTORE_URL=file:/app/certs/mysql-truststore.p12` + 口令；抽 `x-common-volumes` 给四容器统一只读挂 `certs/` |
+| `mall-job-server` 复用 `mall_server` | 改 `MALL_DB_USER=mall_job` + `MALL_DB_PASSWORD_JOB` |
+| `MALL_FORCE_CHANGE_PASSWORD` 缺值 | 本地 `.env.local` 补 `false`（配合 `MALL_ALLOW_DEV_WEAK_PASSWORD=true`），保留 compose `:?` 阻断设计 |
+| 校验 | `docker compose -f docs/deploy/docker-compose.yml --env-file .env.local config --quiet` 退出 0；四容器 `volumes` 均 `/app/certs` 只读 |

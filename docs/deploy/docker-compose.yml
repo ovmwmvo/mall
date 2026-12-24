@@ -12,13 +12,19 @@
 #   1. MySQL / Redis / Nacos 跑在宿主机上，没有进这个 compose。
 #      容器里的 localhost 是容器自己，所以下面统一用 host.docker.internal。
 #      Linux 上 host.docker.internal 不会自动出现，靠 extra_hosts 那个 host-gateway 映射。
-#   2. 证书放在仓库根的 certs/ 下（generate-cert.sh 生成，或换成 CA 证书），
-#      以只读 volume 挂到 /app/certs。
+#   2. 证书放在仓库根的 certs/ 下（generate-cert.sh 生成 SSL 证书 + generate-db-truststore.sh
+#      生成 mysql-truststore.p12，或换成 CA 证书），以只读 volume 挂到 /app/certs。
+#      M3 起三账号均 REQUIRE SSL 且 JDBC 打开证书链校验，缺 mysql-truststore.p12 会启动失败。
 #   3. 镜像里的 mall-api 是编译期打进去的，不需要单独跑。
 # =====================================================================
 name: mall-pro-learn
 
 # ---- 公共片段 ----
+# 证书只读挂载：网关读 mall-pro.p12（ssl profile），三个业务进程读 mysql-truststore.p12（M3）。
+# 用锚点统一声明，避免只给网关挂了、业务进程找不到 truststore。
+x-common-volumes: &common-volumes
+  - ../../certs:/app/certs:ro
+
 # Nacos 三项 + 这两个口令是四个进程都 fail-fast 必需的
 x-common-env: &common-env
   # ⚠️ 不要用 ${NACOS_ADDR}：.env.local 里是 127.0.0.1:8848，那是宿主机视角，
@@ -33,9 +39,15 @@ x-common-env: &common-env
   #   生产 -> true；本地开发 -> false 且同时给 MALL_ALLOW_DEV_WEAK_PASSWORD=true 豁免
   MALL_FORCE_CHANGE_PASSWORD: ${MALL_FORCE_CHANGE_PASSWORD:?必须显式设置：生产 true，本地 false + 豁免}
   MALL_ALLOW_DEV_WEAK_PASSWORD: ${MALL_ALLOW_DEV_WEAK_PASSWORD:-}
+  # 【M3】JDBC 证书链校验：三个业务进程都要，指向只读挂载进来的 PKCS12 truststore。
+  # 注意必须是容器视角的 /app/certs/...，不要用 .env.local 里的宿主机路径。
+  MALL_DB_TRUSTSTORE_URL: file:/app/certs/mysql-truststore.p12
+  MALL_DB_TRUSTSTORE_PASSWORD: ${MALL_DB_TRUSTSTORE_PASSWORD:?需要在 .env.local 里给 MALL_DB_TRUSTSTORE_PASSWORD 赋值}
 
-x-db-url-business: &db-url-business "jdbc:mysql://host.docker.internal:3306/mall_pro_learn?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true"
-x-db-url-system: &db-url-system "jdbc:mysql://host.docker.internal:3306/mall_system_learn?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true"
+# M3 起三账号均 REQUIRE SSL，故 useSSL=true；verifyServerCertificate 与 truststore 参数
+# 由各模块 application.yml 统一追加（见 application.yml 中 MALL_DB_TRUSTSTORE_* 注释）。
+x-db-url-business: &db-url-business "jdbc:mysql://host.docker.internal:3306/mall_pro_learn?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=true&allowPublicKeyRetrieval=true"
+x-db-url-system: &db-url-system "jdbc:mysql://host.docker.internal:3306/mall_system_learn?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=true&allowPublicKeyRetrieval=true"
 
 services:
 
@@ -57,9 +69,7 @@ services:
       SPRING_PROFILES_ACTIVE: ssl
       MALL_SSL_KEYSTORE: file:/app/certs/mall-pro.p12
       MALL_SSL_KEYSTORE_PASSWORD: ${MALL_SSL_KEYSTORE_PASSWORD:?证书口令，generate-cert.sh 里的 MALL_SSL_KEYSTORE_PASSWORD}
-    volumes:
-      # 只读挂载：容器不需要写证书，ro 能挡住"被改证书"这种攻击面
-      - ../../certs:/app/certs:ro
+    volumes: *common-volumes
     extra_hosts:
       - "host.docker.internal:host-gateway"
 
@@ -84,6 +94,7 @@ services:
       # 忘了这一条 = 两个进程同时消费、同时跑对账，日志翻倍、口径打架。
       MALL_MQ_CONSUMER_ENABLED: "false"
       MALL_JOB_LOCAL_SCHEDULING: "false"
+    volumes: *common-volumes
     extra_hosts:
       - "host.docker.internal:host-gateway"
 
@@ -104,6 +115,7 @@ services:
       # 只有这一个变量，两个数据源都用它。当年共用 MALL_DB_USER 被串成 mall_server，
       # 结果 System 域直接 Access denied——别再合并回去。
       MALL_SYSTEM_DB_PASSWORD: ${MALL_DB_PASSWORD_SYSTEM:?mall_system 的库口令}
+    volumes: *common-volumes
     extra_hosts:
       - "host.docker.internal:host-gateway"
 
@@ -120,13 +132,16 @@ services:
     environment:
       <<: *common-env
       MALL_DB_URL: *db-url-business
-      MALL_DB_USER: mall_server
-      MALL_DB_PASSWORD: ${MALL_DB_PASSWORD_SERVER:?mall_server 的库口令}
+      # 【M3】job-server 专用最小权限账号：仅 goods_spu(SELECT,UPDATE) /
+      # seckill_activity(SELECT) / trade_order(SELECT,INSERT)，REQUIRE SSL。
+      MALL_DB_USER: mall_job
+      MALL_DB_PASSWORD: ${MALL_DB_PASSWORD_JOB:?mall_job 的库口令}
       # 消费者名留空 = 自动用"主机名-PID"。容器里 PID 恒为 1、主机名是容器 ID，
       # 唯一性够用；手动指定反而会在 scale 出来多副本时撞名（Pending 记账会错乱）。
       MALL_MQ_CONSUMER_NAME: ""
     # 不需要对宿主机发布端口：只有 /job/health 和 Nacos 心跳用它。
     # 想在宿主机看健康状态就临时加：ports: ["8091:8091"]
+    volumes: *common-volumes
     extra_hosts:
       - "host.docker.internal:host-gateway"
 

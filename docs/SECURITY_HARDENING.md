@@ -320,7 +320,7 @@ GET /app/system:user:list    → {"code":401,"msg":"请先登录"}            �
 
 - [x] 证书 truststore + 最小权限 DB 账号（2026-12-23：`verifyServerCertificate=true` 四 URL 生效、
   三账号表级授权 + `REQUIRE SSL`，正负向均实测，见 `docs/M3-证书truststore与最小权限DB账号.md`）
-- [ ] 非 root 容器（本体已实跑；learn 侧 Dockerfile 四 target 静态确认继承 `USER 10001:10001`，本机 Docker daemon 未启动，逐个镜像复测待执行）；备份与恢复演练 ✅ learn 侧 2026-12-24 复演通过（两库 20 表逐表行数/列数/排序规则一致，临时库已清理）
+- [ ] 非 root 容器（本体已实跑；learn 侧 Dockerfile 四 target 静态确认继承 `USER 10001:10001`，`docs/deploy/docker-compose.yml` 已对齐 M3 且 `docker compose config --quiet` 退出 0；2026-12-24 启动 Docker Desktop 被沙箱 Program Blacklist 拦截 `wsl.exe`，逐个镜像实跑待放行后执行）；备份与恢复演练 ✅ learn 侧 2026-12-24 复演通过（两库 20 表逐表行数/列数/排序规则一致，临时库已清理）
 - [x] 默认口令**强制首登**修改（2026-12-22 已完成：`DefaultPasswordGuard` / `mustChangePassword` claim / 两进程前置闸门 / 续期重判 / 前端不可关闭弹窗，见 `docs/默认口令强制改密与按钮级权限改造.md`）、内部令牌轮换（2026-12-03 已演练平滑轮换）
 - [x] 渗透自查实测（2026-12-24：`docs/deploy/penetration-selfcheck.py` 经网关执行，签名段 47 项 / 基线段 41 项均 0 FAIL，覆盖越权、重放、签名、限流、注入、脱敏、TLS/账号/ES；详见 `docs/M3-渗透自查与应急预案清单.md` §4）；应急预案 11 场景清单已列，`INCIDENT_RESPONSE.md` §7 联络人仍为 TBD（上线前填实）
 
