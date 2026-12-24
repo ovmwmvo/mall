@@ -85,4 +85,27 @@
         <cve>CVE-2026-102408</cve>
         <cve>CVE-2026-72685</cve>
     </suppress>
+
+    <!--
+      jjwt-impl 0.12.5 的 JWE 无界解压漏洞（GHSA-j78m-9g88-c867 / CVE-2026-142242，
+      2026-12-24 OSV 闸门实测命中）。
+
+      漏洞位于 DefaultJwtParser 解析 JWE（加密令牌）时的压缩解压路径，可对压缩比极高的
+      密文造成 OOM。本项目两个服务的 JwtUtil 只用 signWith(key(), HS256) 生成 JWS，
+      并用 verifyWith(key()).build().parseSignedClaims(token) 解析签名 JWS，
+      不引入 JWE 依赖、也不调用 parseEncryptedClaims()，该分支实际不可达。
+      OSV 影响范围为 <= 0.13.0 且 Patched versions: None，无升级解，
+      故采用「精确 artifact + 精确 CVE」抑制，并与 docs/deploy/osv-baseline.py 白名单同步。
+
+      复核条件：一旦代码引入 JWE 解密/压缩令牌处理，必须立即撤销本条并升级或替换 JWT 库。
+    -->
+    <suppress>
+        <notes><![CDATA[
+            jjwt-impl 0.12.5 JWE unbounded decompression is unreachable: JwtUtil only signs
+            and parses HS256 JWS (parseSignedClaims), never JWE (parseEncryptedClaims).
+            OSV reports <=0.13.0 affected with no patched version. Re-evaluate if JWE is used.
+        ]]></notes>
+        <packageUrl regex="true">^pkg:maven/io\.jsonwebtoken/jjwt-impl@0\.12\.5$</packageUrl>
+        <cve>CVE-2026-142242</cve>
+    </suppress>
 </suppressions>

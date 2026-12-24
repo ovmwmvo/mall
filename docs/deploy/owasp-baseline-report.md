@@ -112,10 +112,13 @@ tomcat 10.1.48 / netty 4.1.128 的全部告警。
    同时 `backend/owasp-suppressions.xml` 已精确抑制 `logback-adapter` 的 4 条 CPE 误报，
    全 5 模块 `mvn org.owasp:dependency-check-maven:13.1.0:check` 实测 `BUILD SUCCESS`（active=0）。
    配置与范围见 `docs/SpringBoot升级与依赖扫描.md` §七；
-   **2026-12-24 临时降级**：仓库未配置 `secrets.NVD_API_KEY`，NVD 退回 6s/请求限流，
-   全量库拉取 25 分钟未完成且失败会跳过缓存写回，CI 连续 7 次失败；OWASP 步暂改
-   `continue-on-error: true` + `Report OWASP status` warning，OSV 与两端 npm audit 仍阻断。
-   配好 `NVD_API_KEY` 后删掉这两处临时改动即可恢复阻断（commit `2b1cdd5`）；
+   **2026-12-24 门禁收敛**：曾因仓库未配置 `secrets.NVD_API_KEY` 短暂改为非阻断（commit `2b1cdd5`），
+   现已采纳 PR #1 恢复全四项阻断：未配 key 时 OWASP 步 `::error::` fail-fast（避免无 key 限流
+   拖满 25 分钟且失败跳过 Post Cache 写回），配 key 后以 `-DnvdApiDelay=3500` 高速拉取并设
+   20 分钟超时。同日 OSV 命中 `jjwt-impl 0.12.5` 的 `GHSA-j78m-9g88-c867`
+   （`CVE-2026-142242`，JWE 无界解压 OOM），因项目只走 JWS 路径不可达且 OSV 无修复版本，
+   在 `owasp-suppressions.xml` 与 `osv-baseline.py` 做「精确 artifact + 精确 CVE」抑制，
+   抑制明细见 `osv-baseline-report.md`；
 2. Jackson 2 兼容模块（`spring-boot-jackson2`）是 Boot 4 官方过渡方案，
    长期可迁到 Jackson 3 (`tools.jackson.JsonMapper`) 后移除该模块与 `preferred-json-mapper` 配置。
 

@@ -21,6 +21,19 @@ POMS = [
 OUT = os.path.join(ROOT, "docs", "deploy", "osv-baseline-report.md")
 NS = {"m": "http://maven.apache.org/POM/4.0.0"}
 
+# 精确抑制白名单：(groupId:artifactId, OSV ID 或其 alias) -> 抑制理由。
+# 仅允许「项目代码路径不可达」或「CPE/生态误报」的条目，每条必须写明复核条件；
+# 禁止按包名整体放行。同步维护 backend/owasp-suppressions.xml。
+JJWT_JWE_REASON = (
+    "jjwt-impl 0.12.5 的 JWE 无界解压漏洞；本项目 JwtUtil 仅用 signWith(HS256) + "
+    "parseSignedClaims() 的 JWS 路径，不进入 DefaultJwtParser 的 JWE 解压分支，实际不可达。"
+    "OSV 影响范围 <=0.13.0 且无修复版本；若未来引入 JWE 解密须立即撤销本条并升级/替换依赖。"
+)
+SUPPRESSED = {
+    ("io.jsonwebtoken:jjwt-impl", "GHSA-j78m-9g88-c867"): JJWT_JWE_REASON,
+    ("io.jsonwebtoken:jjwt-impl", "CVE-2026-142242"): JJWT_JWE_REASON,
+}
+
 
 def extract_deps(path):
     deps = {}
@@ -135,6 +148,7 @@ def main():
     results = query_osv(queries)
 
     findings = []
+    suppressed = []
     for q, res in zip(queries, results):
         for v in res.get("vulns", []):
             sev = ""
@@ -142,11 +156,20 @@ def main():
                 if s.get("type") == "CVSS_V3":
                     sev = s.get("score", "")
                     break
-            findings.append({
+            aliases = v.get("aliases", [])
+            item = {
                 "name": q["package"]["name"], "version": q["version"],
                 "id": v.get("id", ""), "summary": (v.get("summary") or "")[:160],
-                "severity": sev, "aliases": ",".join(v.get("aliases", [])[:3]),
-            })
+                "severity": sev, "aliases": ",".join(aliases[:3]),
+                "_aliases": aliases,
+            }
+            reason = next((r for (pkg, vid), r in SUPPRESSED.items()
+                           if pkg == item["name"] and (vid == item["id"] or vid in aliases)), None)
+            if reason:
+                item["reason"] = reason
+                suppressed.append(item)
+            else:
+                findings.append(item)
 
     # 并发补全漏洞详情（batch API 只返回 id/modified，详情要单独查）
     def fetch_detail(vid):
@@ -163,7 +186,7 @@ def main():
                 details[vid] = detail
             except Exception as e:
                 print("  详情查询失败：", e)
-    for f in findings:
+    for f in findings + suppressed:
         d = details.get(f["id"], {})
         if d.get("summary"):
             f["summary"] = d["summary"][:160]
@@ -184,6 +207,7 @@ def main():
         "- 运行时依赖（去重）：**%d** 个" % len(deps),
         "- OSV 命中漏洞：**%d** 条" % len(findings),
         "- 涉及依赖：**%d** 个" % len({f["name"] for f in findings}),
+        "- 精确抑制（不可达路径/误报）：**%d** 条" % len(suppressed),
         "",
         "## 明细",
         "",
@@ -198,6 +222,14 @@ def main():
                 f["severity"] or "-", summary))
     else:
         lines.append("未命中已知漏洞。")
+    if suppressed:
+        lines += ["", "## 精确抑制（不可达路径 / 误报，复核条件见理由）", "",
+                  "| 依赖 | 版本 | 漏洞 ID | 抑制理由 |", "|---|---|---|---|"]
+        for f in sorted(suppressed, key=lambda x: (x["name"], x["id"])):
+            lines.append("| %s | %s | %s%s | %s |" % (
+                f["name"], f["version"], f["id"],
+                (" / " + f["aliases"]) if f["aliases"] else "",
+                f["reason"].replace("|", "\\|")))
     lines += ["", "## 复现", "", "```bash",
               "cd backend",
               "for m in mall-server mall-system-server; do mvn -q -pl $m help:effective-pom -Doutput=target/effective-pom.xml; done",
