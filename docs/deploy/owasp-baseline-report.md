@@ -112,6 +112,10 @@ tomcat 10.1.48 / netty 4.1.128 的全部告警。
    同时 `backend/owasp-suppressions.xml` 已精确抑制 `logback-adapter` 的 4 条 CPE 误报，
    全 5 模块 `mvn org.owasp:dependency-check-maven:13.1.0:check` 实测 `BUILD SUCCESS`（active=0）。
    配置与范围见 `docs/SpringBoot升级与依赖扫描.md` §七；
+   **2026-12-24 临时降级**：仓库未配置 `secrets.NVD_API_KEY`，NVD 退回 6s/请求限流，
+   全量库拉取 25 分钟未完成且失败会跳过缓存写回，CI 连续 7 次失败；OWASP 步暂改
+   `continue-on-error: true` + `Report OWASP status` warning，OSV 与两端 npm audit 仍阻断。
+   配好 `NVD_API_KEY` 后删掉这两处临时改动即可恢复阻断（commit `2b1cdd5`）；
 2. Jackson 2 兼容模块（`spring-boot-jackson2`）是 Boot 4 官方过渡方案，
    长期可迁到 Jackson 3 (`tools.jackson.JsonMapper`) 后移除该模块与 `preferred-json-mapper` 配置。
 

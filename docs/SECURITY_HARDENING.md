@@ -255,7 +255,7 @@ GET /app/system:user:list    → {"code":401,"msg":"请先登录"}            �
 | A03 | 注入 | ✅ 参数绑定为主，但 `${}` 需持续自查 | D，M0 + M1 |
 | A04 | 不安全设计 | ⚠️ 默认允许、无威胁建模 | C / E，M0 |
 | A05 | 安全配置错误 | ⚠️ **问题最集中**：CORS 通配、异常回显、SQL 日志、默认口令 | §1.2 前 10 条，M0 + M2 |
-| A06 | 自带组件有漏洞 | ✅ 2026-12-23 已闭环：OWASP 全 5 模块 BUILD SUCCESS（active=0）+ OSV 0 命中 + 前端 npm audit 0 漏洞 + CI 四道闸门（`.github/workflows/security-scan.yml`） | G，已完成 |
+| A06 | 自带组件有漏洞 | ✅ 2026-12-23 已闭环：OWASP 全 5 模块 BUILD SUCCESS（active=0）+ OSV 0 命中 + 前端 npm audit 0 漏洞 + CI 闸门（`.github/workflows/security-scan.yml`；2026-12-24 起因未配 `NVD_API_KEY` 限流超时，OWASP 步临时非阻断，OSV/npm audit 仍阻断，配 key 后恢复） | G，已完成 |
 | A07 | 身份识别与认证失效 | ✅ 失败锁定 + 验证码 + IP 维度限流；access 30min + refresh 7d 轮换 + 撤销 + 强制改密；refresh 改 httpOnly Cookie（2026-12-22） | B，已完成 |
 | A08 | 软件与数据完整性失效 | ⚠️ 无签名、无依赖校验 | E 签名 / G，M2 |
 | A09 | 安全日志与监测失效 | ⚠️ 有审计但无告警、无 traceId | H，M0 + M2 |
