@@ -118,7 +118,9 @@ tomcat 10.1.48 / netty 4.1.128 的全部告警。
    20 分钟超时。同日 OSV 命中 `jjwt-impl 0.12.5` 的 `GHSA-j78m-9g88-c867`
    （`CVE-2026-142242`，JWE 无界解压 OOM），因项目只走 JWS 路径不可达且 OSV 无修复版本，
    在 `owasp-suppressions.xml` 与 `osv-baseline.py` 做「精确 artifact + 精确 CVE」抑制，
-   抑制明细见 `osv-baseline-report.md`；
+   抑制明细见 `osv-baseline-report.md`。本地离线 NVD 快照（12-23 14:47）早于该 CVE 的
+   review 时间（12-23 21:45），因此离线复跑显示该抑制规则 `zero matches` 属预期，
+   须配 `NVD_API_KEY` 后在线复核命中抑制；
 2. Jackson 2 兼容模块（`spring-boot-jackson2`）是 Boot 4 官方过渡方案，
    长期可迁到 Jackson 3 (`tools.jackson.JsonMapper`) 后移除该模块与 `preferred-json-mapper` 配置。
 
