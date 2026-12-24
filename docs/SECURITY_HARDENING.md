@@ -208,7 +208,7 @@ GET /app/system:user:list    → {"code":401,"msg":"请先登录"}            �
 |---|---|---|---|
 | 幂等：唯一索引 / 幂等 token | 重复下单、重复支付 | ✅ `uk_order_seckill` 已验证 | M1 |
 | 防重放：timestamp + nonce + 签名 | 抓包重放 | 新增 `RequestSignFilter` + Redis | M2 |
-| 限流：全局令牌桶 / 用户维度 / 设备维度 | 刷接口、CC | ✅ 用户维度限流 2026-12-23 完成（`UserRateLimitFilter` 两进程同构 + Lua 桶 TTL，fail-open）；设备维度未做 | M2 |
+| 限流：全局令牌桶 / 用户维度 / 设备维度 | 刷接口、CC | ✅ 用户维度 + 设备维度限流均完成（2026-12-23/24：`UserRateLimitFilter` 两进程同构 + Lua 桶 TTL，fail-open；`X-Device-Id` 前端持久化；2026-12-24 渗透自查实测 429 + `RATE_LIMIT_HIT`） | M2 |
 | **服务端定价**：绝不信任前端传的 `price` | 改价漏洞 | 订单/结算 Cmd | **M1** |
 | 库存原子扣减 + 锁 + 看门狗续期 | 超卖 | ✅ 已有 | — |
 | 订单状态机合法性 | 跳过支付、重复退款 | 订单 Cmd | M1 |
@@ -320,25 +320,23 @@ GET /app/system:user:list    → {"code":401,"msg":"请先登录"}            �
 
 - [x] 证书 truststore + 最小权限 DB 账号（2026-12-23：`verifyServerCertificate=true` 四 URL 生效、
   三账号表级授权 + `REQUIRE SSL`，正负向均实测，见 `docs/M3-证书truststore与最小权限DB账号.md`）
-- [ ] 非 root 容器（本体已实跑；learn 侧四 target 未逐个复测）、备份与恢复演练（learn 侧未复演）
+- [ ] 非 root 容器（本体已实跑；learn 侧 Dockerfile 四 target 静态确认继承 `USER 10001:10001`，本机 Docker daemon 未启动，逐个镜像复测待执行）；备份与恢复演练 ✅ learn 侧 2026-12-24 复演通过（两库 20 表逐表行数/列数/排序规则一致，临时库已清理）
 - [x] 默认口令**强制首登**修改（2026-12-22 已完成：`DefaultPasswordGuard` / `mustChangePassword` claim / 两进程前置闸门 / 续期重判 / 前端不可关闭弹窗，见 `docs/默认口令强制改密与按钮级权限改造.md`）、内部令牌轮换（2026-12-03 已演练平滑轮换）
-- [ ] 渗透自查（重点：越权、改价、重放）+ 应急预案：**清单已列**（2026-12-23，
-  `docs/M3-渗透自查与应急预案清单.md`，含 learn 侧 40+ 检查项与 11 个应急场景），实测待执行；
-  `INCIDENT_RESPONSE.md` §7 联络人仍为 TBD
+- [x] 渗透自查实测（2026-12-24：`docs/deploy/penetration-selfcheck.py` 经网关执行，签名段 47 项 / 基线段 41 项均 0 FAIL，覆盖越权、重放、签名、限流、注入、脱敏、TLS/账号/ES；详见 `docs/M3-渗透自查与应急预案清单.md` §4）；应急预案 11 场景清单已列，`INCIDENT_RESPONSE.md` §7 联络人仍为 TBD（上线前填实）
 
 ---
 
 ## 6. 验收自查清单
 
-- [ ] 任意接口未带 token → 401
-- [ ] 普通用户调管理 Cmd → 403
-- [ ] 同租户 A 用户拿 B 用户的 `orderId` → 查不到（**最容易漏**）
-- [ ] 请求参数里塞 `tenant_id=2` → 被忽略或拒绝
-- [ ] 故意 500 → 响应不含 SQL / 类名 / 堆栈
-- [ ] 非白名单 Origin 带凭证跨域 → 被拒
+- [x] 任意接口未带 token → 401（2026-12-24 实测 1.1）
+- [x] 普通用户调管理 Cmd → 403（2026-12-24 实测 2.5）
+- [x] 同租户 A 用户拿 B 用户的 `orderId` → 查不到（2026-12-24 实测 2.1 订单 404、2.2 地址 404）
+- [x] 请求参数里塞 `tenant_id=2` → 被忽略或拒绝（2026-12-24 实测 2.3）
+- [x] 故意 500 → 响应不含 SQL / 类名 / 堆栈（2026-12-24 实测 5.1 固定文案）
+- [x] 非白名单 Origin 带凭证跨域 → 被拒（2026-12-24 实测 5.2：403 且无 ACAO）
 - [x] 同一请求重放两次 → 第二次被 nonce 拦截（learn 侧 2026-12-23 已实现，需开 `MALL_SIGN_ENABLED=true`）
-- [ ] 登录连错 5 次 → 锁定
-- [ ] 登出后旧 token → 失效
+- [x] 登录连错 5 次 → 锁定（2026-12-24 实测 1.6 验证码 + IP 5 分钟锁定）
+- [x] 登出后旧 token → 失效（2026-12-24 实测 1.3）
 - [x] `curl -I` 能看到 HSTS 与安全响应头（`ssl` profile 下含 HSTS；明文模式有其余 6 类头，2026-12-23 实测）
 - [x] 依赖扫描无高危 CVE（2026-12-23：Boot 4.0.11 + OWASP suppression + OSV 0 命中 + 前端 npm audit 0 漏洞 + CI 闸门）
 - [x] 源码 / 前端 bundle 里搜不到真实密钥（真值只在 `.env.local` / Nacos；`check-secrets.ps1` + `SecretPreflight` 双重断言）

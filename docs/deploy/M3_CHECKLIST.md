@@ -160,5 +160,10 @@ DB 账号是 root、**2 个启用账号仍用默认口令 123456**。
 | 最小权限账号 | `grant-least-privilege-learn.sh`：`mall_server` 10 表 DML、`mall_system` 5+7 表 DML（去掉 `ALL PRIVILEGES`）、新建 `mall_job` 只给 3 表 4 权限；三账号 `REQUIRE SSL` | 越权 UPDATE/CREATE → ERROR 1142；明文连接 → ERROR 1045 |
 | 配套 | `check-secrets.ps1` 11 键 + truststore 校验；`SecretPreflight` prod 自检 truststore；`start-all.ps1` 切 `mall_job`；台账 #11/#12 | `check-secrets.ps1` 退出 0；全量测试 215/215 |
 
-**只列清单未执行**：渗透自查 40+ 项与 11 个应急场景见
-`docs/M3-渗透自查与应急预案清单.md`；`INCIDENT_RESPONSE.md` §7 联络人仍为 TBD。
+**2026-12-24 补记：learn 侧渗透自查与备份恢复复演已实测**
+
+| 项 | 结果 |
+|---|---|
+| 渗透自查 | `docs/deploy/penetration-selfcheck.py` 经网关 48080：签名段 47 项 OK=38/FAIL=0/SKIP=9，基线段 41 项 OK=31/FAIL=0/SKIP=10；详见 `docs/M3-渗透自查与应急预案清单.md` §4 |
+| 备份恢复复演 | `backup.sh` + 两临时库 `restore.sh` + 逐表对账：`mall_pro_learn` 15 表/155 列、`mall_system_learn` 5 表/45 列，行数与排序规则全一致，临时库已清理 |
+| 未实跑边界 | 不打断全局 Redis/ES 的 fail-closed/fail-open 由单测覆盖；Docker daemon 未启动（四 target 静态确认 `USER 10001:10001`）；`INCIDENT_RESPONSE.md` §7 联络人仍为 TBD |
