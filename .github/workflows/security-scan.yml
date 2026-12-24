@@ -73,6 +73,9 @@ jobs:
             echo "::error::未配置 secrets.NVD_API_KEY；无 key 时 NVD 退回 5 次/30 秒限流，全库拉取易超时。请在 Settings > Secrets and variables > Actions 添加 NVD_API_KEY 后重跑"
             exit 1
           fi
+          # 单独调用插件 goal 不经过 package 生命周期，reactor 不会产出 mall-api jar，
+          # mall-server 解析内部依赖会去 central 找并失败；先将内部契约模块装入本地仓库。
+          mvn -B -q -DskipTests -pl mall-api -am install
           mvn -B -DnvdApiDelay=750 org.owasp:dependency-check-maven:13.1.0:check
 
       - name: OSV fast baseline gate

@@ -119,6 +119,9 @@ tomcat 10.1.48 / netty 4.1.128 的全部告警。
    `<nvdApiDelay>6000</nvdApiDelay>` 写死，命令行 `-DnvdApiDelay=3500` 未生效；改为
    `${nvdApiDelay}`（默认 6000）后 CI 用 `-DnvdApiDelay=750`（有 key 50 次/30 秒留余量）
    并将 OWASP 步超时放宽到 30 分钟（job 45 分钟，留 15 分钟给 Post Cache 写回）。
+   #17 中全库拉取已用 5m09s 成功且报告生成，但 `mall-server` 解析 `com.mallpro:mall-api:0.0.1`
+   时去 Maven Central 报 `Could not find artifact`——单独执行插件 goal 不经过 `package` 生命周期，
+   reactor 不会产出内部模块 jar；故在 OWASP 步前补 `mvn -B -q -DskipTests -pl mall-api -am install`。
    同日 OSV 命中 `jjwt-impl 0.12.5` 的 `GHSA-j78m-9g88-c867`
    （`CVE-2026-142242`，JWE 无界解压 OOM），因项目只走 JWS 路径不可达且 OSV 无修复版本，
    在 `owasp-suppressions.xml` 与 `osv-baseline.py` 做「精确 artifact + 精确 CVE」抑制，
