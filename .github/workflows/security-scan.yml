@@ -57,10 +57,31 @@ jobs:
 
       # pom 里 failBuildOnCVSS=7 + owasp-suppressions.xml 精确抑制 Nacos logback-adapter
       # 与 Elasticsearch 客户端族的 CPE 误报；
-      # 出现任何 CVSS>=7 真实漏洞即 exit=1，直接阻断。
+      # 出现任何 CVSS>=7 真实漏洞即 exit=1。
+      #
+      # 【临时降级 2026-12-24】未配置 secrets.NVD_API_KEY 时 OWASP 退回 6s/请求限流，
+      # NVD 全量库拉取 25 分钟仍未完成，导致连续 7 次运行失败，且失败会让
+      # "Post Cache OWASP NVD data" 被跳过、缓存永远写不回去（每次冷启动）。
+      # 先设为非阻断，让 OSV 与 npm audit 两个快速闸门生效；
+      # 配置 NVD_API_KEY 后删掉 continue-on-error 与下面的提示步骤，恢复阻断。
       - name: OWASP Dependency-Check gate (CVSS >= 7 fails)
+        id: owasp
         working-directory: backend
-        run: mvn -B org.owasp:dependency-check-maven:13.1.0:check
+        continue-on-error: true
+        run: |
+          if [ -z "$NVD_API_KEY" ]; then
+            echo "::warning::NVD_API_KEY 未配置，OWASP 走 6s/请求限流模式；本步临时非阻断"
+          fi
+          mvn -B org.owasp:dependency-check-maven:13.1.0:check
+
+      - name: Report OWASP status
+        if: always()
+        run: |
+          if [ "${{ steps.owasp.outcome }}" = "failure" ]; then
+            echo "::warning::OWASP gate 未通过（详见 security-scan-reports artifact）；当前为非阻断模式，配置 NVD_API_KEY 后应恢复阻断"
+          else
+            echo "OWASP gate passed"
+          fi
 
       - name: OSV fast baseline gate
         run: |
