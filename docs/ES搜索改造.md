@@ -69,9 +69,11 @@ goods:list 查询
 
 ## 五、启动与验证
 
-ES 单节点启动（已配好 `elasticsearch.yml`）：
+ES 单节点启动（已配好 `elasticsearch.yml`；**必须限制堆内存**）：
 
 ```powershell
+# 默认 -Xms8g -Xmx8g 会把 16GB 本机内存挤爆，导致 Redis/Nacos/四服务/Vite 全停
+$env:ES_JAVA_OPTS = '-Xms1g -Xmx1g'
 & 'D:\elastic\elasticsearch-9.2.0\bin\elasticsearch.bat'
 curl http://127.0.0.1:9200/_cluster/health
 ```
@@ -98,8 +100,35 @@ curl http://127.0.0.1:9200/_cluster/health
 
 - ES 是**可选依赖**：没有 ES 时应用照常启动，`goods:list` 自动降级 MySQL，只是没有全文检索能力；
 - 索引同步是**最终一致**（Stream 异步，实测秒级），强一致读仍走 `goods:detail` → MySQL；
-- 当前 `name` 为 keyword + wildcard，语义等价 SQL LIKE 但不支持相关性排序；
-  数据量大或需要中文分词打分时，应装 IK 分词器并调整 mapping 与查询；
+- ~~当前 `name` 为 keyword + wildcard，语义等价 SQL LIKE 但不支持相关性排序~~
+  → **2026-12-24 已升级 IK 中文分词与相关性排序**，见 §七；
 - `goods:save` 是教学闭环命令，复用 `goods:list` 权限码，未做库存/上下架等业务校验，
   真实商品管理应另设命令与权限；
 - `GoodsIndexConsumer` 消费失败不 ACK，消息留在 Pending；启动时异步全量对齐可兜平漂移。
+
+## 七、IK 中文分词升级（2026-12-24）
+
+### 1. 插件安装
+
+官方包从 `https://get.infini.cloud/elasticsearch/analysis-ik/9.2.0` 下载（GitHub releases 与 `medcl` 旧地址已 404；版本必须与 ES 9.2.0 精确一致），解压到 `D:\elastic\elasticsearch-9.2.0\plugins\ik`（zip 为平铺结构，含 `plugin-descriptor.properties` 与 `config/*.dic`）。启动日志出现 `loaded plugin [analysis-ik]` 即生效。
+
+### 2. mapping 与查询
+
+- `GoodsIndexService`：`name` / `subtitle` 从 `keyword` 改为 `text`，`analyzer` 与 `searchAnalyzer` 均为 **`ik_max_word`**；
+- `GoodsSearchService`：关键词查询从 `wildcard` 改为 `multi_match(name^3, subtitle, best_fields)`，按 `_score` 降序 + `id` 升序（无关键词时仍按 `id` 升序）；
+- **为什么查询期也用 `ik_max_word` 而不是 `ik_smart`**：实测 `ik_smart("无线耳机")` 合成整词 `['无线耳机']`，而索引文本「无线蓝牙降噪耳机」的 `ik_max_word` 只切出 `['无线','蓝牙','降噪','耳机']`，整词匹配导致漏召回。索引与查询粒度一致后，`multi_match` 默认 OR 语义可精准召回并按命中词数打分。
+- **mapping 变更必须重建索引**：调 `/app/goods:syncIndex` 发 REBUILD 事件（删旧索引 → 新建 IK mapping → 从 MySQL 全量灌入，异步秒级）。
+
+### 3. 搜索复跑结果（经网关 48080）
+
+- REBUILD 后 mapping 确认为 `text + ik_max_word`，`_analyze` 分出中文词组；
+- 无关键词返回全部上架商品；搜「耳机」命中；
+- 新增「IK分词测试-无线蓝牙降噪耳机」，Stream 同步后搜「无线耳机」「无线」均命中，且新商品（含全部词组）按相关性排第一；
+- 清理测试商品并重建索引，ES 恢复 3 条种子商品；
+- `run-tests.ps1` 三模块全绿；`health-check.ps1` 退出码 0（9200 健康 yellow 单节点）。
+
+### 4. 本轮顺带修复的环境/测试漂移
+
+- **MySQL 连接数持久化**：`SET PERSIST max_connections = 500` 写入 `performance_schema.persisted_variables`（重启生效；`my.ini` 因 Windows ACL 当前会话无法写，已留备份 `my.ini.bak-20261223`）；
+- **ES 堆内存**：默认 8GB 挤爆 16GB 本机，已改用 `ES_JAVA_OPTS='-Xms1g -Xmx1g'`；
+- **`run-tests.ps1` 对齐 M3 最小权限**：`mall-job-server` 由 `mall_server` 账号改为 `mall_job` + `MALL_DB_PASSWORD_JOB`（与 `start-all.ps1` 和 Nacos `mall-job-server.yaml` 一致）；`JobServerConsumerTest` 清理测试单改用 `mall_server` 账号 + `useSSL=true`（`mall_job` 仅 SELECT/INSERT，且 `mall_server` 要求 SSL），不扩大生产账号权限；显式注入 TLS truststore 变量。

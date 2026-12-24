@@ -21,10 +21,11 @@ import java.util.Map;
 /**
  * 【ES 索引服务 · 由 Stream 事件驱动】
  *
- * 索引名默认 mall_goods_spu，name/subtitle 用 keyword 类型：
- * 这样 wildcard('*耳机*') 才能精确等价于 SQL LIKE '%耳机%'。
- * 若改成 text + 标准分析器，中文按单字切分后 wildcard 会匹配不到完整子串。
- * 生产环境应装 IK 分词器后再考虑 text + match_phrase 以获得相关性与更高性能。
+ * 索引名默认 mall_goods_spu，name/subtitle 用 IK 分词（2026-12-24）：
+ *   索引期与查询期均 ik_max_word（细粒度），避免 ik_smart 把「无线耳机」合成整词
+ *   而索引文本只切出「无线/耳机」导致漏召回；支持中文词组检索与相关性打分；
+ *   搭配 GoodsSearchService 的 multi_match(name^3, subtitle) 使用。
+ *   ⚠️ mapping 变更需删旧索引重建：调 goods:syncIndex（rebuildFromMysql）或启动时自动对齐。
  */
 @Slf4j
 @Service
@@ -50,8 +51,10 @@ public class GoodsIndexService {
                 "id", Property.of(p -> p.long_(l -> l)),
                 "tenantId", Property.of(p -> p.long_(l -> l)),
                 "categoryId", Property.of(p -> p.long_(l -> l)),
-                "name", Property.of(p -> p.keyword(k -> k)),
-                "subtitle", Property.of(p -> p.keyword(k -> k)),
+                "name", Property.of(p -> p.text(t -> t
+                        .analyzer("ik_max_word").searchAnalyzer("ik_max_word"))),
+                "subtitle", Property.of(p -> p.text(t -> t
+                        .analyzer("ik_max_word").searchAnalyzer("ik_max_word"))),
                 "mainImage", Property.of(p -> p.keyword(k -> k)),
                 "price", Property.of(p -> p.scaledFloat(s -> s.scalingFactor(100.0))),
                 "stock", Property.of(p -> p.integer(i -> i)),

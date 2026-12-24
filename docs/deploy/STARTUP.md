@@ -68,9 +68,12 @@ Redis(6379)  限流 / 秒杀守卫 / 抢购消息 Stream / 登录锁定 / token 
     可用 `MALL_DEVICE_RATE_LIMIT_ENABLED` / `_CAPACITY` / `_REFILL_PER_SECOND` / `_BUCKET_TTL_SECONDS` 覆盖）；
   - 响应手机号脱敏（2026-12-23）：`MobileMaskSerializer`（Jackson 3）+ `MobileMaskSerializerJ2`（Jackson 2）
     双注解，4 个实体 phone 响应输出 `138****5678`，库内仍存明文；
-  - 本机 MySQL 连接数（2026-12-23）：`max_connections` 已动态调到 500（全量测试多 Spring 上下文连接池叠加，
-    151 会报 Too many connections）；`my.ini` 因 ACL 未持久化（备份 `my.ini.bak-20261223`），
-    MySQL 重启后需管理员改 `my.ini` 或重跑 `SET GLOBAL max_connections=500`。
+  - 本机 MySQL 连接数（2026-12-24）：`SET PERSIST max_connections = 500` 已持久化到
+    `performance_schema.persisted_variables`（重启生效；`my.ini` 仍是 151，因 Windows ACL 未改，
+    备份 `my.ini.bak-20261223`）；否则全量测试多 Spring 上下文连接池叠加会报 Too many connections；
+  - ES 启动（2026-12-24）：必须设 `$env:ES_JAVA_OPTS='-Xms1g -Xmx1g'`，默认 8GB 堆会挤爆 16GB 本机，
+    导致 Redis/Nacos/四服务/Vite 全停；IK 插件 9.2.0 已装，mapping 与查询均为 ik_max_word，
+    详见 `docs/ES搜索改造.md` §七。
 - 登录防护补强（2026-12-21）：图形验证码 `captcha:{captchaId}`（TTL 120s，一次性 GETDEL）；
   IP 维度限流 `login:ipRate:{ip}`（60s 窗口，默认 30 次/分钟）与 `login:fail:ip:{ip}` / `login:lock:ip:{ip}`
   （窗口内失败默认 15 次封禁该 IP；成功不清零 IP 失败计数）。`AppController` 取 `X-Forwarded-For` 末段写 `ClientIpContext`；

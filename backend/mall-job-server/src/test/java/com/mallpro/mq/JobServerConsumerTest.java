@@ -49,7 +49,7 @@ class JobServerConsumerTest {
     private StringRedisTemplate redisTemplate;
 
     @Test
-    void shouldCreateOrderAndBeIdempotent() throws InterruptedException {
+    void shouldCreateOrderAndBeIdempotent() throws InterruptedException, java.sql.SQLException, java.io.IOException {
         String seckillKey = "test_job_" + System.currentTimeMillis();
         SeckillOrderMessage message = SeckillOrderMessage.of(
                 1L, 999998L, 1L, seckillKey, new BigDecimal("199.00"));
@@ -71,7 +71,25 @@ class JobServerConsumerTest {
                     new LambdaQueryWrapper<TradeOrder>().eq(TradeOrder::getSeckillKey, seckillKey));
             assertEquals(1L, count, "重复投递不能产生第二笔订单");
         } finally {
-            jdbcTemplate.update("DELETE FROM trade_order WHERE seckill_key = ?", seckillKey);
+            // mall_job 是最小权限账号（trade_order 仅 SELECT/INSERT），不能为测试放宽生产权限；
+            // 清理测试单改用业务账号 mall_server（该账号 M3 要求 SSL，故 useSSL=true），
+            // 口令从项目根 .env.local 读取（避免环境变量传递差异）
+            java.util.Properties envProps = new java.util.Properties();
+            try (java.io.Reader r = java.nio.file.Files.newBufferedReader(
+                    java.nio.file.Path.of("../../.env.local"), java.nio.charset.StandardCharsets.UTF_8)) {
+                envProps.load(r);
+            }
+            String cleanupPwd = envProps.getProperty("MALL_DB_PASSWORD_SERVER");
+            if (cleanupPwd != null && !cleanupPwd.isBlank()) {
+                try (java.sql.Connection conn = java.sql.DriverManager.getConnection(
+                        "jdbc:mysql://127.0.0.1:3306/mall_pro_learn?useSSL=true&allowPublicKeyRetrieval=true",
+                        "mall_server", cleanupPwd);
+                     java.sql.PreparedStatement ps = conn.prepareStatement(
+                             "DELETE FROM trade_order WHERE seckill_key = ?")) {
+                    ps.setString(1, seckillKey);
+                    ps.executeUpdate();
+                }
+            }
             if (!sentIds.isEmpty()) {
                 redisTemplate.opsForStream().delete(streamRegistry.getStreamKey(),
                         sentIds.toArray(new RecordId[0]));

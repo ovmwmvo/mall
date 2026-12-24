@@ -5,6 +5,7 @@ import com.mallpro.entity.GoodsSpu;
 import co.elastic.clients.elasticsearch.ElasticsearchClient;
 import co.elastic.clients.elasticsearch._types.SortOrder;
 import co.elastic.clients.elasticsearch._types.query_dsl.Query;
+import co.elastic.clients.elasticsearch._types.query_dsl.TextQueryType;
 import co.elastic.clients.elasticsearch.core.SearchRequest;
 import co.elastic.clients.elasticsearch.core.SearchResponse;
 import co.elastic.clients.elasticsearch.core.search.Hit;
@@ -30,9 +31,9 @@ import java.util.Optional;
  *   - ES 不可用时**自动降级回 MySQL**，搜索是增强而不是单点——
  *     这正是把 ES 放进电商链路时最基本的高可用约束。
  *
- * 查询语义与原来的 MyBatis-Plus `LIKE name` 保持一致（status=1、按 id 升序），
- * 用 wildcard 精确模拟子串匹配；生产环境应安装 IK 分词器后改用 match_phrase，
- * 以获得相关性打分和更好的查询性能。
+ * 查询语义（2026-12-24 IK 分词升级）：status=1；有关键词时用 IK 的 multi_match
+ * （name 权重 3、subtitle 权重 1，查询期跟随字段 ik_max_word）按相关性分降序 + id 升序，
+ * 无关键词时仍按 id 升序；ES 不可用时自动降级 MySQL，行为不变。
  */
 @Slf4j
 @Service
@@ -59,23 +60,31 @@ public class GoodsSearchService {
             return Optional.empty();
         }
         try {
+            boolean hasKeyword = name != null && !name.isBlank();
             Query query = Query.of(q -> q.bool(b -> {
                 b.filter(f -> f.term(t -> t.field("status").value(1)));
-                if (name != null && !name.isBlank()) {
-                    // wildcard 等价于 SQL LIKE '%name%'，避免标准分析器按单字切分中文造成误召回
-                    b.must(m -> m.wildcard(w -> w.field("name")
-                            .value("*" + name + "*")
-                            .caseInsensitive(true)));
+                if (hasKeyword) {
+                    // 查询期跟随字段 search_analyzer=ik_max_word，与索引粒度一致，避免整词漏召回
+                    b.must(m -> m.multiMatch(mm -> mm
+                            .query(name)
+                            .fields("name^3", "subtitle")
+                            .type(TextQueryType.BestFields)));
                 }
                 return b;
             }));
 
-            SearchRequest request = SearchRequest.of(r -> r
+            SearchRequest.Builder req = new SearchRequest.Builder()
                     .index(index)
                     .from((int) ((pageNum - 1) * pageSize))
                     .size((int) pageSize)
-                    .query(query)
-                    .sort(s -> s.field(f -> f.field("id").order(SortOrder.Asc))));
+                    .query(query);
+            if (hasKeyword) {
+                req.sort(s -> s.score(sc -> sc.order(SortOrder.Desc)))
+                   .sort(s -> s.field(f -> f.field("id").order(SortOrder.Asc)));
+            } else {
+                req.sort(s -> s.field(f -> f.field("id").order(SortOrder.Asc)));
+            }
+            SearchRequest request = req.build();
 
             SearchResponse<Map> response = client.search(request, Map.class);
             List<GoodsSpu> rows = new ArrayList<>();
