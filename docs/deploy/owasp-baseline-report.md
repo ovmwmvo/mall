@@ -114,8 +114,12 @@ tomcat 10.1.48 / netty 4.1.128 的全部告警。
    配置与范围见 `docs/SpringBoot升级与依赖扫描.md` §七；
    **2026-12-24 门禁收敛**：曾因仓库未配置 `secrets.NVD_API_KEY` 短暂改为非阻断（commit `2b1cdd5`），
    现已采纳 PR #1 恢复全四项阻断：未配 key 时 OWASP 步 `::error::` fail-fast（避免无 key 限流
-   拖满 25 分钟且失败跳过 Post Cache 写回），配 key 后以 `-DnvdApiDelay=3500` 高速拉取并设
-   20 分钟超时。同日 OSV 命中 `jjwt-impl 0.12.5` 的 `GHSA-j78m-9g88-c867`
+   拖满 25 分钟且失败跳过 Post Cache 写回）。配好并激活 key 后（#15 曾因未点邮件激活链接报
+   `Invalid API Key`，#16 首拉全库撞上 20 分钟超时）：根因是 `backend/pom.xml` 把
+   `<nvdApiDelay>6000</nvdApiDelay>` 写死，命令行 `-DnvdApiDelay=3500` 未生效；改为
+   `${nvdApiDelay}`（默认 6000）后 CI 用 `-DnvdApiDelay=750`（有 key 50 次/30 秒留余量）
+   并将 OWASP 步超时放宽到 30 分钟（job 45 分钟，留 15 分钟给 Post Cache 写回）。
+   同日 OSV 命中 `jjwt-impl 0.12.5` 的 `GHSA-j78m-9g88-c867`
    （`CVE-2026-142242`，JWE 无界解压 OOM），因项目只走 JWS 路径不可达且 OSV 无修复版本，
    在 `owasp-suppressions.xml` 与 `osv-baseline.py` 做「精确 artifact + 精确 CVE」抑制，
    抑制明细见 `osv-baseline-report.md`。本地离线 NVD 快照（12-23 14:47）早于该 CVE 的

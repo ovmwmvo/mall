@@ -55,6 +55,9 @@
         <!-- ES 客户端传递引入 opentelemetry-api 1.55.0，命中 GHSA-ccrj-gw8r-854m / GHSA-rcgg-9c38-7xpx
              （需 >=1.67.0）；用 BOM 统一顶到 1.69.1，避免同族混版 -->
         <opentelemetry.version>1.69.1</opentelemetry.version>
+        <!-- OWASP NVD API 请求间隔（毫秒）：默认 6000 适配无 key 的 5 次/30 秒限流；
+             配 NVD_API_KEY 后 CI 可用 -DnvdApiDelay=750 覆盖（有 key 50 次/30 秒）。 -->
+        <nvdApiDelay>6000</nvdApiDelay>
     </properties>
 
     <!-- 版本仲裁：只声明版本不引入依赖（子模块引入时才真正拉包）。 -->
@@ -150,8 +153,8 @@
                     <!-- 有 NVD API key 时从环境变量读（无 key 时限流 6s/请求，首次拉取会很久） -->
                     <nvdApiKeyEnvironmentVariable>NVD_API_KEY</nvdApiKeyEnvironmentVariable>
                     <!-- NVD 无 key 时限流 6s/请求；每页 2000（API 上限）减少请求数。
-                         有 key 时可用 -DnvdApiKey=... 或 NVD_API_KEY 环境变量提速 -->
-                    <nvdApiDelay>6000</nvdApiDelay>
+                         用属性占位以便 -DnvdApiDelay=750 覆盖（有 key 时 50 次/30 秒）。 -->
+                    <nvdApiDelay>${nvdApiDelay}</nvdApiDelay>
                     <nvdApiResultsPerPage>2000</nvdApiResultsPerPage>
                     <connectionTimeout>30000</connectionTimeout>
                     <readTimeout>120000</readTimeout>
