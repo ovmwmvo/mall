@@ -122,6 +122,9 @@ tomcat 10.1.48 / netty 4.1.128 的全部告警。
    #17 中全库拉取已用 5m09s 成功且报告生成，但 `mall-server` 解析 `com.mallpro:mall-api:0.0.1`
    时去 Maven Central 报 `Could not find artifact`——单独执行插件 goal 不经过 `package` 生命周期，
    reactor 不会产出内部模块 jar；故在 OWASP 步前补 `mvn -B -q -DskipTests -pl mall-api -am install`。
+   #18 四项中 OWASP 与 OSV 首次在线全绿；npm audit 命中两端 `axios@1.21.1` 的
+   `GHSA-26pv-57r2-4g6r` / `CVE-2026-144616`（Moderate 6.0，修复版本 1.22.0），
+   两端升级到 `axios@^1.23.0` 后本地 `npm audit --omit=dev` 均 0 漏洞。
    同日 OSV 命中 `jjwt-impl 0.12.5` 的 `GHSA-j78m-9g88-c867`
    （`CVE-2026-142242`，JWE 无界解压 OOM），因项目只走 JWS 路径不可达且 OSV 无修复版本，
    在 `owasp-suppressions.xml` 与 `osv-baseline.py` 做「精确 artifact + 精确 CVE」抑制，
