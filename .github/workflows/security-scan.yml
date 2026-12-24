@@ -18,7 +18,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
-      # 有 secrets 时走 NVD API 高速通道；没配时 dependency-check 会退回限流模式（慢，但可用）
+      # 有 secrets 时走 NVD API 高速通道（50 次/30 秒，默认间隔 3.5s）；
+      # 未配置时 OWASP 步 fail-fast，避免退回 5 次/30 秒限流拖满 25 分钟、
+      # 导致 Post Cache 被跳过、NVD 缓存永远写不回去的恶性循环。
       NVD_API_KEY: ${{ secrets.NVD_API_KEY }}
 
     steps:
@@ -56,32 +58,19 @@ jobs:
         run: mvn -B -DskipTests package
 
       # pom 里 failBuildOnCVSS=7 + owasp-suppressions.xml 精确抑制 Nacos logback-adapter
-      # 与 Elasticsearch 客户端族的 CPE 误报；
-      # 出现任何 CVSS>=7 真实漏洞即 exit=1。
-      #
-      # 【临时降级 2026-12-24】未配置 secrets.NVD_API_KEY 时 OWASP 退回 6s/请求限流，
-      # NVD 全量库拉取 25 分钟仍未完成，导致连续 7 次运行失败，且失败会让
-      # "Post Cache OWASP NVD data" 被跳过、缓存永远写不回去（每次冷启动）。
-      # 先设为非阻断，让 OSV 与 npm audit 两个快速闸门生效；
-      # 配置 NVD_API_KEY 后删掉 continue-on-error 与下面的提示步骤，恢复阻断。
+      # 与 Elasticsearch 客户端族的 CPE 误报；nvdApiKeyEnvironmentVariable=NVD_API_KEY
+      # 与 dataDirectory 缓存目录也已在 pom 配好，出现任何 CVSS>=7 真实漏洞即 exit=1。
+      # pom 将 nvdApiDelay 写死为 6000ms，这里覆盖为 3500ms（有 key 时的官方默认值）。
       - name: OWASP Dependency-Check gate (CVSS >= 7 fails)
         id: owasp
         working-directory: backend
-        continue-on-error: true
+        timeout-minutes: 20
         run: |
           if [ -z "$NVD_API_KEY" ]; then
-            echo "::warning::NVD_API_KEY 未配置，OWASP 走 6s/请求限流模式；本步临时非阻断"
+            echo "::error::未配置 secrets.NVD_API_KEY；无 key 时 NVD 退回 5 次/30 秒限流，全库拉取易超时。请在 Settings > Secrets and variables > Actions 添加 NVD_API_KEY 后重跑"
+            exit 1
           fi
-          mvn -B org.owasp:dependency-check-maven:13.1.0:check
-
-      - name: Report OWASP status
-        if: always()
-        run: |
-          if [ "${{ steps.owasp.outcome }}" = "failure" ]; then
-            echo "::warning::OWASP gate 未通过（详见 security-scan-reports artifact）；当前为非阻断模式，配置 NVD_API_KEY 后应恢复阻断"
-          else
-            echo "OWASP gate passed"
-          fi
+          mvn -B -DnvdApiDelay=3500 org.owasp:dependency-check-maven:13.1.0:check
 
       - name: OSV fast baseline gate
         run: |
