@@ -166,7 +166,7 @@ DB 账号是 root、**2 个启用账号仍用默认口令 123456**。
 |---|---|
 | 渗透自查 | `docs/deploy/penetration-selfcheck.py` 经网关 48080：签名段 47 项 OK=38/FAIL=0/SKIP=9，基线段 41 项 OK=31/FAIL=0/SKIP=10；详见 `docs/M3-渗透自查与应急预案清单.md` §4 |
 | 备份恢复复演 | `backup.sh` + 两临时库 `restore.sh` + 逐表对账：`mall_pro_learn` 15 表/155 列、`mall_system_learn` 5 表/45 列，行数与排序规则全一致，临时库已清理 |
-| 未实跑边界 | 不打断全局 Redis/ES 的 fail-closed/fail-open 由单测覆盖；Docker Desktop 启动被沙箱拦截 `wsl.exe`（四 target 静态确认 `USER 10001:10001`，compose 已对齐 M3 并离线校验通过）；`INCIDENT_RESPONSE.md` §7 联络人仍为 TBD |
+| 未实跑边界 | 不打断全局 Redis/ES 的 fail-closed/fail-open 由单测覆盖；`INCIDENT_RESPONSE.md` §7 联络人仍为 TBD |
 
 **2026-12-24 11:45 compose 对齐 M3（为容器实跑扫清配置漂移）**
 
@@ -177,3 +177,14 @@ DB 账号是 root、**2 个启用账号仍用默认口令 123456**。
 | `mall-job-server` 复用 `mall_server` | 改 `MALL_DB_USER=mall_job` + `MALL_DB_PASSWORD_JOB` |
 | `MALL_FORCE_CHANGE_PASSWORD` 缺值 | 本地 `.env.local` 补 `false`（配合 `MALL_ALLOW_DEV_WEAK_PASSWORD=true`），保留 compose `:?` 阻断设计 |
 | 校验 | `docker compose -f docs/deploy/docker-compose.yml --env-file .env.local config --quiet` 退出 0；四容器 `volumes` 均 `/app/certs` 只读 |
+
+**2026-12-24 11:57 容器四 target 实跑通过**
+
+| 项 | 结果 |
+|---|---|
+| 构建与启动 | `docker compose -f docs/deploy/docker-compose.yml --env-file .env.local up -d --build` 四镜像 Built + Started（gateway/server/system-server/job-server:0.0.1） |
+| 非 root | 四容器 `docker exec <c> id` 均 `uid=10001(mallpro) gid=10001(mallpro)`；PID 1 进程用户 `mallpro` |
+| 容器独立承载 | 停宿主机四服务后，`https://localhost:8443/app` 六类请求全 `code=200`；ES IK「耳机 / 无线耳机 / 蓝牙 / 降噪」全 `total=1`；HSTS + 7 类安全头生效且无重复、无 `Server` 头 |
+| 第 5 处漂移修复 | 容器 `MALL_ES_URIS` 未注入导致默认 `127.0.0.1:9200` 降级 MySQL；`x-common-env` 补 `MALL_ES_URIS=http://host.docker.internal:9200` 后降级日志 0 |
+| 环境注意 | 无密码 `mall-redis` 容器曾占 `0.0.0.0:6379` 与本机 Redis 8.10 冲突，已停该容器并让本机 Redis 以 `--bind 0.0.0.0` 统一承载；Nacos 实例摘除瞬间有约 8 秒旧地址缓存导致单次 500，推送后恢复 |
+| 收尾 | `compose down` 保留四镜像；宿主机 `health-check.ps1` 11 端口全 OK |

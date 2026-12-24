@@ -35,6 +35,9 @@ x-common-env: &common-env
   NACOS_PASSWORD: ${NACOS_PASSWORD:?需要在 .env.local 里给 NACOS_PASSWORD 赋值}
   REDIS_HOST: host.docker.internal
   REDIS_PASSWORD: ${REDIS_PASSWORD:?需要在 .env.local 里给 REDIS_PASSWORD 赋值}
+  # 【M3/ES】容器里的 127.0.0.1:9200 是容器自己，不注入就会降级回 MySQL
+  # （GoodsSearchService 与 job-server 的索引消费端都需要连宿主机 ES）。
+  MALL_ES_URIS: http://host.docker.internal:9200
   # 【强制改密闸门 2026-12-22】必须显式声明（用 :? 防止 compose up 时悄悄关掉）：
   #   生产 -> true；本地开发 -> false 且同时给 MALL_ALLOW_DEV_WEAK_PASSWORD=true 豁免
   MALL_FORCE_CHANGE_PASSWORD: ${MALL_FORCE_CHANGE_PASSWORD:?必须显式设置：生产 true，本地 false + 豁免}
