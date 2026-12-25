@@ -10,6 +10,9 @@
           <el-button type="primary" v-permission="'goods:list'" @click="loadData">查询</el-button>
           <el-button v-permission="'goods:list'" @click="openCreate">新增商品</el-button>
           <el-button v-permission="'goods:list'" :loading="syncLoading" @click="handleSyncIndex">重建 ES 索引</el-button>
+          <el-button :type="autoRefresh ? 'success' : 'default'" v-permission="'goods:list'" @click="toggleAutoRefresh">
+            自动刷新{{ autoRefresh ? '：开' : '：关' }}
+          </el-button>
           <el-popover placement="bottom" width="400" trigger="click" v-model:visible="cartVisible">
             <template #reference>
               <el-button type="warning" v-permission.disable="'goods:list'">购物车 ({{ cartCount }})</el-button>
@@ -83,7 +86,7 @@
 //   - computed：自动重算的"派生值"，购物车件数和总价随 cart 变化自动更新；
 //   - quantities[g.id]：用对象当 Map，key 是动态的商品 id；
 //   - Vue 里金额展示用 .toFixed(2) 保留两位小数。
-import {computed, onMounted, reactive, ref} from "vue";
+import {computed, onMounted, onUnmounted, reactive, ref} from "vue";
 import {useRouter} from "vue-router";
 import {addToCart, createOrder, listCart, listGoods, saveGoods, syncGoodsIndex} from "../../api/trade.js";
 import {ElMessage} from "element-plus";
@@ -105,8 +108,24 @@ async function loadData() {
   total.value = data.total
   data.records.forEach(g=>{if(!quantities[g.id]) quantities[g.id]=1})
 }
-// ES 索引由 job-server 异步同步，保存后稍等再刷新列表
-function refreshSoon(ms = 800) { setTimeout(loadData, ms) }
+// ES 索引由 job-server 异步同步：支持手动开关自动刷新（每 1.5s 静默拉一次），
+// 写入/重建后临时自动轮询若干轮，同步完成即停，不必死等固定延时。
+const autoRefresh = ref(false)
+let refreshTimer = null, autoLeft = 0
+function stopAutoRefresh() {
+  autoRefresh.value = false
+  if (refreshTimer) { clearInterval(refreshTimer); refreshTimer = null }
+}
+function startAutoRefresh(rounds = 0) {
+  if (refreshTimer) clearInterval(refreshTimer)
+  autoRefresh.value = true
+  autoLeft = rounds
+  refreshTimer = setInterval(() => {
+    loadData()
+    if (autoLeft > 0 && --autoLeft <= 0) stopAutoRefresh()
+  }, 1500)
+}
+function toggleAutoRefresh() { autoRefresh.value ? stopAutoRefresh() : startAutoRefresh() }
 async function loadCart(){ cart.value = await listCart()}
 async function handleAdd(g){
   await addToCart(g.id, quantities[g.id]);
@@ -153,7 +172,7 @@ async function handleSave() {
     await saveGoods(params)
     ElMessage.success('已保存，ES 索引同步中')
     dialogVisible.value = false
-    refreshSoon()
+    startAutoRefresh(3)
   } finally {
     saveLoading.value = false
   }
@@ -162,19 +181,20 @@ async function handleSave() {
 async function handleToggleStatus(g) {
   await saveGoods({id: String(g.id), name: g.name, status: '0'})
   ElMessage.success(`已下架「${g.name}」，ES 索引同步中`)
-  refreshSoon()
+  startAutoRefresh(3)
 }
 async function handleSyncIndex() {
   syncLoading.value = true
   try {
     await syncGoodsIndex()
-    ElMessage.success('全量重建已触发，稍后生效')
-    refreshSoon(1500)
+    ElMessage.success('全量重建已触发，已开启自动刷新')
+    startAutoRefresh(5)
   } finally {
     syncLoading.value = false
   }
 }
 onMounted(()=>{loadData();loadCart()})
+onUnmounted(stopAutoRefresh)
 
 </script>
 
