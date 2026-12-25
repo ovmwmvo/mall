@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  独立学习项目：不加入 backend/pom.xml 的 <modules>，
+  因此主项目的 6 模块构建、CI 四项闸门（OWASP/OSV/npm audit）完全不受影响。
+  本机 ~/.m2 已有 rocketmq-client 5.3.1（含 sources.jar），可离线编译。
+-->
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <groupId>com.mallpro.learn</groupId>
+    <artifactId>rocketmq-learning</artifactId>
+    <version>0.0.1</version>
+    <packaging>jar</packaging>
+    <name>rocketmq-learning</name>
+
+    <properties>
+        <maven.compiler.release>21</maven.compiler.release>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+        <rocketmq.version>5.3.1</rocketmq.version>
+    </properties>
+
+    <dependencies>
+        <!-- 只用原生 client，不套 Spring Boot starter：先看懂 MQ 本身，再看框架封装 -->
+        <dependency>
+            <groupId>org.apache.rocketmq</groupId>
+            <artifactId>rocketmq-client</artifactId>
+            <version>${rocketmq.version}</version>
+        </dependency>
+        <!-- 日志桥接，避免 slf4j 报 No providers -->
+        <dependency>
+            <groupId>org.slf4j</groupId>
+            <artifactId>slf4j-simple</artifactId>
+            <version>2.0.17</version>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-jar-plugin</artifactId>
+                <version>3.4.2</version>
+                <configuration>
+                    <archive>
+                        <manifest>
+                            <mainClass>com.mallpro.rocketmq.HelloRocketMq</mainClass>
+                        </manifest>
+                    </archive>
+                </configuration>
+            </plugin>
+        </plugins>
+    </build>
+</project>
