@@ -472,9 +472,11 @@ try:
 
     skip("6.1", "OWASP / OSV / npm audit 无高危 CVE", "见基线报告与 CI 闸门，本脚本不重跑付费 NVD 同步")
     skip("6.6", "ES 停机降级 MySQL", "不打断全局 ES；已在 2026-12-23 实测，见 docs/ES搜索改造.md")
-    xp = rcli("XPENDING", "goods:index:stream", "mall-goods-indexer")
-    check("6.7", "Redis Stream 无未处理积压（NOGROUP 即无消费组/无 Pending）",
-          "NOGROUP" in xp or xp == "0" or xp.split(" ")[0].isdigit(), xp[:180])
+    xp = rcli("XPENDING", "goods:index:stream", "goods-index-group")
+    xp_seckill = rcli("XPENDING", "seckill:order:stream", "seckill-order-group")
+    pending_ok = (xp.splitlines() or [""])[0] == "0" and (xp_seckill.splitlines() or [""])[0] == "0"
+    check("6.7", "两条 Redis Stream 无未处理积压（真实消费组 Pending=0）",
+          pending_ok, {"goods:index:stream": xp[:120], "seckill:order:stream": xp_seckill[:120]})
     skip("6.8", "非 root 容器 UID 10001", "本机 Docker daemon 与四 target 镜像复测单独执行，见 M3 记录")
 
 finally:
