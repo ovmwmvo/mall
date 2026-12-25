@@ -7,6 +7,11 @@
         <div>
           <el-input v-model="query.name" placeholder="搜索商品" style="width:180px;margin-right:8px"
                     clearable @keyup.enter="loadData" />
+          <el-radio-group v-model="query.status" size="default" style="margin:0 8px" @change="loadData">
+            <el-radio-button value="1">上架</el-radio-button>
+            <el-radio-button value="0">下架</el-radio-button>
+            <el-radio-button value="all">全部</el-radio-button>
+          </el-radio-group>
           <el-button type="primary" v-permission="'goods:list'" @click="loadData">查询</el-button>
           <el-button v-permission="'goods:list'" @click="openCreate">新增商品</el-button>
           <el-button v-permission="'goods:list'" :loading="syncLoading" @click="handleSyncIndex">重建 ES 索引</el-button>
@@ -34,15 +39,19 @@
     <!-- 商品卡片网格 -->
     <div class="goods-grid">
       <el-card v-for="g in goods" :key="g.id" shadow="hover" class="goods-card">
-        <div class="goods-name">{{ g.name }}</div>
+        <div class="goods-name">{{ g.name }} <el-tag v-if="g.status === 0" size="small" type="info">已下架</el-tag></div>
         <div class="goods-sub">{{ g.subtitle }}</div>
         <div class="goods-price">¥{{ g.price }}</div>
         <div class="goods-stock">库存 {{ g.stock }} · 分类 {{ g.categoryId }}</div>
         <div style="margin-top:12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-          <el-input-number v-model="quantities[g.id]" :min="1" :max="Math.max(1, g.stock)" size="small" style="width:110px" />
-          <el-button type="primary" size="small" v-permission.disable="'goods:list'" @click="handleAdd(g)">加入购物车</el-button>
+          <template v-if="g.status === 1">
+            <el-input-number v-model="quantities[g.id]" :min="1" :max="Math.max(1, g.stock)" size="small" style="width:110px" />
+            <el-button type="primary" size="small" v-permission.disable="'goods:list'" @click="handleAdd(g)">加入购物车</el-button>
+          </template>
           <el-button size="small" v-permission="'goods:list'" @click="openEdit(g)">编辑</el-button>
-          <el-button size="small" type="danger" plain v-permission="'goods:list'" @click="handleToggleStatus(g)">下架</el-button>
+          <el-button size="small" :type="g.status === 1 ? 'danger' : 'success'" plain v-permission="'goods:list'" @click="handleToggleStatus(g)">
+            {{ g.status === 1 ? '下架' : '上架' }}
+          </el-button>
         </div>
       </el-card>
     </div>
@@ -88,10 +97,10 @@
 //   - Vue 里金额展示用 .toFixed(2) 保留两位小数。
 import {computed, onMounted, onUnmounted, reactive, ref} from "vue";
 import {useRouter} from "vue-router";
-import {addToCart, createOrder, listCart, listGoods, saveGoods, syncGoodsIndex} from "../../api/trade.js";
+import {addToCart, createOrder, listAdminGoods, listCart, saveGoods, syncGoodsIndex} from "../../api/trade.js";
 import {ElMessage} from "element-plus";
 const goods = ref([]),total = ref(0);
-const query = reactive({name:'', pageNum:1, pageSize:10});
+const query = reactive({name:'', pageNum:1, pageSize:10, status:'1'});
 const quantities = reactive({})
 const cart = ref([]),cartVisible=ref(false),orderLoading=ref(false);
 const router = useRouter();
@@ -103,7 +112,7 @@ const cartCount = computed(() => cart.value.reduce((sum,i)=>sum+i.quantity,0))
 const cartTotal = computed(() => cart.value.reduce((sum,i)=>sum+i.quantity*i.price,0).toFixed(2))
 
 async function loadData() {
-  const data = await listGoods(query)
+  const data = await listAdminGoods(query)
   goods.value = data.records
   total.value = data.total
   data.records.forEach(g=>{if(!quantities[g.id]) quantities[g.id]=1})
@@ -177,10 +186,11 @@ async function handleSave() {
     saveLoading.value = false
   }
 }
-// 下架：goods:save 的 name 为必填，必须带上；下架后 ES 过滤 status=1，商品即从列表消失
+// 上架 / 下架：goods:save 的 name 为必填，必须带上；切到「下架/全部」筛选即可重新管理
 async function handleToggleStatus(g) {
-  await saveGoods({id: String(g.id), name: g.name, status: '0'})
-  ElMessage.success(`已下架「${g.name}」，ES 索引同步中`)
+  const next = g.status === 1 ? '0' : '1'
+  await saveGoods({id: String(g.id), name: g.name, status: next})
+  ElMessage.success(`已${next === '0' ? '下架' : '上架'}「${g.name}」，ES 索引同步中`)
   startAutoRefresh(3)
 }
 async function handleSyncIndex() {

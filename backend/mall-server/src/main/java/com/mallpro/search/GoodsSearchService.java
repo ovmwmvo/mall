@@ -56,13 +56,22 @@ public class GoodsSearchService {
      * 返回 Optional.empty() 表示应降级回 MySQL（开关关闭、ES 不可用或查询异常）。
      */
     public Optional<PageResult<GoodsSpu>> search(long pageNum, long pageSize, String name) {
+        return searchWithStatus(pageNum, pageSize, name, "1");
+    }
+
+    /** 后台管理列表：status 支持 1(上架) / 0(下架) / all(全部)，买家入口固定传 1。 */
+    public Optional<PageResult<GoodsSpu>> searchWithStatus(long pageNum, long pageSize, String name, String status) {
         if (!enabled) {
             return Optional.empty();
         }
         try {
             boolean hasKeyword = name != null && !name.isBlank();
+            boolean filterStatus = !"all".equals(status);
+            int statusValue = filterStatus ? Integer.parseInt(status) : 0;
             Query query = Query.of(q -> q.bool(b -> {
-                b.filter(f -> f.term(t -> t.field("status").value(1)));
+                if (filterStatus) {
+                    b.filter(f -> f.term(t -> t.field("status").value(statusValue)));
+                }
                 if (hasKeyword) {
                     // 查询期跟随字段 search_analyzer=ik_max_word，与索引粒度一致，避免整词漏召回
                     b.must(m -> m.multiMatch(mm -> mm

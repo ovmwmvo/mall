@@ -79,6 +79,8 @@ public final class ServiceCodes {
 
     // ===== goods（商品，含 ES 搜索与索引同步，4 个）=====
     public static final String GOODS_LIST = "goods:list";
+    /** 后台商品管理列表：支持 status=1/0/all 筛选上架与下架商品；买家 goods:list 仍锁死 status=1 */
+    public static final String GOODS_ADMIN_LIST = "goods:adminList";
     public static final String GOODS_DETAIL = "goods:detail";
     /** 新增/更新商品并发送 ES 索引同步事件（写 MySQL 仍是真相源，复用 goods:list 权限码） */
     public static final String GOODS_SAVE = "goods:save";
