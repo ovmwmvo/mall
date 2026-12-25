@@ -1,5 +1,5 @@
 <template>
-  <!-- 【第5期 · 商品列表页】模板已写好，你填 script setup -->
+  <!-- 【第5期 · 商品列表页】含商品浏览/加购与后台商品维护（新增/编辑/上下架/ES 重建） -->
   <el-card>
     <template #header>
       <div style="display:flex;justify-content:space-between;align-items:center">
@@ -8,6 +8,8 @@
           <el-input v-model="query.name" placeholder="搜索商品" style="width:180px;margin-right:8px"
                     clearable @keyup.enter="loadData" />
           <el-button type="primary" v-permission="'goods:list'" @click="loadData">查询</el-button>
+          <el-button v-permission="'goods:list'" @click="openCreate">新增商品</el-button>
+          <el-button v-permission="'goods:list'" :loading="syncLoading" @click="handleSyncIndex">重建 ES 索引</el-button>
           <el-popover placement="bottom" width="400" trigger="click" v-model:visible="cartVisible">
             <template #reference>
               <el-button type="warning" v-permission.disable="'goods:list'">购物车 ({{ cartCount }})</el-button>
@@ -32,19 +34,46 @@
         <div class="goods-name">{{ g.name }}</div>
         <div class="goods-sub">{{ g.subtitle }}</div>
         <div class="goods-price">¥{{ g.price }}</div>
-        <div class="goods-stock">库存 {{ g.stock }}</div>
-        <div style="margin-top:12px;display:flex;gap:8px">
-          <el-input-number v-model="quantities[g.id]" :min="1" :max="g.stock" size="small" style="width:110px" />
+        <div class="goods-stock">库存 {{ g.stock }} · 分类 {{ g.categoryId }}</div>
+        <div style="margin-top:12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+          <el-input-number v-model="quantities[g.id]" :min="1" :max="Math.max(1, g.stock)" size="small" style="width:110px" />
           <el-button type="primary" size="small" v-permission.disable="'goods:list'" @click="handleAdd(g)">加入购物车</el-button>
+          <el-button size="small" v-permission="'goods:list'" @click="openEdit(g)">编辑</el-button>
+          <el-button size="small" type="danger" plain v-permission="'goods:list'" @click="handleToggleStatus(g)">下架</el-button>
         </div>
       </el-card>
     </div>
-    <el-empty v-if="goods.length === 0" description="没有商品" />
+    <el-empty v-if="goods.length === 0" description="没有上架商品" />
 
     <el-pagination style="margin-top:16px;justify-content:flex-end"
                    layout="total, prev, pager, next" :total="total"
                    v-model:current-page="query.pageNum" v-model:page-size="query.pageSize"
                    @current-change="loadData" />
+
+    <!-- 新增 / 编辑商品弹窗 -->
+    <el-dialog v-model="dialogVisible" :title="form.id ? '编辑商品' : '新增商品'" width="480px">
+      <el-form label-width="80px">
+        <el-form-item label="商品名称" required>
+          <el-input v-model="form.name" placeholder="必填，支持 ES 中文分词搜索" maxlength="60" />
+        </el-form-item>
+        <el-form-item label="副标题">
+          <el-input v-model="form.subtitle" placeholder="如：降噪蓝牙" maxlength="120" />
+        </el-form-item>
+        <el-form-item label="价格">
+          <el-input-number v-model="form.price" :min="0" :precision="2" style="width:100%" />
+        </el-form-item>
+        <el-form-item label="库存">
+          <el-input-number v-model="form.stock" :min="0" style="width:100%" />
+        </el-form-item>
+        <el-form-item label="分类 ID">
+          <el-input-number v-model="form.categoryId" :min="1" style="width:100%" />
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="dialogVisible = false">取消</el-button>
+        <el-button type="primary" :loading="saveLoading" @click="handleSave">保存</el-button>
+      </template>
+    </el-dialog>
   </el-card>
 </template>
 
@@ -56,13 +85,16 @@
 //   - Vue 里金额展示用 .toFixed(2) 保留两位小数。
 import {computed, onMounted, reactive, ref} from "vue";
 import {useRouter} from "vue-router";
-import {addToCart, createOrder, listCart, listGoods} from "../../api/trade.js";
+import {addToCart, createOrder, listCart, listGoods, saveGoods, syncGoodsIndex} from "../../api/trade.js";
 import {ElMessage} from "element-plus";
 const goods = ref([]),total = ref(0);
 const query = reactive({name:'', pageNum:1, pageSize:10});
 const quantities = reactive({})
 const cart = ref([]),cartVisible=ref(false),orderLoading=ref(false);
 const router = useRouter();
+
+const dialogVisible = ref(false), saveLoading = ref(false), syncLoading = ref(false);
+const form = reactive({id: null, name: '', subtitle: '', price: 0, stock: 0, categoryId: 1});
 
 const cartCount = computed(() => cart.value.reduce((sum,i)=>sum+i.quantity,0))
 const cartTotal = computed(() => cart.value.reduce((sum,i)=>sum+i.quantity*i.price,0).toFixed(2))
@@ -73,6 +105,8 @@ async function loadData() {
   total.value = data.total
   data.records.forEach(g=>{if(!quantities[g.id]) quantities[g.id]=1})
 }
+// ES 索引由 job-server 异步同步，保存后稍等再刷新列表
+function refreshSoon(ms = 800) { setTimeout(loadData, ms) }
 async function loadCart(){ cart.value = await listCart()}
 async function handleAdd(g){
   await addToCart(g.id, quantities[g.id]);
@@ -93,6 +127,51 @@ async function handleCheckout() {
     router.push('/order/list')
   } finally {
     orderLoading.value = false
+  }
+}
+function openCreate() {
+  Object.assign(form, {id: null, name: '', subtitle: '', price: 0, stock: 0, categoryId: 1})
+  dialogVisible.value = true
+}
+function openEdit(g) {
+  Object.assign(form, {id: g.id, name: g.name, subtitle: g.subtitle || '',
+    price: Number(g.price), stock: Number(g.stock), categoryId: Number(g.categoryId || 1)})
+  dialogVisible.value = true
+}
+async function handleSave() {
+  if (!form.name || !form.name.trim()) {
+    ElMessage.warning('请填写商品名称')
+    return
+  }
+  const params = {
+    name: form.name.trim(), subtitle: form.subtitle || '',
+    price: String(form.price), stock: String(form.stock), categoryId: String(form.categoryId)
+  }
+  if (form.id) params.id = String(form.id)
+  saveLoading.value = true
+  try {
+    await saveGoods(params)
+    ElMessage.success('已保存，ES 索引同步中')
+    dialogVisible.value = false
+    refreshSoon()
+  } finally {
+    saveLoading.value = false
+  }
+}
+// 下架：goods:save 的 name 为必填，必须带上；下架后 ES 过滤 status=1，商品即从列表消失
+async function handleToggleStatus(g) {
+  await saveGoods({id: String(g.id), name: g.name, status: '0'})
+  ElMessage.success(`已下架「${g.name}」，ES 索引同步中`)
+  refreshSoon()
+}
+async function handleSyncIndex() {
+  syncLoading.value = true
+  try {
+    await syncGoodsIndex()
+    ElMessage.success('全量重建已触发，稍后生效')
+    refreshSoon(1500)
+  } finally {
+    syncLoading.value = false
   }
 }
 onMounted(()=>{loadData();loadCart()})

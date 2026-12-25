@@ -6,6 +6,9 @@ import { call } from './request'
 // 任务：五个函数，对照后端 @MiniCmd 的 serviceCode：
 
 export function listGoods(params){return call(CODES.GOODS_LIST,params)}
+// 【ES 搜索 · 商品写入闭环】MySQL 为真相源，写后由 job-server 异步同步 ES
+export function saveGoods(params){return call(CODES.GOODS_SAVE,params,'post')}
+export function syncGoodsIndex(){return call(CODES.GOODS_SYNC_INDEX,{},'post')}
 export function addToCart(spuId,quantity){return call(CODES.CART_ADD
     ,{spuId,quantity},'post')}
 export function listCart(){return call(CODES.CART_LIST)}

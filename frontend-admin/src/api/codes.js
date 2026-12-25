@@ -55,9 +55,11 @@ export const CODES = Object.freeze({
   ADDRESS_DELETE: 'address:delete',
   ADDRESS_SET_DEFAULT: 'address:setDefault',
 
-  // ===== goods（2 个）=====
+  // ===== goods（含 ES 搜索与索引同步，4 个）=====
   GOODS_LIST: 'goods:list',
   GOODS_DETAIL: 'goods:detail',
+  GOODS_SAVE: 'goods:save',
+  GOODS_SYNC_INDEX: 'goods:syncIndex',
 
   // ===== cart（4 个）=====
   CART_ADD: 'cart:add',
